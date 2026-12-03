@@ -1,0 +1,6181 @@
+openapi: 3.1.0
+info:
+  title: API de sistematica
+  version: 1.0.0
+  x-api-standard: 2.0.0
+  description: 'Gestión comercial / sistemática de clientes. Estándar respuestas 2.0.0 con excepción PROMPT: GET sin body/infoMsg
+    (filtros solo query/path); infoMsg en POST/PUT/PATCH; éxito HTTP 200 code 0; única cabecera Authorization. Base Azure
+    SQL existente; sin version; C/R/U sin DELETE; idReg por secuencia GesCom.SEQ_FORM_ACCION_COMERCIAL_ID_REG; NOM_OFICIAL
+    operativo=correo; cartera canónica PERFIL.CARNET_OFICIAL; APIs 1, 1b, 2–7; flujo Nuevo Cliente + acción.'
+servers:
+- url: "http://127.0.0.1:8091"
+  description: Local
+tags:
+- name: dim-acciones-comerciales
+- name: dim-grupos-economicos
+- name: dim-hh
+- name: dim-mega-grupos-economicos
+- name: dim-oficiales
+- name: dim-status
+- name: dim-tipos-contacto
+- name: dim-status-especificos
+- name: dim-status-accion-comercial
+- name: clientes
+- name: perfiles-cliente
+- name: formularios-accion-comercial
+- name: bitacoras-accion-comercial
+- name: visitas-mensuales
+- name: visitas-mensuales-hist
+- name: cliente-productos
+- name: cliente-contactos
+- name: cliente-pareto
+- name: interacciones-financieras
+- name: posiciones-diarias
+- name: resumenes-financieros
+- name: sistema-financiero-banco
+- name: consultas-oficial
+- name: flujos
+paths:
+  /dim-acciones-comerciales:
+    get:
+      tags:
+      - dim-acciones-comerciales
+      operationId: listDimAccionesComerciales
+      summary: Listar dim-acciones-comerciales
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DimAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-acciones-comerciales/{idAccionComerc}:
+    parameters:
+    - $ref: '#/components/parameters/IdAccionComerc'
+    get:
+      tags:
+      - dim-acciones-comerciales
+      operationId: getDimAccionComercial
+      summary: Ver dim-acciones-comerciales
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/DimAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-grupos-economicos:
+    get:
+      tags:
+      - dim-grupos-economicos
+      operationId: listDimGruposEconomicos
+      summary: Listar dim-grupos-economicos
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DimGrupoEconomico'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-grupos-economicos/{codGrupo}:
+    parameters:
+    - $ref: '#/components/parameters/CodGrupo'
+    get:
+      tags:
+      - dim-grupos-economicos
+      operationId: getDimGrupoEconomico
+      summary: Ver dim-grupos-economicos
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/DimGrupoEconomico'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-hh:
+    get:
+      tags:
+      - dim-hh
+      operationId: listDimHh
+      summary: Listar dim-hh
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DimHh'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-hh/{idHh}:
+    parameters:
+    - $ref: '#/components/parameters/IdHh'
+    get:
+      tags:
+      - dim-hh
+      operationId: getDimHh
+      summary: Ver dim-hh
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/DimHh'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-mega-grupos-economicos:
+    get:
+      tags:
+      - dim-mega-grupos-economicos
+      operationId: listDimMegaGruposEconomicos
+      summary: Listar dim-mega-grupos-economicos
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DimMegaGrupoEconomico'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-mega-grupos-economicos/{codMegaGrupo}:
+    parameters:
+    - $ref: '#/components/parameters/CodMegaGrupo'
+    get:
+      tags:
+      - dim-mega-grupos-economicos
+      operationId: getDimMegaGrupoEconomico
+      summary: Ver dim-mega-grupos-economicos
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/DimMegaGrupoEconomico'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-oficiales:
+    get:
+      tags:
+      - dim-oficiales
+      operationId: listDimOficiales
+      summary: Listar dim-oficiales
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DimOficial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-oficiales/{carnetOficial}:
+    parameters:
+    - $ref: '#/components/parameters/CarnetOficial'
+    get:
+      tags:
+      - dim-oficiales
+      operationId: getDimOficial
+      summary: Ver dim-oficiales
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/DimOficial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-status:
+    get:
+      tags:
+      - dim-status
+      operationId: listDimStatus
+      summary: Listar dim-status
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DimStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-status/{idStatus}:
+    parameters:
+    - $ref: '#/components/parameters/IdStatus'
+    get:
+      tags:
+      - dim-status
+      operationId: getDimStatus
+      summary: Ver dim-status
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/DimStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-tipos-contacto:
+    get:
+      tags:
+      - dim-tipos-contacto
+      operationId: listDimTiposContacto
+      summary: Listar dim-tipos-contacto
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DimTipoContacto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-tipos-contacto/{idTipoContacto}:
+    parameters:
+    - $ref: '#/components/parameters/IdTipoContacto'
+    get:
+      tags:
+      - dim-tipos-contacto
+      operationId: getDimTipoContacto
+      summary: Ver dim-tipos-contacto
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/DimTipoContacto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-status-especificos:
+    get:
+      tags:
+      - dim-status-especificos
+      operationId: listDimStatusEspecificos
+      summary: Listar dim-status-especificos
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DimStatusEspecifico'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-status-especificos/{idStatusEsp}:
+    parameters:
+    - $ref: '#/components/parameters/IdStatusEsp'
+    get:
+      tags:
+      - dim-status-especificos
+      operationId: getDimStatusEspecifico
+      summary: Ver dim-status-especificos
+      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/DimStatusEspecifico'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dim-status-accion-comercial:
+    get:
+      tags:
+      - dim-status-accion-comercial
+      operationId: listDimStatusAccionComercial
+      summary: Listar combinaciones acción × status
+      description: Sin PK inventada. Filtros opcionales. RN-001, RN-060, RN-021. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - name: idAccionComerc
+        in: query
+        schema:
+          type: integer
+      - name: idStatus
+        in: query
+        schema:
+          type: integer
+      - name: idStatusEsp
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/DimStatusAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /clientes:
+    get:
+      tags:
+      - clientes
+      operationId: listClientes
+      summary: Listar clientes
+      description: Listar clientes. RN-007, RN-054. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: q
+        in: query
+        schema:
+          type: string
+          maxLength: 200
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Cliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - clientes
+      operationId: createClientes
+      summary: Crear clientes
+      description: RN-003–RN-008, RN-058. Sin DELETE.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ClienteCreate'
+      responses:
+        '200':
+          description: Registro creado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro creado con éxito
+                    data:
+                      $ref: '#/components/schemas/Cliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /clientes/{idClte}:
+    parameters:
+    - $ref: '#/components/parameters/IdClte'
+    get:
+      tags:
+      - clientes
+      operationId: getCliente
+      summary: Ver clientes
+      description: Ver cliente. RN-007. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/Cliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags:
+      - clientes
+      operationId: replaceCliente
+      summary: Reemplazar clientes
+      description: RN-003–RN-008, RN-058. Sin DELETE. Sin version (RN-058).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ClienteUpdate'
+      responses:
+        '200':
+          description: Registro actualizado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro actualizado con éxito
+                    data:
+                      $ref: '#/components/schemas/Cliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags:
+      - clientes
+      operationId: patchCliente
+      summary: Modificar clientes
+      description: RN-003–RN-008, RN-058. Sin DELETE. Sin version (RN-058).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ClientePatch'
+      responses:
+        '200':
+          description: Registro actualizado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro actualizado con éxito
+                    data:
+                      $ref: '#/components/schemas/Cliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /perfiles-cliente:
+    get:
+      tags:
+      - perfiles-cliente
+      operationId: listPerfilesCliente
+      summary: Listar perfiles-cliente
+      description: Listar perfiles. RN-011. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: carnetOficial
+        in: query
+        schema:
+          type: string
+          maxLength: 20
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PerfilCliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - perfiles-cliente
+      operationId: createPerfilCliente
+      summary: Crear perfiles-cliente
+      description: RN-009–RN-013, RN-058. Sin DELETE. Identidad API = idClte.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PerfilClienteCreate'
+      responses:
+        '200':
+          description: Registro creado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro creado con éxito
+                    data:
+                      $ref: '#/components/schemas/PerfilCliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /perfiles-cliente/{idClte}:
+    parameters:
+    - $ref: '#/components/parameters/IdClte'
+    get:
+      tags:
+      - perfiles-cliente
+      operationId: getPerfilCliente
+      summary: Ver perfiles-cliente
+      description: Ver perfil por idClte (fila fchUltActualiz más reciente). RN-011, RN-012. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/PerfilCliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags:
+      - perfiles-cliente
+      operationId: replacePerfilCliente
+      summary: Reemplazar perfiles-cliente
+      description: RN-009–RN-013, RN-058. Sin DELETE. Identidad API = idClte. Sin version (RN-058).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PerfilClienteUpdate'
+      responses:
+        '200':
+          description: Registro actualizado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro actualizado con éxito
+                    data:
+                      $ref: '#/components/schemas/PerfilCliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags:
+      - perfiles-cliente
+      operationId: patchPerfilCliente
+      summary: Modificar perfiles-cliente
+      description: RN-009–RN-013, RN-058. Sin DELETE. Identidad API = idClte. Sin version (RN-058).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PerfilClientePatch'
+      responses:
+        '200':
+          description: Registro actualizado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro actualizado con éxito
+                    data:
+                      $ref: '#/components/schemas/PerfilCliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /formularios-accion-comercial:
+    get:
+      tags:
+      - formularios-accion-comercial
+      operationId: listFormulariosAccionComercial
+      summary: Listar formularios-accion-comercial
+      description: Listar formularios. RN-025, RN-039. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: nomOficial
+        in: query
+        schema:
+          type: string
+          maxLength: 150
+      - name: tipoCarga
+        in: query
+        schema:
+          type: string
+          maxLength: 20
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/FormularioAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - formularios-accion-comercial
+      operationId: createFormularioAccionComercial
+      summary: Crear formularios-accion-comercial
+      description: Create formulario. idReg asignado por secuencia GesCom.SEQ_FORM_ACCION_COMERCIAL_ID_REG (invocador no aporta
+        idReg). Insert bitácora. infoMsg.userId=correo oficial. RN-014–RN-026, RN-036, RN-055, RN-059, RN-085.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FormularioAccionComercialCreate'
+      responses:
+        '200':
+          description: Registro creado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro creado con éxito
+                    data:
+                      $ref: '#/components/schemas/FormularioAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /formularios-accion-comercial/{idReg}:
+    parameters:
+    - $ref: '#/components/parameters/IdReg'
+    get:
+      tags:
+      - formularios-accion-comercial
+      operationId: getFormularioAccionComercial
+      summary: Ver formularios-accion-comercial
+      description: Ver formulario. RN-025. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/FormularioAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags:
+      - formularios-accion-comercial
+      operationId: replaceFormularioAccionComercial
+      summary: Reemplazar formularios-accion-comercial
+      description: Reemplazar por idReg de path. Insert bitácora. Sin DELETE. Sin version (RN-058). idReg de create
+        lo asigna la secuencia BD (RN-014). RN-014–RN-026, RN-036, RN-055, RN-059.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FormularioAccionComercialUpdate'
+      responses:
+        '200':
+          description: Registro actualizado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro actualizado con éxito
+                    data:
+                      $ref: '#/components/schemas/FormularioAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags:
+      - formularios-accion-comercial
+      operationId: patchFormularioAccionComercial
+      summary: Modificar formularios-accion-comercial
+      description: Modificar por idReg de path. Insert bitácora. Sin DELETE. Sin version (RN-058). idReg de create
+        lo asigna la secuencia BD (RN-014). RN-014–RN-026, RN-036, RN-055, RN-059.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FormularioAccionComercialPatch'
+      responses:
+        '200':
+          description: Registro actualizado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro actualizado con éxito
+                    data:
+                      $ref: '#/components/schemas/FormularioAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /bitacoras-accion-comercial:
+    get:
+      tags:
+      - bitacoras-accion-comercial
+      operationId: listBitacorasAccionComercial
+      summary: Listar bitácora de acciones comerciales
+      description: Solo GET. Filtrar por idClte (no por idReg del form). RN-023, RN-024. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: nomOficial
+        in: query
+        schema:
+          type: string
+          maxLength: 150
+      - name: desde
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/BitacoraAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /bitacoras-accion-comercial/{idReg}:
+    parameters:
+    - $ref: '#/components/parameters/IdReg'
+    get:
+      tags:
+      - bitacoras-accion-comercial
+      operationId: getBitacoraAccionComercial
+      summary: Ver fila de bitácora
+      description: idReg es el IDENTITY de bitácora. RN-024. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/BitacoraAccionComercial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /visitas-mensuales:
+    get:
+      tags:
+      - visitas-mensuales
+      operationId: listVisitasMensuales
+      summary: Listar visitas-mensuales
+      description: Listar visitas del alcance del oficial. Actor obligatorio (query correo o carnetOficial). Solo visitas
+        cuyo codGrupo pertenece a clientes de la cartera del actor; filtro opcional codGrupo acotado a ese conjunto.
+        GET sin body (body ignorado si llega). RN-031, RN-067, RN-083, RN-088.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor. Obligatorio si no se envía carnetOficial. RN-088.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-088.
+        schema:
+          type: string
+          maxLength: 20
+      - name: codGrupo
+        in: query
+        description: Filtro opcional; debe ser un codGrupo de la cartera del actor.
+        schema:
+          type: string
+          maxLength: 32
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/VisitaMensual'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+      - visitas-mensuales
+      operationId: createVisitaMensual
+      summary: Crear visitas-mensuales
+      description: RN-027–RN-032, RN-064–RN-066, RN-058. UPSERT hist 1:1. Sin DELETE. idVisita aportado por creador.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VisitaMensualCreate'
+      responses:
+        '200':
+          description: Registro creado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro creado con éxito
+                    data:
+                      $ref: '#/components/schemas/VisitaMensual'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /visitas-mensuales/{idVisita}:
+    parameters:
+    - $ref: '#/components/parameters/IdVisita'
+    get:
+      tags:
+      - visitas-mensuales
+      operationId: getVisitaMensual
+      summary: Ver visitas-mensuales
+      description: Ver visita si su codGrupo está en la cartera del actor (query correo o carnetOficial). GET sin body
+        (body ignorado). RN-031, RN-067, RN-083, RN-088.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor. Obligatorio si no se envía carnetOficial. RN-088.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-088.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/VisitaMensual'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      tags:
+      - visitas-mensuales
+      operationId: replaceVisitaMensual
+      summary: Reemplazar visitas-mensuales
+      description: RN-027–RN-032, RN-064–RN-066, RN-058. UPSERT hist 1:1. Sin DELETE. idVisita aportado por creador. Sin version
+        (RN-058).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VisitaMensualUpdate'
+      responses:
+        '200':
+          description: Registro actualizado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro actualizado con éxito
+                    data:
+                      $ref: '#/components/schemas/VisitaMensual'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags:
+      - visitas-mensuales
+      operationId: patchVisitaMensual
+      summary: Modificar visitas-mensuales
+      description: RN-027–RN-032, RN-064–RN-066, RN-058. UPSERT hist 1:1. Sin DELETE. idVisita aportado por creador. Sin version
+        (RN-058).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VisitaMensualPatch'
+      responses:
+        '200':
+          description: Registro actualizado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro actualizado con éxito
+                    data:
+                      $ref: '#/components/schemas/VisitaMensual'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /visitas-mensuales-hist:
+    get:
+      tags:
+      - visitas-mensuales-hist
+      operationId: listVisitasMensualesHist
+      summary: Listar hist de visitas
+      description: Solo GET. Actor obligatorio (correo o carnetOficial); solo hist cuyo codGrupo está en cartera del
+        actor. GET sin body (body ignorado). RN-029, RN-030, RN-067, RN-083, RN-088.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor. Obligatorio si no se envía carnetOficial. RN-088.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-088.
+        schema:
+          type: string
+          maxLength: 20
+      - name: codGrupo
+        in: query
+        description: Filtro opcional acotado a codGrupo de la cartera del actor.
+        schema:
+          type: string
+          maxLength: 32
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/VisitaMensualHist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /visitas-mensuales-hist/{idVisita}:
+    parameters:
+    - $ref: '#/components/parameters/IdVisita'
+    get:
+      tags:
+      - visitas-mensuales-hist
+      operationId: getVisitaMensualHist
+      summary: Ver hist de visita
+      description: PK compartida idVisita. Actor obligatorio; codGrupo de la visita debe estar en cartera. GET sin body
+        (body ignorado). RN-030, RN-067, RN-083, RN-088.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor. Obligatorio si no se envía carnetOficial. RN-088.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-088.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/VisitaMensualHist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /cliente-productos:
+    get:
+      tags:
+      - cliente-productos
+      operationId: listClienteProductos
+      summary: Listar cliente-productos
+      description: Solo GET listado filtrado; sin PK inventada. RN-033, RN-034, RN-060, RN-062. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ClienteProducto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /cliente-contactos:
+    get:
+      tags:
+      - cliente-contactos
+      operationId: listClienteContactos
+      summary: Listar cliente-contactos
+      description: Solo GET listado filtrado; sin PK inventada. RN-033, RN-034, RN-060, RN-062. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ClienteContacto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /cliente-pareto:
+    get:
+      tags:
+      - cliente-pareto
+      operationId: listClientePareto
+      summary: Listar cliente-pareto
+      description: Solo GET listado filtrado; sin PK inventada. RN-033, RN-034, RN-060, RN-062. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ClientePareto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /interacciones-financieras:
+    get:
+      tags:
+      - interacciones-financieras
+      operationId: listInteraccionesFinancieras
+      summary: Listar interacciones-financieras
+      description: Solo GET listado filtrado; sin PK inventada. RN-033, RN-034, RN-060, RN-062. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/InteraccionFinanciera'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /posiciones-diarias:
+    get:
+      tags:
+      - posiciones-diarias
+      operationId: listPosicionesDiarias
+      summary: Listar posiciones-diarias
+      description: Solo GET listado filtrado; sin PK inventada. RN-033, RN-034, RN-060, RN-062. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PosicionDiaria'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /resumenes-financieros:
+    get:
+      tags:
+      - resumenes-financieros
+      operationId: listResumenesFinancieros
+      summary: Listar resumenes-financieros
+      description: Solo GET listado filtrado; sin PK inventada. RN-033, RN-034, RN-060, RN-062. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ResumenFinanciero'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /sistema-financiero-banco:
+    get:
+      tags:
+      - sistema-financiero-banco
+      operationId: listSistemaFinancieroBanco
+      summary: Listar sistema-financiero-banco
+      description: Solo GET listado filtrado; sin PK inventada. RN-033, RN-034, RN-060, RN-062. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/SistemaFinancieroBanco'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /cliente-contactos/{idClte}/{idRelac}:
+    parameters:
+    - $ref: '#/components/parameters/IdClte'
+    - $ref: '#/components/parameters/IdRelac'
+    get:
+      tags:
+      - cliente-contactos
+      operationId: getClienteContacto
+      summary: Ver contacto por idClte e idRelac
+      description: Identidad natural sin PK inventada. RN-034. GET sin body (RN-067, RN-083).
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - name: correo
+        in: query
+        required: false
+        description: Correo del oficial actor (lower/trim). Obligatorio si no se envía carnetOficial. RN-073.
+        schema:
+          type: string
+          maxLength: 80
+      - name: carnetOficial
+        in: query
+        required: false
+        description: Carnet del oficial actor. Alternativa a correo. RN-073.
+        schema:
+          type: string
+          maxLength: 20
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/ClienteContacto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /oficiales/{carnetOficial}/cartera:
+    get:
+      tags:
+      - consultas-oficial
+      operationId: getCarteraOficial
+      summary: API 1 — Cartera y ficha completa
+      description: RN-035–RN-041, RN-054, RN-056. GET sin body (RN-067, RN-083). Resolución oficial/correo; NOM_OFICIAL operativo=correo;
+        cartera canónica PERFIL (RN-036–RN-039, RN-072).
+      parameters:
+      - $ref: '#/components/parameters/CarnetOficial'
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/CorreoQuery'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/CarteraOficial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /oficiales/{carnetOficial}/totales:
+    get:
+      tags:
+      - consultas-oficial
+      operationId: getTotalesOficial
+      summary: API 2 — Totales por contacto/status/status específico
+      description: RN-042–RN-044. Query periodo obligatorio YYYY-MM (America/Caracas). GET sin body (RN-067, RN-083). Resolución
+        oficial/correo; NOM_OFICIAL operativo=correo; cartera canónica PERFIL (RN-036–RN-039, RN-072).
+      parameters:
+      - $ref: '#/components/parameters/CarnetOficial'
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/CorreoQuery'
+      - $ref: '#/components/parameters/PeriodoQuery'
+      responses:
+        '200':
+          description: Consulta realizada con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    data:
+                      $ref: '#/components/schemas/TotalesOficial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /oficiales/{carnetOficial}/totales-accion-vs-status:
+    get:
+      tags:
+      - consultas-oficial
+      operationId: getTotalesAccionVsStatus
+      summary: API 3 — Totales acción comercial vs status
+      description: RN-045–RN-048, RN-061. data = lista de filas (incluye ES_TOTAL). GET sin body (RN-067, RN-083). Resolución
+        oficial/correo; NOM_OFICIAL operativo=correo; cartera canónica PERFIL (RN-036–RN-039, RN-072).
+      parameters:
+      - $ref: '#/components/parameters/CarnetOficial'
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/CorreoQuery'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PivoteAccionStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /oficiales/{carnetOficial}/totales-por-accion:
+    get:
+      tags:
+      - consultas-oficial
+      operationId: getTotalesPorAccion
+      summary: API 4 — Totales oficial por acción
+      description: RN-045, RN-046, RN-048, RN-049, RN-061. GET sin body (RN-067, RN-083). Resolución oficial/correo; NOM_OFICIAL
+        operativo=correo; cartera canónica PERFIL (RN-036–RN-039, RN-072).
+      parameters:
+      - $ref: '#/components/parameters/CarnetOficial'
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/CorreoQuery'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PivoteOficialAccion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /oficiales/{carnetOficial}/resumen-clientes:
+    get:
+      tags:
+      - consultas-oficial
+      operationId: getResumenClientes
+      summary: API 5 — Resumen de clientes (MANUAL/INDIVIDUAL)
+      description: RN-050, RN-057, RN-061. Prospecto legado = cliente. GET sin body (RN-067, RN-083). Resolución oficial/correo;
+        NOM_OFICIAL operativo=correo; cartera canónica PERFIL (RN-036–RN-039, RN-072).
+      parameters:
+      - $ref: '#/components/parameters/CarnetOficial'
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/CorreoQuery'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ResumenClienteFila'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /oficiales/{carnetOficial}/seguimiento-clientes:
+    get:
+      tags:
+      - consultas-oficial
+      operationId: getSeguimientoClientes
+      summary: API 6 — Seguimiento de clientes (MANUAL)
+      description: RN-051, RN-052, RN-057, RN-061. GET sin body (RN-067, RN-083). Resolución oficial/correo; NOM_OFICIAL operativo=correo;
+        cartera canónica PERFIL (RN-036–RN-039, RN-072).
+      parameters:
+      - $ref: '#/components/parameters/CarnetOficial'
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/CorreoQuery'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - name: idStatus
+        in: query
+        schema:
+          type: integer
+      - name: idAccionComerc
+        in: query
+        schema:
+          type: integer
+      - $ref: '#/components/parameters/IdClteQuery'
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/SeguimientoCliente'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /oficiales/{carnetOficial}/oportunidades:
+    get:
+      tags:
+      - consultas-oficial
+      operationId: getOportunidades
+      summary: API 7 — Gestión de oportunidades
+      description: RN-053, RN-054, RN-061. GET sin body (RN-067, RN-083). Resolución oficial/correo; NOM_OFICIAL operativo=correo;
+        cartera canónica PERFIL (RN-036–RN-039, RN-072).
+      parameters:
+      - $ref: '#/components/parameters/CarnetOficial'
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/CorreoQuery'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/IdClteQuery'
+      - name: codGrupo
+        in: query
+        schema:
+          type: string
+          maxLength: 32
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Oportunidad'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /oficiales/{carnetOficial}/gestiones:
+    get:
+      tags:
+      - consultas-oficial
+      operationId: listGestionesOficial
+      summary: API 1b — Listar gestiones del oficial
+      description: Detalle/listado de gestiones (FORM) en alcance del oficial. Filtro opcional idStatus. GET sin body. RN-035,
+        RN-036, RN-039, RN-054, RN-067, RN-074, RN-075.
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/CarnetOficial'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Sort'
+      - name: correo
+        in: query
+        required: false
+        description: Correo alternativo para resolver oficial si aplica
+        schema:
+          type: string
+          maxLength: 80
+      - name: idStatus
+        in: query
+        required: false
+        description: Filtro opcional por status; vacío/null = sin filtro. RN-075.
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Consulta realizada con éxito (listado paginado).
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  required:
+                  - meta
+                  properties:
+                    message:
+                      type: string
+                      const: Consulta realizada con éxito
+                    meta:
+                      $ref: '#/components/schemas/Meta'
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/GestionOficial'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /oficiales/{carnetOficial}/registro-cliente-accion-comercial:
+    post:
+      tags:
+      - flujos
+      operationId: registrarClienteAccionComercial
+      summary: Flujo atómico Nuevo Cliente + acción comercial
+      description: 'Transacción atómica: resolver oficial por infoMsg.userId (correo). Correo inexistente → 422 (RN-076).
+        Path carnetOficial inexistente → 404 (RN-086). Path debe coincidir con oficial de userId → 403 (RN-084).
+        idAccionComerc obligatorio 400 (RN-077) / inexistente 422 (RN-087). idReg por secuencia. RN-068–RN-072,
+        RN-076–RN-088, RN-014, RN-023, RN-059.'
+      parameters:
+      - $ref: '#/components/parameters/Authorization'
+      - $ref: '#/components/parameters/CarnetOficial'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/RequestEnvelope'
+              - type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RegistroClienteAccionComercialRequest'
+      responses:
+        '200':
+          description: Registro creado con éxito
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessBase'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                      const: Registro creado con éxito
+                    data:
+                      $ref: '#/components/schemas/RegistroClienteAccionComercialResult'
+        '400':
+          description: Petición incorrecta (incl. idAccionComerc u otros campos obligatorios ausentes; RN-077).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No existe el oficial con el carnetOficial del path (RN-086). No usar 404 para userId del body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          description: Regla de negocio (oficial de infoMsg.userId inexistente RN-076; idAccionComerc inexistente RN-087; status Por Contactar ausente RN-078; etc.).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  schemas:
+    InfoMsg:
+      type: object
+      description: Contexto (no reglas de negocio). Obligatoria en body de toda petición CRUD y de toda respuesta.
+      required:
+      - id
+      - timestamp
+      - canal
+      - appId
+      - userId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Id de correlación. Solo en el body. En response es el eco del request.
+        timestamp:
+          type: string
+          format: date-time
+          description: En request lo puede enviar el cliente; en response lo fija la API (UTC).
+          example: '2026-11-20T14:05:00Z'
+        canal:
+          type: string
+          enum:
+          - WEB
+          - MOBILE
+          - APP
+          - API
+          - BATCH
+        appId:
+          type: string
+          example: tareas-appl
+        userId:
+          type:
+          - string
+          - 'null'
+          description: null mientras no haya autenticación.
+    InfoMsgOnlyRequest:
+      type: object
+      description: Body de GET (list/detail) y DELETE. Solo infoMsg; paginación/filtros van en query.
+      required:
+      - infoMsg
+      additionalProperties: false
+      properties:
+        infoMsg:
+          $ref: '#/components/schemas/InfoMsg'
+    RequestEnvelope:
+      type: object
+      description: Body de POST, PUT y PATCH. El recurso concreto redefine data con allOf.
+      required:
+      - infoMsg
+      - data
+      additionalProperties: false
+      properties:
+        infoMsg:
+          $ref: '#/components/schemas/InfoMsg'
+        data:
+          description: Payload del recurso. Cada operación lo tipa.
+    Meta:
+      type: object
+      description: Solo en listados.
+      required:
+      - page
+      - limit
+      - totalRecords
+      - totalPages
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalRecords:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    SuccessBase:
+      type: object
+      description: Base de toda respuesta exitosa. Cada recurso la extiende con allOf y define data.
+      required:
+      - infoMsg
+      - code
+      - message
+      - data
+      additionalProperties: false
+      properties:
+        infoMsg:
+          $ref: '#/components/schemas/InfoMsg'
+        code:
+          type: integer
+          const: 0
+        message:
+          type: string
+          enum:
+          - Consulta realizada con éxito
+          - Registro actualizado con éxito
+          - Registro creado con éxito
+          - Registro eliminado con éxito
+          description: Fijo por operación.
+        data:
+          description: Lista en listados, objeto en un registro, null al eliminar. Cada recurso lo define.
+    DeletedResponse:
+      description: 'Respuesta de una eliminación: data siempre null.'
+      allOf:
+      - $ref: '#/components/schemas/SuccessBase'
+      - type: object
+        properties:
+          data:
+            type: 'null'
+    ErrorItem:
+      type: object
+      required:
+      - code
+      - error
+      additionalProperties: false
+      properties:
+        code:
+          type: integer
+          description: El mismo código HTTP de la respuesta.
+        field:
+          type: string
+          description: Campo afectado (ruta completa si es anidado). Se omite si no aplica.
+        error:
+          type: string
+          description: 'Lo único personal: la plantilla del catálogo con sus datos.'
+    ErrorResponse:
+      type: object
+      required:
+      - infoMsg
+      - code
+      - type
+      - error
+      - path
+      - errors
+      additionalProperties: false
+      properties:
+        infoMsg:
+          $ref: '#/components/schemas/InfoMsg'
+        code:
+          type: integer
+          description: Igual al código HTTP de la respuesta.
+        type:
+          type: string
+          enum:
+          - BAD_REQUEST
+          - UNAUTHORIZED
+          - FORBIDDEN
+          - NOT_FOUND
+          - METHOD_NOT_ALLOWED
+          - CONFLICT
+          - UNSUPPORTED_MEDIA_TYPE
+          - UNPROCESSABLE_ENTITY
+          - TOO_MANY_REQUESTS
+          - INTERNAL_SERVER_ERROR
+          - SERVICE_UNAVAILABLE
+          description: Fijo por código HTTP.
+        error:
+          type: string
+          description: Texto fijo por código HTTP.
+        path:
+          type: string
+          description: Ruta llamada, sin parámetros de consulta.
+        errors:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ErrorItem'
+    DimAccionComercial:
+      type: object
+      additionalProperties: false
+      properties:
+        idAccionComerc:
+          type: integer
+        tipoProducGral:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        accionComerc:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        nroReptCamp:
+          type:
+          - integer
+          - 'null'
+        fchUltActualiz:
+          type: string
+          format: date
+    DimGrupoEconomico:
+      type: object
+      additionalProperties: false
+      required:
+      - codGrupo
+      - nomGrupo
+      - fchActualiz
+      properties:
+        codGrupo:
+          type: string
+          maxLength: 32
+        nomGrupo:
+          type: string
+          maxLength: 200
+        fchActualiz:
+          type: string
+          format: date
+    DimHh:
+      type: object
+      additionalProperties: false
+      required:
+      - idHh
+      - hh
+      - fchUltActualiz
+      properties:
+        idHh:
+          type: integer
+        hh:
+          type: string
+          maxLength: 10
+        fchUltActualiz:
+          type: string
+          format: date
+    DimMegaGrupoEconomico:
+      type: object
+      additionalProperties: false
+      required:
+      - codMegaGrupo
+      - nomMegaGrupo
+      - fchActualiz
+      properties:
+        codMegaGrupo:
+          type: string
+          maxLength: 32
+        nomMegaGrupo:
+          type: string
+          maxLength: 200
+        fchActualiz:
+          type: string
+          format: date
+    DimOficial:
+      type: object
+      additionalProperties: false
+      required:
+      - carnetOficial
+      - correo
+      - nomOficial
+      - descripCodSeg
+      properties:
+        carnetOficial:
+          type: string
+          maxLength: 20
+        correo:
+          type: string
+          maxLength: 80
+        nomOficial:
+          type: string
+          maxLength: 150
+        descripCodSeg:
+          type: string
+          maxLength: 50
+        codUnidad:
+          type:
+          - integer
+          - 'null'
+        nomUnidad:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        fchActualiz:
+          type:
+          - string
+          - 'null'
+          format: date
+    DimStatus:
+      type: object
+      additionalProperties: false
+      required:
+      - idStatus
+      - descripStatus
+      - fchUltActualiz
+      properties:
+        idStatus:
+          type: integer
+        descripStatus:
+          type: string
+          maxLength: 50
+        fchUltActualiz:
+          type: string
+          format: date
+    DimTipoContacto:
+      type: object
+      additionalProperties: false
+      required:
+      - idTipoContacto
+      - tipoContacto
+      - fchUltActualiz
+      properties:
+        idTipoContacto:
+          type: integer
+        tipoContacto:
+          type: string
+          maxLength: 30
+        fchUltActualiz:
+          type: string
+          format: date
+    DimStatusEspecifico:
+      type: object
+      additionalProperties: false
+      required:
+      - idStatusEsp
+      - idStatus
+      - descripStatusEsp
+      - fchUltActualiz
+      properties:
+        idStatusEsp:
+          type: integer
+        idStatus:
+          type: integer
+        descripStatusEsp:
+          type: string
+          maxLength: 80
+        fchUltActualiz:
+          type: string
+          format: date
+    DimStatusAccionComercial:
+      type: object
+      additionalProperties: false
+      required:
+      - idAccionComerc
+      - idStatus
+      - idStatusEsp
+      - fchUltActualiz
+      properties:
+        idAccionComerc:
+          type: integer
+        idStatus:
+          type: integer
+        idStatusEsp:
+          type: integer
+        fchUltActualiz:
+          type: string
+          format: date
+    Cliente:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        nomClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        codMegaGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+          description: Correo del oficial (lower/trim)
+        clasifSistematica:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        descripCodSeg:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        descripCodSubseg:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        codOfic:
+          type:
+          - integer
+          - 'null'
+        descripOficCluster:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        descripRegion:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        fchActualiz:
+          type:
+          - string
+          - 'null'
+          format: date
+    ClienteCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        nomClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        codMegaGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        clasifSistematica:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        descripCodSeg:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        descripCodSubseg:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        codOfic:
+          type:
+          - integer
+          - 'null'
+        descripOficCluster:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        descripRegion:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        fchActualiz:
+          type:
+          - string
+          - 'null'
+          format: date
+    ClienteUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        nomClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        codMegaGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        clasifSistematica:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        descripCodSeg:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        descripCodSubseg:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        codOfic:
+          type:
+          - integer
+          - 'null'
+        descripOficCluster:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        descripRegion:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        fchActualiz:
+          type:
+          - string
+          - 'null'
+          format: date
+    ClientePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        nomClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        codMegaGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        clasifSistematica:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        descripCodSeg:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        descripCodSubseg:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        codOfic:
+          type:
+          - integer
+          - 'null'
+        descripOficCluster:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        descripRegion:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        fchActualiz:
+          type:
+          - string
+          - 'null'
+          format: date
+    PerfilCliente:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        indicRfm:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        carnetOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        codActivEconCiiu3:
+          type:
+          - string
+          - 'null'
+          maxLength: 15
+        descripCodActivEconCiiu3:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        fchNacim:
+          type:
+          - string
+          - 'null'
+          format: date
+        edad:
+          type:
+          - integer
+          - 'null'
+        sexo:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        edoCivil:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        paisNacim:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        nac:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        nivelEduc:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        prof:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        nroHijo:
+          type:
+          - integer
+          - 'null'
+        hobby:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        nomEmpTrabajo:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        nomCargoEmpTrabajo:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        com:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        indicActiv:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        indicMele:
+          type:
+          - boolean
+          - 'null'
+        indicMelp:
+          type:
+          - boolean
+          - 'null'
+        fchInicRel:
+          type:
+          - string
+          - 'null'
+          format: date
+        fchActualizExpe:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicAutorizPclc:
+          type:
+          - boolean
+          - 'null'
+        idTipoContactoPrefer:
+          type:
+          - integer
+          - 'null'
+        indicClteNomdo:
+          type:
+          - boolean
+          - 'null'
+        nomEmprresaPagadoraNomina:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        cantNomdo:
+          type:
+          - integer
+          - 'null'
+        volNeg:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        vtaUltMm:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabClteTipol:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        rentabUtil:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabGanancClteUltMm:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabGanancClteAcum:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        cantProducClteCrossseling:
+          type:
+          - integer
+          - 'null'
+        indicMsi:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsi:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMbsa:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMbsa:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMsv:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsv:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMsp:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsp:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicZinli:
+          type:
+          - boolean
+          - 'null'
+        fchActualizZinli:
+          type:
+          - string
+          - 'null'
+          format: date
+        direccSitioWeb:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        indicInstagram:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicX:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicFacebook:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicYoutube:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicTiktok:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        notaCompleUno:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleDos:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleTres:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleCuatro:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        observ:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        fchUltActualiz:
+          type:
+          - string
+          - 'null'
+          format: date
+    PerfilClienteCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        indicRfm:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        carnetOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        codActivEconCiiu3:
+          type:
+          - string
+          - 'null'
+          maxLength: 15
+        descripCodActivEconCiiu3:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        fchNacim:
+          type:
+          - string
+          - 'null'
+          format: date
+        edad:
+          type:
+          - integer
+          - 'null'
+        sexo:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        edoCivil:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        paisNacim:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        nac:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        nivelEduc:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        prof:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        nroHijo:
+          type:
+          - integer
+          - 'null'
+        hobby:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        nomEmpTrabajo:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        nomCargoEmpTrabajo:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        com:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        indicActiv:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        indicMele:
+          type:
+          - boolean
+          - 'null'
+        indicMelp:
+          type:
+          - boolean
+          - 'null'
+        fchInicRel:
+          type:
+          - string
+          - 'null'
+          format: date
+        fchActualizExpe:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicAutorizPclc:
+          type:
+          - boolean
+          - 'null'
+        idTipoContactoPrefer:
+          type:
+          - integer
+          - 'null'
+        indicClteNomdo:
+          type:
+          - boolean
+          - 'null'
+        nomEmprresaPagadoraNomina:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        cantNomdo:
+          type:
+          - integer
+          - 'null'
+        volNeg:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        vtaUltMm:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabClteTipol:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        rentabUtil:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabGanancClteUltMm:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabGanancClteAcum:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        cantProducClteCrossseling:
+          type:
+          - integer
+          - 'null'
+        indicMsi:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsi:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMbsa:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMbsa:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMsv:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsv:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMsp:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsp:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicZinli:
+          type:
+          - boolean
+          - 'null'
+        fchActualizZinli:
+          type:
+          - string
+          - 'null'
+          format: date
+        direccSitioWeb:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        indicInstagram:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicX:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicFacebook:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicYoutube:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicTiktok:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        notaCompleUno:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleDos:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleTres:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleCuatro:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        observ:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        fchUltActualiz:
+          type:
+          - string
+          - 'null'
+          format: date
+    PerfilClienteUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        indicRfm:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        carnetOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        codActivEconCiiu3:
+          type:
+          - string
+          - 'null'
+          maxLength: 15
+        descripCodActivEconCiiu3:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        fchNacim:
+          type:
+          - string
+          - 'null'
+          format: date
+        edad:
+          type:
+          - integer
+          - 'null'
+        sexo:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        edoCivil:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        paisNacim:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        nac:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        nivelEduc:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        prof:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        nroHijo:
+          type:
+          - integer
+          - 'null'
+        hobby:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        nomEmpTrabajo:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        nomCargoEmpTrabajo:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        com:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        indicActiv:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        indicMele:
+          type:
+          - boolean
+          - 'null'
+        indicMelp:
+          type:
+          - boolean
+          - 'null'
+        fchInicRel:
+          type:
+          - string
+          - 'null'
+          format: date
+        fchActualizExpe:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicAutorizPclc:
+          type:
+          - boolean
+          - 'null'
+        idTipoContactoPrefer:
+          type:
+          - integer
+          - 'null'
+        indicClteNomdo:
+          type:
+          - boolean
+          - 'null'
+        nomEmprresaPagadoraNomina:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        cantNomdo:
+          type:
+          - integer
+          - 'null'
+        volNeg:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        vtaUltMm:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabClteTipol:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        rentabUtil:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabGanancClteUltMm:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabGanancClteAcum:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        cantProducClteCrossseling:
+          type:
+          - integer
+          - 'null'
+        indicMsi:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsi:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMbsa:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMbsa:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMsv:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsv:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMsp:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsp:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicZinli:
+          type:
+          - boolean
+          - 'null'
+        fchActualizZinli:
+          type:
+          - string
+          - 'null'
+          format: date
+        direccSitioWeb:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        indicInstagram:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicX:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicFacebook:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicYoutube:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicTiktok:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        notaCompleUno:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleDos:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleTres:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleCuatro:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        observ:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        fchUltActualiz:
+          type:
+          - string
+          - 'null'
+          format: date
+    PerfilClientePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        indicRfm:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        carnetOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        codActivEconCiiu3:
+          type:
+          - string
+          - 'null'
+          maxLength: 15
+        descripCodActivEconCiiu3:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        fchNacim:
+          type:
+          - string
+          - 'null'
+          format: date
+        edad:
+          type:
+          - integer
+          - 'null'
+        sexo:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        edoCivil:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        paisNacim:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        nac:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        nivelEduc:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        prof:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        nroHijo:
+          type:
+          - integer
+          - 'null'
+        hobby:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        nomEmpTrabajo:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        nomCargoEmpTrabajo:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        com:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        indicActiv:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        indicMele:
+          type:
+          - boolean
+          - 'null'
+        indicMelp:
+          type:
+          - boolean
+          - 'null'
+        fchInicRel:
+          type:
+          - string
+          - 'null'
+          format: date
+        fchActualizExpe:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicAutorizPclc:
+          type:
+          - boolean
+          - 'null'
+        idTipoContactoPrefer:
+          type:
+          - integer
+          - 'null'
+        indicClteNomdo:
+          type:
+          - boolean
+          - 'null'
+        nomEmprresaPagadoraNomina:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        cantNomdo:
+          type:
+          - integer
+          - 'null'
+        volNeg:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        vtaUltMm:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabClteTipol:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        rentabUtil:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabGanancClteUltMm:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        rentabGanancClteAcum:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        cantProducClteCrossseling:
+          type:
+          - integer
+          - 'null'
+        indicMsi:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsi:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMbsa:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMbsa:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMsv:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsv:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMsp:
+          type:
+          - boolean
+          - 'null'
+        fchActualizMsp:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicZinli:
+          type:
+          - boolean
+          - 'null'
+        fchActualizZinli:
+          type:
+          - string
+          - 'null'
+          format: date
+        direccSitioWeb:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        indicInstagram:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicX:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicFacebook:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicYoutube:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        indicTiktok:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        notaCompleUno:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleDos:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleTres:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        notaCompleCuatro:
+          type:
+          - string
+          - 'null'
+          maxLength: 250
+        observ:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        fchUltActualiz:
+          type:
+          - string
+          - 'null'
+          format: date
+    FormularioAccionComercial:
+      type: object
+      additionalProperties: false
+      required:
+      - idReg
+      properties:
+        idReg:
+          type: integer
+          description: PK asignada por secuencia GesCom.SEQ_FORM_ACCION_COMERCIAL_ID_REG (solo lectura en create)
+        nroPer:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        idClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 16
+        idAccionComerc:
+          type:
+          - integer
+          - 'null'
+        idStatus:
+          type:
+          - integer
+          - 'null'
+        idStatusEsp:
+          type:
+          - integer
+          - 'null'
+        fchCita:
+          type:
+          - string
+          - 'null'
+          format: date
+        hhCita:
+          type:
+          - string
+          - 'null'
+          maxLength: 10
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        nomContacto:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        coment:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        mtoOport:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        tipoCarga:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+          description: Correo del oficial (lower/trim), no el nombre display de DIM_OFICIAL
+        indicOportConcretaEfect:
+          type:
+          - boolean
+          - 'null'
+        fchProc:
+          type:
+          - string
+          - 'null'
+          format: date
+    FormularioAccionComercialCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        nroPer:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        idClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 16
+        idAccionComerc:
+          type:
+          - integer
+          - 'null'
+        idStatus:
+          type:
+          - integer
+          - 'null'
+        idStatusEsp:
+          type:
+          - integer
+          - 'null'
+        fchCita:
+          type:
+          - string
+          - 'null'
+          format: date
+        hhCita:
+          type:
+          - string
+          - 'null'
+          maxLength: 10
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        nomContacto:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        coment:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        mtoOport:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        tipoCarga:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+          description: Si se omite, se usa el correo del actor (infoMsg.userId)
+        indicOportConcretaEfect:
+          type:
+          - boolean
+          - 'null'
+        fchProc:
+          type:
+          - string
+          - 'null'
+          format: date
+    FormularioAccionComercialUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        nroPer:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        idClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 16
+        idAccionComerc:
+          type:
+          - integer
+          - 'null'
+        idStatus:
+          type:
+          - integer
+          - 'null'
+        idStatusEsp:
+          type:
+          - integer
+          - 'null'
+        fchCita:
+          type:
+          - string
+          - 'null'
+          format: date
+        hhCita:
+          type:
+          - string
+          - 'null'
+          maxLength: 10
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        nomContacto:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        coment:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        mtoOport:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        tipoCarga:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        indicOportConcretaEfect:
+          type:
+          - boolean
+          - 'null'
+        fchProc:
+          type:
+          - string
+          - 'null'
+          format: date
+    FormularioAccionComercialPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        nroPer:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        idClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 16
+        idAccionComerc:
+          type:
+          - integer
+          - 'null'
+        idStatus:
+          type:
+          - integer
+          - 'null'
+        idStatusEsp:
+          type:
+          - integer
+          - 'null'
+        fchCita:
+          type:
+          - string
+          - 'null'
+          format: date
+        hhCita:
+          type:
+          - string
+          - 'null'
+          maxLength: 10
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        nomContacto:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        coment:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        mtoOport:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        tipoCarga:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        indicOportConcretaEfect:
+          type:
+          - boolean
+          - 'null'
+        fchProc:
+          type:
+          - string
+          - 'null'
+          format: date
+    BitacoraAccionComercial:
+      type: object
+      additionalProperties: false
+      required:
+      - idReg
+      - fchHhActualiz
+      properties:
+        nroPer:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        idClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 16
+        idAccionComerc:
+          type:
+          - integer
+          - 'null'
+        idStatus:
+          type:
+          - integer
+          - 'null'
+        idStatusEsp:
+          type:
+          - integer
+          - 'null'
+        fchCita:
+          type:
+          - string
+          - 'null'
+          format: date
+        hhCita:
+          type:
+          - string
+          - 'null'
+          maxLength: 10
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        nomContacto:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        coment:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        mtoOport:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        tipoCarga:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        indicOportConcretaEfect:
+          type:
+          - boolean
+          - 'null'
+        fchProc:
+          type:
+          - string
+          - 'null'
+          format: date
+        idReg:
+          type: integer
+          readOnly: true
+          description: IDENTITY propio de bitácora; no enlaza al form
+        fchHhActualiz:
+          type: string
+          format: date-time
+    VisitaMensual:
+      type: object
+      additionalProperties: false
+      required:
+      - idVisita
+      - fchActActualiz
+      properties:
+        idVisita:
+          type: integer
+          description: PK aportada por quien crea
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        indicAgenda:
+          type:
+          - boolean
+          - 'null'
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        fchHhVisita:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        indicVisita:
+          type:
+          - boolean
+          - 'null'
+        fchActActualiz:
+          type: string
+          format: date
+    VisitaMensualCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - idVisita
+      - fchActActualiz
+      properties:
+        idVisita:
+          type: integer
+          description: PK aportada por quien crea
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        indicAgenda:
+          type:
+          - boolean
+          - 'null'
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        fchHhVisita:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        indicVisita:
+          type:
+          - boolean
+          - 'null'
+        fchActActualiz:
+          type: string
+          format: date
+    VisitaMensualUpdate:
+      type: object
+      additionalProperties: false
+      required:
+      - fchActActualiz
+      properties:
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        indicAgenda:
+          type:
+          - boolean
+          - 'null'
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        fchHhVisita:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        indicVisita:
+          type:
+          - boolean
+          - 'null'
+        fchActActualiz:
+          type: string
+          format: date
+    VisitaMensualPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        indicAgenda:
+          type:
+          - boolean
+          - 'null'
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        fchHhVisita:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        indicVisita:
+          type:
+          - boolean
+          - 'null'
+        fchActActualiz:
+          type: string
+          format: date
+    VisitaMensualHist:
+      type: object
+      additionalProperties: false
+      required:
+      - idVisita
+      - fchCarga
+      properties:
+        idVisita:
+          type: integer
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        indicAgenda:
+          type:
+          - boolean
+          - 'null'
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        fchHhVisita:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        indicVisita:
+          type:
+          - boolean
+          - 'null'
+        fchCarga:
+          type: string
+          format: date
+    ClienteProducto:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      - fchUltActualiz
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        codTipoProduc:
+          type:
+          - string
+          - 'null'
+          maxLength: 5
+        categProduc:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        nomProduc:
+          type:
+          - string
+          - 'null'
+          maxLength: 60
+        afiliProduc:
+          type:
+          - boolean
+          - 'null'
+        usoProduc:
+          type:
+          - boolean
+          - 'null'
+        fchAper:
+          type:
+          - string
+          - 'null'
+          format: date
+        mtoLimCdtoOtorg:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        mtoLimCdtoUsado:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        fchVctoCdto:
+          type:
+          - string
+          - 'null'
+          format: date
+        fchRenovCdto:
+          type:
+          - string
+          - 'null'
+          format: date
+        fchCobroCdto:
+          type:
+          - string
+          - 'null'
+          format: date
+        indicMoraCatigoCdto:
+          type:
+          - boolean
+          - 'null'
+        indicLimTdcPremium:
+          type:
+          - boolean
+          - 'null'
+        indicTdcInternac:
+          type:
+          - boolean
+          - 'null'
+        fchUltActualiz:
+          type: string
+          format: date
+    ClienteContacto:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      - idRelac
+      - fchUltActualiz
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        tipoRel:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        idRelac:
+          type: string
+          maxLength: 16
+        nomRelac:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        tipoContacto:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+          description: Texto libre; sin join a dim-tipos-contacto (RN-034)
+        categContacto:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        categContactoDet:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        fchUltActualiz:
+          type: string
+          format: date
+    ClientePareto:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      - fchUltActualiz
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        periodo:
+          type:
+          - string
+          - 'null'
+          format: date
+        tipoPareto:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        indicPareto:
+          type:
+          - boolean
+          - 'null'
+        fchUltActualiz:
+          type: string
+          format: date
+    InteraccionFinanciera:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      - fchUltActualiz
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        periodo:
+          type:
+          - string
+          - 'null'
+          format: date
+        tipoOper:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        tipoTransac:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        mtoBs:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        mtoUsd:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        fchUltActualiz:
+          type: string
+          format: date
+    PosicionDiaria:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      - fchUltActualiz
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        codTipoProduc:
+          type:
+          - string
+          - 'null'
+          maxLength: 5
+        totalProduc:
+          type:
+          - integer
+          - 'null'
+        balance:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        saldoBs:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        saldoUsd:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        fchUltActualiz:
+          type: string
+          format: date
+    ResumenFinanciero:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      - fchUltActualiz
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        periodo:
+          type:
+          - string
+          - 'null'
+          format: date
+        tipoResFncro:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        mtoBs:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        mtoUsd:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        fchUltActualiz:
+          type: string
+          format: date
+    SistemaFinancieroBanco:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      - fchUltActualiz
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+        tipoClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 1
+        periodo:
+          type:
+          - string
+          - 'null'
+          format: date
+        codBco:
+          type:
+          - integer
+          - 'null'
+        nomBco:
+          type:
+          - string
+          - 'null'
+          maxLength: 60
+        tipoOper:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        tipoTrans:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        mtoBs:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        mtoUsd:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        fchUltActualiz:
+          type: string
+          format: date
+    ClienteFicha:
+      type: object
+      additionalProperties: false
+      properties:
+        cliente:
+          $ref: '#/components/schemas/Cliente'
+        grupo:
+          oneOf:
+          - $ref: '#/components/schemas/DimGrupoEconomico'
+          - type: 'null'
+        megaGrupo:
+          oneOf:
+          - $ref: '#/components/schemas/DimMegaGrupoEconomico'
+          - type: 'null'
+        perfil:
+          oneOf:
+          - $ref: '#/components/schemas/PerfilCliente'
+          - type: 'null'
+        productos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClienteProducto'
+        contactos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClienteContacto'
+        accionesComerciales:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormularioAccionComercial'
+        bitacoras:
+          type: array
+          items:
+            $ref: '#/components/schemas/BitacoraAccionComercial'
+        visitas:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisitaMensual'
+        visitasHist:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisitaMensualHist'
+        posicionesDiarias:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosicionDiaria'
+        resumenesFinancieros:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumenFinanciero'
+        interaccionesFinancieras:
+          type: array
+          items:
+            $ref: '#/components/schemas/InteraccionFinanciera'
+        sistemaFinancieroBanco:
+          type: array
+          items:
+            $ref: '#/components/schemas/SistemaFinancieroBanco'
+        pareto:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientePareto'
+    CarteraOficial:
+      type: object
+      additionalProperties: false
+      required:
+      - carnetOficial
+      - nomOficial
+      - clientes
+      properties:
+        carnetOficial:
+          type: string
+        nomOficial:
+          type: string
+        correo:
+          type:
+          - string
+          - 'null'
+        totalClientes:
+          type: integer
+        clientes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClienteFicha'
+    ConteoAgrupado:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type:
+          - integer
+          - 'null'
+        descripcion:
+          type:
+          - string
+          - 'null'
+        total:
+          type: integer
+    TotalesOficial:
+      type: object
+      additionalProperties: false
+      properties:
+        carnetOficial:
+          type: string
+        periodo:
+          type: string
+        totalClientesCartera:
+          type: integer
+        totalAccionesPeriodo:
+          type: integer
+        porTipoContacto:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConteoAgrupado'
+        porStatus:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConteoAgrupado'
+        porStatusEspecifico:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConteoAgrupado'
+    PivoteAccionStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        carnetOficial:
+          type: string
+        nomOficial:
+          type: string
+        accionComerc:
+          type: string
+        esTotal:
+          type: boolean
+        porContactar:
+          type: integer
+        enProceso:
+          type: integer
+        negocioLogrado:
+          type: integer
+        completado:
+          type: integer
+        otrosEstados:
+          type: integer
+        totalRegistros:
+          type: integer
+        totalClientes:
+          type: integer
+        totalMontoOportunidad:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+    PivoteOficialAccion:
+      type: object
+      additionalProperties: false
+      properties:
+        carnetOficial:
+          type: string
+        nomOficial:
+          type: string
+        accionComerc:
+          type: string
+        esTotal:
+          type: boolean
+        porContactarRegistros:
+          type: integer
+        porContactarMonto:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+        enProcesoRegistros:
+          type: integer
+        enProcesoMonto:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+        negocioLogradoClientes:
+          type: integer
+        negocioLogradoMonto:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+        totalRegistros:
+          type: integer
+        totalClientes:
+          type: integer
+        totalOportunidad:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+    ResumenClienteFila:
+      type: object
+      additionalProperties: false
+      properties:
+        carnetOficial:
+          type: string
+        nomOficial:
+          type: string
+        tipoOportunidad:
+          type: string
+        esTotal:
+          type: boolean
+        porContactarClientes:
+          type: integer
+        porContactarMonto:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+        enProcesoClientes:
+          type: integer
+        enProcesoMonto:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+        negocioLogradoClientes:
+          type: integer
+        negocioLogradoMonto:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+        completadoClientes:
+          type: integer
+        completadoMonto:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+        otrosClientes:
+          type: integer
+        otrosMonto:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+        totalRegistros:
+          type: integer
+        totalClientes:
+          type: integer
+        totalMontoOportunidad:
+          type: string
+          description: Monto como texto decimal
+          example: '100.50'
+    SeguimientoCliente:
+      type: object
+      additionalProperties: false
+      properties:
+        idReg:
+          type: integer
+        idClte:
+          type:
+          - string
+          - 'null'
+        nomClte:
+          type:
+          - string
+          - 'null'
+        codGrupo:
+          type:
+          - string
+          - 'null'
+        nomGrupo:
+          type:
+          - string
+          - 'null'
+        descripCodSeg:
+          type:
+          - string
+          - 'null'
+        descripOficCluster:
+          type:
+          - string
+          - 'null'
+        descripRegion:
+          type:
+          - string
+          - 'null'
+        documento:
+          type:
+          - string
+          - 'null'
+          description: CIF si tipoClte=J; cédula (=idClte) en otro caso
+        tipoClte:
+          type:
+          - string
+          - 'null'
+        idAccionComerc:
+          type:
+          - integer
+          - 'null'
+        accionComerc:
+          type:
+          - string
+          - 'null'
+        idStatus:
+          type:
+          - integer
+          - 'null'
+        descripStatus:
+          type: string
+          description: Default null → Por Asignar (RN-051)
+        idStatusEsp:
+          type:
+          - integer
+          - 'null'
+        descripStatusEsp:
+          type:
+          - string
+          - 'null'
+        mtoOport:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        fchCita:
+          type:
+          - string
+          - 'null'
+          format: date
+        hhCita:
+          type:
+          - string
+          - 'null'
+        coment:
+          type:
+          - string
+          - 'null'
+        tipoCarga:
+          type:
+          - string
+          - 'null'
+        fchProc:
+          type:
+          - string
+          - 'null'
+          format: date
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        tipoContacto:
+          type:
+          - string
+          - 'null'
+        nomContacto:
+          type:
+          - string
+          - 'null'
+        nomOficial:
+          type:
+          - string
+          - 'null'
+    Oportunidad:
+      type: object
+      additionalProperties: false
+      properties:
+        idClte:
+          type: string
+        nomClte:
+          type:
+          - string
+          - 'null'
+        codGrupo:
+          type: string
+        nomGrupo:
+          type: string
+        nomOficial:
+          type:
+          - string
+          - 'null'
+        idAccionComerc:
+          type:
+          - integer
+          - 'null'
+        descripAccionComerc:
+          type: string
+        idStatus:
+          type:
+          - integer
+          - 'null'
+        descripStatus:
+          type: string
+    GestionOficial:
+      type: object
+      additionalProperties: false
+      description: 'Fila de API 1b: form + nomClte + descripciones'
+      required:
+      - idReg
+      properties:
+        idReg:
+          type: integer
+        idClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 16
+        nomClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+        idAccionComerc:
+          type:
+          - integer
+          - 'null'
+        accionComerc:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        idStatus:
+          type:
+          - integer
+          - 'null'
+        descripStatus:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        idStatusEsp:
+          type:
+          - integer
+          - 'null'
+        descripStatusEsp:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+          description: Motivo
+        fchCita:
+          type:
+          - string
+          - 'null'
+          format: date
+        hhCita:
+          type:
+          - string
+          - 'null'
+          maxLength: 10
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+        nomContacto:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        coment:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        mtoOport:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+            example: '100.50'
+          - type: 'null'
+        tipoCarga:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        nomOficial:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+          description: Correo del oficial
+        indicOportConcretaEfect:
+          type:
+          - boolean
+          - 'null'
+        fchProc:
+          type:
+          - string
+          - 'null'
+          format: date
+        nroPer:
+          type:
+          - integer
+          - 'null'
+          format: int64
+    RegistroClienteAccionComercialRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - idClte
+      - idAccionComerc
+      properties:
+        idClte:
+          type: string
+          maxLength: 16
+          description: Cédula/RIF; se normaliza (RN-068, RN-069)
+        nomClte:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+          description: Obligatorio si el cliente no existe (RN-079)
+        idAccionComerc:
+          type: integer
+        codGrupo:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+          description: Informado o null; sin hardcode (RN-071)
+        nomContacto:
+          type:
+          - string
+          - 'null'
+          maxLength: 150
+        coment:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        mtoOport:
+          oneOf:
+          - type: string
+            description: Monto como texto decimal
+          - type: 'null'
+        fchCita:
+          type:
+          - string
+          - 'null'
+          format: date
+        hhCita:
+          type:
+          - string
+          - 'null'
+          maxLength: 10
+        idTipoContacto:
+          type:
+          - integer
+          - 'null'
+    RegistroClienteAccionComercialResult:
+      type: object
+      additionalProperties: false
+      required:
+      - clienteExistia
+      - idReg
+      - idClte
+      - nomClte
+      - idStatus
+      - idStatusEsp
+      properties:
+        clienteExistia:
+          type: boolean
+        idReg:
+          type: integer
+        idClte:
+          type: string
+          maxLength: 16
+        nomClte:
+          type: string
+          maxLength: 200
+        idStatus:
+          type: integer
+        descripStatus:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+        idStatusEsp:
+          type: integer
+        descripStatusEsp:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+        idAccionComerc:
+          type: integer
+  parameters:
+    Authorization:
+      name: Authorization
+      in: header
+      required: false
+      description: Única cabecera del contrato. Reservada para Bearer del token de Microsoft 365. Hoy no se valida. id, canal,
+        appId y userId van en infoMsg.
+      schema:
+        type: string
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Sort:
+      name: sort
+      in: query
+      required: false
+      description: campo,asc o campo,desc. Se puede repetir. Solo los campos que el recurso permita.
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+          pattern: ^[a-zA-Z]+,(asc|desc)$
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    CarnetOficial:
+      name: carnetOficial
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 20
+      description: CARNET_OFICIAL del oficial
+    IdClte:
+      name: idClte
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 16
+    IdReg:
+      name: idReg
+      in: path
+      required: true
+      schema:
+        type: integer
+    IdVisita:
+      name: idVisita
+      in: path
+      required: true
+      schema:
+        type: integer
+    IdAccionComerc:
+      name: idAccionComerc
+      in: path
+      required: true
+      schema:
+        type: integer
+    CodGrupo:
+      name: codGrupo
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 32
+    CodMegaGrupo:
+      name: codMegaGrupo
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 32
+    IdHh:
+      name: idHh
+      in: path
+      required: true
+      schema:
+        type: integer
+    IdStatus:
+      name: idStatus
+      in: path
+      required: true
+      schema:
+        type: integer
+    IdTipoContacto:
+      name: idTipoContacto
+      in: path
+      required: true
+      schema:
+        type: integer
+    IdStatusEsp:
+      name: idStatusEsp
+      in: path
+      required: true
+      schema:
+        type: integer
+    IdRelac:
+      name: idRelac
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 16
+    CorreoQuery:
+      name: correo
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 80
+      description: Resolución alternativa de oficial por CORREO (RN-035, RN-036)
+    PeriodoQuery:
+      name: periodo
+      in: query
+      required: true
+      schema:
+        type: string
+        pattern: ^\d{4}-\d{2}$
+      description: Mes de negocio YYYY-MM en America/Caracas (RN-043)
+    IdClteQuery:
+      name: idClte
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 16
+  headers:
+    Allow:
+      description: Métodos permitidos en la ruta.
+      schema:
+        type: string
+    RetryAfter:
+      description: Segundos de espera antes de reintentar.
+      schema:
+        type: integer
+  responses:
+    Deleted:
+      description: Registro eliminado con éxito.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DeletedResponse'
+    BadRequest:
+      description: '400 · Petición Incorrecta: la petición está mal escrita.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: 401 · No Autorizado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: 403 · Acceso Prohibido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: '404 · Recurso No Encontrado: el registro de la ruta o la ruta no existe.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    MethodNotAllowed:
+      description: 405 · Método No Permitido.
+      headers:
+        Allow:
+          $ref: '#/components/headers/Allow'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: '409 · Conflicto de Datos: valor repetido, dependientes o versión desactualizada.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnsupportedMediaType:
+      description: 415 · Tipo de Contenido No Soportado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnprocessableEntity:
+      description: 422 · Regla de Negocio Incumplida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: 429 · Límite de Peticiones Excedido.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalServerError:
+      description: 500 · Error Interno del Servidor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ServiceUnavailable:
+      description: 503 · Servicio No Disponible.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

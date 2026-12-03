@@ -1,0 +1,342 @@
+import 'package:design_tokens/design_tokens.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../models/agenda_models.dart';
+import 'app_close_button.dart';
+import 'app_overlay_focus.dart';
+import 'app_primary_button.dart';
+import 'app_searchable_select.dart';
+import 'app_secondary_button.dart';
+import 'app_select_field.dart';
+import 'app_text_field.dart';
+import 'responsive_scope.dart';
+
+/// Panel derecho — crear o editar cita.
+class AgendaReservePanel extends StatefulWidget {
+  const AgendaReservePanel({
+    super.key,
+    required this.initialDay,
+    this.initialHour = 9,
+    this.editingEvent,
+    this.clients = const [],
+    this.onClose,
+    this.onConfirm,
+  });
+
+  final DateTime initialDay;
+  final int initialHour;
+
+  /// Si no es null, el panel edita esa cita en lugar de crear una nueva.
+  final AgendaEvent? editingEvent;
+
+  final List<AppSearchableOption<String>> clients;
+  final VoidCallback? onClose;
+  final ValueChanged<AgendaEventDraft>? onConfirm;
+
+  bool get isEditing => editingEvent != null;
+
+  @override
+  State<AgendaReservePanel> createState() => _AgendaReservePanelState();
+}
+
+class _AgendaReservePanelState extends State<AgendaReservePanel> {
+  late final AgendaEvent? _editing = widget.editingEvent;
+
+  late final String? _initialClient = () {
+    final editing = widget.editingEvent;
+    if (editing == null) return null; // Crear: cliente en blanco
+    final cod = editing.codGrupo;
+    if (cod != null && widget.clients.any((c) => c.value == cod)) {
+      return cod;
+    }
+    final byLabel = widget.clients
+        .where((c) => c.label == editing.clientName)
+        .map((c) => c.value);
+    if (byLabel.isNotEmpty) return byLabel.first;
+    return cod ?? editing.clientName;
+  }();
+
+  late final DateTime _initialDay = AgendaDate.dateOnly(
+    _editing?.start ?? widget.initialDay,
+  );
+  late final int _initialStartHour =
+      (_editing?.start.hour ?? widget.initialHour).clamp(8, 16);
+  late final int _initialEndHour = () {
+    final editing = widget.editingEvent;
+    if (editing != null) {
+      final h = editing.end.hour;
+      if (h > _initialStartHour) return h.clamp(9, 17);
+    }
+    return (_initialStartHour + 1).clamp(9, 17);
+  }();
+  late final String _initialTopic = () {
+    final topic = widget.editingEvent?.topic.trim() ?? '';
+    return topic.isNotEmpty ? topic : 'Seguimiento comercial';
+  }();
+  late final String _initialNotes = _editing?.notes ?? '';
+
+  late String? _client = _initialClient;
+  late DateTime _day = _initialDay;
+  late int _startHour = _initialStartHour;
+  late int _endHour = _initialEndHour;
+  late final TextEditingController _topicCtrl =
+      TextEditingController(text: _initialTopic);
+  late final TextEditingController _notesCtrl =
+      TextEditingController(text: _initialNotes);
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _topicCtrl.addListener(_onFieldChanged);
+    _notesCtrl.addListener(_onFieldChanged);
+  }
+
+  @override
+  void dispose() {
+    _topicCtrl
+      ..removeListener(_onFieldChanged)
+      ..dispose();
+    _notesCtrl
+      ..removeListener(_onFieldChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges =>
+      _client != _initialClient ||
+      !AgendaDate.isSameDay(_day, _initialDay) ||
+      _startHour != _initialStartHour ||
+      _endHour != _initialEndHour ||
+      _topicCtrl.text.trim() != _initialTopic ||
+      _notesCtrl.text.trim() != _initialNotes;
+
+  bool get _canSubmit {
+    final hasClient = _client != null && _client!.trim().isNotEmpty;
+    if (!hasClient) return false;
+    if (widget.isEditing) return _hasChanges;
+    return true;
+  }
+
+  void _submit() {
+    if (!_canSubmit) return;
+    if (_client == null || _client!.trim().isEmpty) {
+      setState(() => _error = 'Selecciona un cliente.');
+      return;
+    }
+    if (_endHour <= _startHour) {
+      setState(() => _error = 'La hora fin debe ser posterior al inicio.');
+      return;
+    }
+    final topic = _topicCtrl.text.trim().isEmpty
+        ? 'Cita comercial'
+        : _topicCtrl.text.trim();
+    widget.onConfirm?.call(
+      AgendaEventDraft(
+        start: DateTime(_day.year, _day.month, _day.day, _startHour),
+        end: DateTime(_day.year, _day.month, _day.day, _endHour),
+        clientName: _client!.trim(),
+        topic: topic,
+        notes: _notesCtrl.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dayChoices = AgendaDate.weekDays(AgendaDate.weekStart(_day));
+    final editing = widget.isEditing;
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          widget.onClose?.call();
+        },
+      },
+      child: AppOverlayFocus(
+        child: OverlayMotion(
+          slideFromRight: true,
+          child: Material(
+            elevation: 8,
+            color: AppColors.surface,
+            child: SizedBox(
+              width: 380,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xxl),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                editing ? 'Editar cita' : 'Reserva de cita',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              Text(
+                                editing
+                                    ? 'Actualiza fecha, hora o cliente'
+                                    : 'Completa los datos de la cita',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        AppCloseButton(onPressed: widget.onClose),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    Expanded(
+                      child: ListView(
+                        children: [
+                          AppSearchableSelect<String>(
+                            label: 'Cliente',
+                            value: _client,
+                            options: widget.clients,
+                            searchHint: 'Nombre, apellido o cédula/RIF',
+                            onChanged: (v) => setState(() {
+                              _client = v;
+                              _error = null;
+                            }),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          AppSelectField<DateTime>(
+                            label: 'Fecha',
+                            value: dayChoices.firstWhere(
+                              (d) => AgendaDate.isSameDay(d, _day),
+                              orElse: () => dayChoices.first,
+                            ),
+                            items: [
+                              for (final d in dayChoices)
+                                DropdownMenuItem(
+                                  value: d,
+                                  child: Text(AgendaDate.longDate(d)),
+                                ),
+                            ],
+                            onChanged: (v) {
+                              if (v == null) return;
+                              setState(() {
+                                _day = AgendaDate.dateOnly(v);
+                                _error = null;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: AppSelectField<int>(
+                                  label: 'Inicio',
+                                  value: _startHour,
+                                  items: [
+                                    for (final h in AgendaDate.hours)
+                                      DropdownMenuItem(
+                                        value: h,
+                                        child: Text(AgendaDate.hourLabel(h)),
+                                      ),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v == null) return;
+                                    setState(() {
+                                      _startHour = v;
+                                      if (_endHour <= _startHour) {
+                                        _endHour =
+                                            (_startHour + 1).clamp(9, 17);
+                                      }
+                                      _error = null;
+                                    });
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: AppSelectField<int>(
+                                  label: 'Fin',
+                                  value: _endHour > 16 ? 16 : _endHour,
+                                  items: [
+                                    for (final h in [
+                                      ...AgendaDate.hours
+                                          .where((h) => h > _startHour),
+                                      if (_startHour < 16) 17,
+                                    ])
+                                      DropdownMenuItem(
+                                        value: h,
+                                        child: Text(AgendaDate.hourLabel(h)),
+                                      ),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v == null) return;
+                                    setState(() {
+                                      _endHour = v;
+                                      _error = null;
+                                    });
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          AppTextField(
+                            label: 'Motivo / tema',
+                            controller: _topicCtrl,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          AppTextField(
+                            label: 'Notas adicionales (opcional)',
+                            controller: _notesCtrl,
+                            maxLines: 4,
+                            minLines: 3,
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              _error!,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: AppColors.accent),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppSecondaryButton(
+                            label: 'Cancelar',
+                            onPressed: widget.onClose,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: AppPrimaryButton(
+                            label:
+                                editing ? 'Guardar cambios' : 'Agendar cita',
+                            icon: editing
+                                ? Icons.save_outlined
+                                : Icons.event_available,
+                            onPressed: _canSubmit ? _submit : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

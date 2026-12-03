@@ -1,0 +1,167 @@
+{
+  "fileKey": "yWSNfBKvJoN0jneNFSx6Nj",
+  "generatedAt": "2026-12-01T02:55:39.770Z",
+  "refs": [
+    {
+      "id": "1:709",
+      "file": "1-709.png",
+      "label": "negociosActivos/listDefault",
+      "bytes": 190093,
+      "ok": true
+    },
+    {
+      "id": "1:1057",
+      "file": "1-1057.png",
+      "label": "negociosActivos/filtersExpanded",
+      "bytes": 214333,
+      "ok": true
+    },
+    {
+      "id": "1:4582",
+      "file": "1-4582.png",
+      "label": "negociosActivos/listWithPagination",
+      "bytes": 192674,
+      "ok": true
+    },
+    {
+      "id": "1:7411",
+      "file": "1-7411.png",
+      "label": "negociosActivos/bannerRecommend",
+      "bytes": 196747,
+      "ok": true
+    },
+    {
+      "id": "1:8153",
+      "file": "1-8153.png",
+      "label": "negociosActivos/detailOrExtraPanel",
+      "bytes": 188563,
+      "ok": true
+    },
+    {
+      "id": "1:9826",
+      "file": "1-9826.png",
+      "label": "negociosActivos/addProspectModal",
+      "bytes": 186665,
+      "ok": true
+    },
+    {
+      "id": "1:10247",
+      "file": "1-10247.png",
+      "label": "negociosActivos/rowMenuOpen",
+      "bytes": 137766,
+      "ok": true
+    },
+    {
+      "id": "1:10650",
+      "file": "1-10650.png",
+      "label": "negociosActivos/alertOnRow",
+      "bytes": 127142,
+      "ok": true
+    },
+    {
+      "id": "1:11825",
+      "file": "1-11825.png",
+      "label": "negociosActivos/addProspectModal-alt",
+      "bytes": 166872,
+      "ok": true
+    },
+    {
+      "id": "1:7152",
+      "file": "1-7152.png",
+      "label": "resumen/dashboard",
+      "bytes": 80990,
+      "ok": true
+    },
+    {
+      "id": "1:7281",
+      "file": "1-7281.png",
+      "label": "resumen/dashboard-alt",
+      "bytes": 80990,
+      "ok": true
+    },
+    {
+      "id": "1:7763",
+      "file": "1-7763.png",
+      "label": "negociosLogrados",
+      "bytes": 180101,
+      "ok": true
+    },
+    {
+      "id": "1:12627",
+      "file": "1-12627.png",
+      "label": "pipeline/prospecto",
+      "bytes": 23009,
+      "ok": true
+    },
+    {
+      "id": "1:12634",
+      "file": "1-12634.png",
+      "label": "pipeline/analisis",
+      "bytes": 28925,
+      "ok": true
+    },
+    {
+      "id": "1:12643",
+      "file": "1-12643.png",
+      "label": "pipeline/negociacion",
+      "bytes": 19358,
+      "ok": true
+    },
+    {
+      "id": "1:12650",
+      "file": "1-12650.png",
+      "label": "pipeline/logrado",
+      "bytes": 9187,
+      "ok": true
+    },
+    {
+      "id": "1:12653",
+      "file": "1-12653.png",
+      "label": "pipeline/no-logrado",
+      "bytes": 19937,
+      "ok": true
+    },
+    {
+      "id": "1:12660",
+      "file": "1-12660.png",
+      "label": "agenda/citas",
+      "bytes": 0,
+      "ok": false
+    },
+    {
+      "id": "1:12835",
+      "file": "1-12835.png",
+      "label": "agenda/agendar",
+      "bytes": 0,
+      "ok": false
+    },
+    {
+      "id": "1:13045",
+      "file": "1-13045.png",
+      "label": "agenda-or-extra-c",
+      "bytes": 0,
+      "ok": false
+    },
+    {
+      "id": "1:13257",
+      "file": "1-13257.png",
+      "label": "agenda-or-extra-d",
+      "bytes": 0,
+      "ok": false
+    },
+    {
+      "id": "1:13583",
+      "file": "1-13583.png",
+      "label": "agenda-or-extra-e",
+      "bytes": 0,
+      "ok": false
+    },
+    {
+      "id": "1:13797",
+      "file": "1-13797.png",
+      "label": "agenda-or-extra-f",
+      "bytes": 0,
+      "ok": false
+    }
+  ]
+}

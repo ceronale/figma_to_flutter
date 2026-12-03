@@ -1,0 +1,426 @@
+import 'package:crm_api/crm_api.dart';
+import 'package:flutter/foundation.dart';
+import 'package:ui/ui.dart';
+
+import '../../data/mappers/seguimiento_mapper.dart';
+import '../../data/repositories/catalog_app_repository.dart';
+import '../../data/repositories/oportunidades_app_repository.dart';
+
+/// Presentation state + commands for Negocios activos (MVVM).
+class NegociosActivosViewModel extends ChangeNotifier {
+  NegociosActivosViewModel({
+    required OportunidadesAppRepository oportunidades,
+    CatalogAppRepository? catalog,
+    List<Opportunity>? injectedRows,
+    NegociosActivosUiState initialState = NegociosActivosUiState.listDefault,
+    this.pageSize = 7,
+    this.simulateLoadError = false,
+  })  : _oportunidades = oportunidades,
+        _catalog = catalog,
+        _injectedRows = injectedRows,
+        _state = initialState {
+    if (simulateLoadError) {
+      _loadError = true;
+      _initialLoading = false;
+    }
+  }
+
+  final OportunidadesAppRepository _oportunidades;
+  final CatalogAppRepository? _catalog;
+
+  /// Filas inyectadas solo para widget tests (sin API).
+  final List<Opportunity>? _injectedRows;
+  final int pageSize;
+  final bool simulateLoadError;
+
+  NegociosActivosUiState _state;
+  List<Opportunity> _rows = const [];
+  ClientDetailTab _tab = ClientDetailTab.informacion;
+  int? _selectedIndex;
+  OpportunityFilters _filters = const OpportunityFilters();
+  String _searchQuery = '';
+  bool _tableBusy = false;
+  bool _initialLoading = true;
+  bool _loadError = false;
+  String? _loadErrorMessage;
+  bool _showAddProspect = false;
+  int _page = 1;
+  List<DimItemDto> _accionesDim = const [];
+  List<DimItemDto> _tiposContactoDim = const [];
+
+  NegociosActivosUiState get state => _state;
+  List<Opportunity> get rows => _rows;
+  ClientDetailTab get tab => _tab;
+  int? get selectedIndex => _selectedIndex;
+  OpportunityFilters get filters => _filters;
+  String get searchQuery => _searchQuery;
+  bool get tableBusy => _tableBusy;
+  bool get initialLoading => _initialLoading;
+  bool get loadError => _loadError;
+  String? get loadErrorMessage => _loadErrorMessage;
+  bool get showAddProspect => _showAddProspect;
+  int get page => _page;
+  List<DimItemDto> get accionesDim => _accionesDim;
+  List<DimItemDto> get tiposContactoDim => _tiposContactoDim;
+
+  List<String> get groupOptions =>
+      _rows.map((e) => e.economicGroup).toSet().toList()..sort();
+
+  List<String> get productOptions =>
+      _rows.map((e) => e.product).toSet().toList()..sort();
+
+  List<Opportunity> get filtered {
+    return _rows.where((o) {
+      if (!o.status.isActive) return false;
+      if (!matchesClientSearch(
+        _searchQuery,
+        name: o.clientName,
+        id: o.clientId,
+      )) {
+        return false;
+      }
+      if (_filters.economicGroup != null &&
+          o.economicGroup != _filters.economicGroup) {
+        return false;
+      }
+      if (_filters.product != null && o.product != _filters.product) {
+        return false;
+      }
+      if (_filters.status != null && o.status != _filters.status) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  int get totalPages {
+    final n = filtered.length;
+    if (n == 0) return 1;
+    return (n / pageSize).ceil();
+  }
+
+  List<Opportunity> get pageRows {
+    final all = filtered;
+    if (all.isEmpty) return const [];
+    final page = _page.clamp(1, totalPages);
+    final start = (page - 1) * pageSize;
+    final end = (start + pageSize).clamp(0, all.length);
+    if (start >= all.length) return const [];
+    return all.sublist(start, end);
+  }
+
+  Opportunity? get selected {
+    if (_rows.isEmpty) return null;
+    if (_selectedIndex != null &&
+        _selectedIndex! >= 0 &&
+        _selectedIndex! < _rows.length) {
+      return _rows[_selectedIndex!];
+    }
+    return _rows.first;
+  }
+
+  List<Opportunity> get clientOpportunities {
+    final s = selected;
+    if (s == null) return const [];
+    return _rows.where((r) => r.clientId == s.clientId).toList();
+  }
+
+  void setUi(NegociosActivosUiState s) {
+    _state = s;
+    notifyListeners();
+  }
+
+  void goPage(int page) {
+    _page = page.clamp(1, totalPages);
+    notifyListeners();
+  }
+
+  void onSearchChanged(String v) {
+    _searchQuery = v;
+    _page = 1;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    _filters = const OpportunityFilters();
+    _page = 1;
+    if (_state == NegociosActivosUiState.filtersExpanded) {
+      _state = NegociosActivosUiState.listDefault;
+    }
+    notifyListeners();
+  }
+
+  void openEdit(Opportunity o) {
+    _selectedIndex = _rows.indexOf(o);
+    _state = NegociosActivosUiState.editClient;
+    notifyListeners();
+  }
+
+  void setTab(ClientDetailTab tab) {
+    _tab = tab;
+    notifyListeners();
+  }
+
+  void closeAddProspect() {
+    _showAddProspect = false;
+    notifyListeners();
+  }
+
+  Future<void> loadCatalogs() async {
+    final catalog = _catalog;
+    if (catalog == null) return;
+    final acciones = await catalog.acciones();
+    final tipos = await catalog.tiposContacto();
+    acciones.when(ok: (items) => _accionesDim = items, err: (_) {});
+    tipos.when(ok: (items) => _tiposContactoDim = items, err: (_) {});
+    notifyListeners();
+  }
+
+  Future<void> reload() async {
+    _loadError = false;
+    _loadErrorMessage = null;
+    _tableBusy = true;
+    if (_rows.isEmpty) _initialLoading = true;
+    notifyListeners();
+
+    // Widget tests: filas inyectadas, sin API.
+    final injected = _injectedRows;
+    if (injected != null) {
+      _rows = List<Opportunity>.of(injected);
+      _tableBusy = false;
+      _initialLoading = false;
+      _page = 1;
+      notifyListeners();
+      return;
+    }
+
+    await loadCatalogs();
+
+    final result = await _oportunidades.listActivos();
+    result.when(
+      ok: (rows) {
+        _rows = rows;
+        _tableBusy = false;
+        _initialLoading = false;
+        _page = 1;
+      },
+      err: (error) {
+        _tableBusy = false;
+        _initialLoading = false;
+        _loadError = true;
+        _loadErrorMessage = error.toString();
+      },
+    );
+    notifyListeners();
+  }
+
+  Future<void> openDetail(Opportunity o) async {
+    final idx = _rows.indexOf(o);
+    _selectedIndex = idx;
+    _tab = ClientDetailTab.informacion;
+    _state = NegociosActivosUiState.detailDrawer;
+    _tableBusy = true;
+    notifyListeners();
+
+    if (_injectedRows != null) {
+      _tableBusy = false;
+      _state = NegociosActivosUiState.detailDrawer;
+      notifyListeners();
+      return;
+    }
+
+    final enriched = await _oportunidades.enrichClientDetail(o);
+    enriched.when(
+      ok: (row) {
+        if (idx >= 0 && idx < _rows.length) {
+          _rows = [
+            for (var i = 0; i < _rows.length; i++)
+              if (i == idx) row else _rows[i],
+          ];
+        }
+        _tableBusy = false;
+        _state = NegociosActivosUiState.detailDrawer;
+      },
+      err: (e) {
+        _tableBusy = false;
+        _loadErrorMessage = e.toString();
+      },
+    );
+    notifyListeners();
+  }
+
+  Future<void> openAddProspect() async {
+    await loadCatalogs();
+    _showAddProspect = true;
+    notifyListeners();
+  }
+
+  Future<void> addProspect(AddProspectDraft draft) async {
+    if (_injectedRows != null) {
+      final now = DateTime.now();
+      final date =
+          '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
+      _rows = [
+        Opportunity(
+          campaignDate: date,
+          clientName: draft.clientName,
+          clientId: draft.clientId,
+          product: draft.product,
+          status: OpportunityStatus.prospecto,
+          sector: 'Prospecto',
+          economicGroup: 'Sin grupo',
+          lastManagementDate: date,
+          comments: draft.comments,
+          companyContact: draft.contactName,
+          contactCategory: draft.contactType,
+          relationshipType: 'Prospecto',
+        ),
+        ..._rows,
+      ];
+      _page = 1;
+      _showAddProspect = false;
+      notifyListeners();
+      return;
+    }
+
+    DimItemDto? accion;
+    for (final d in _accionesDim) {
+      if (d.label == draft.product) {
+        accion = d;
+        break;
+      }
+    }
+    accion ??= _accionesDim.isEmpty ? null : _accionesDim.first;
+
+    DimItemDto? tipo;
+    for (final d in _tiposContactoDim) {
+      if (d.label == draft.contactType) {
+        tipo = d;
+        break;
+      }
+    }
+    tipo ??= _tiposContactoDim.isEmpty ? null : _tiposContactoDim.first;
+
+    final idAccion = int.tryParse(accion?.id ?? '') ?? 1;
+    final idTipo = int.tryParse(tipo?.id ?? '');
+
+    _showAddProspect = false;
+    _tableBusy = true;
+    notifyListeners();
+
+    final result = await _oportunidades.addProspecto(
+      prospectRequestFromDraft(
+        clientId: draft.clientId,
+        clientName: draft.clientName,
+        idAccionComerc: idAccion,
+        contactName: draft.contactName,
+        comments: draft.comments,
+        idTipoContacto: idTipo,
+      ),
+    );
+    if (result.isError) {
+      _tableBusy = false;
+      _loadError = true;
+      _loadErrorMessage = result.errorOrNull.toString();
+      notifyListeners();
+      return;
+    }
+    await reload();
+  }
+
+  Future<void> applyManagement(Opportunity updated) async {
+    if (_injectedRows != null) {
+      final idx = _selectedIndex;
+      if (idx != null && idx >= 0 && idx < _rows.length) {
+        _rows = [
+          for (var i = 0; i < _rows.length; i++)
+            if (i == idx) updated else _rows[i],
+        ];
+      }
+      _selectedIndex = null;
+      _state = NegociosActivosUiState.listDefault;
+      notifyListeners();
+      return;
+    }
+
+    _tableBusy = true;
+    notifyListeners();
+    final result = await _oportunidades.updateGestion(updated);
+    if (result.isError) {
+      _tableBusy = false;
+      _loadError = true;
+      _loadErrorMessage = result.errorOrNull.toString();
+      _state = NegociosActivosUiState.listDefault;
+      _selectedIndex = null;
+      notifyListeners();
+      return;
+    }
+    _selectedIndex = null;
+    _state = NegociosActivosUiState.listDefault;
+    notifyListeners();
+    await reload();
+  }
+
+  Future<void> applyBulkManagement(List<Opportunity> bulk) async {
+    if (_injectedRows != null) {
+      final byKey = {
+        for (final o in bulk) '${o.clientId}|${o.product}': o,
+      };
+      _rows = [
+        for (final o in _rows)
+          byKey['${o.clientId}|${o.product}'] ?? o,
+      ];
+      _selectedIndex = null;
+      _state = NegociosActivosUiState.listDefault;
+      notifyListeners();
+      return;
+    }
+
+    _tableBusy = true;
+    notifyListeners();
+    final result = await _oportunidades.updateGestionesBulk(bulk);
+    if (result.isError) {
+      _tableBusy = false;
+      _loadError = true;
+      _loadErrorMessage = result.errorOrNull.toString();
+      _state = NegociosActivosUiState.listDefault;
+      _selectedIndex = null;
+      notifyListeners();
+      return;
+    }
+    _selectedIndex = null;
+    _state = NegociosActivosUiState.listDefault;
+    notifyListeners();
+    await reload();
+  }
+
+  Future<void> afterFilterSearch(OpportunityFilters filters) async {
+    _filters = filters;
+    _page = 1;
+    _state = NegociosActivosUiState.listDefault;
+    _tableBusy = true;
+    notifyListeners();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    _tableBusy = false;
+    notifyListeners();
+  }
+
+  /// Factory used by the View (and tests).
+  static NegociosActivosViewModel create({
+    required CrmApiContainer? container,
+    List<Opportunity>? opportunities,
+    NegociosActivosUiState initialState = NegociosActivosUiState.listDefault,
+    int pageSize = 7,
+    bool simulateLoadError = false,
+  }) {
+    final c = container ?? CrmApiContainer(const ApiConfig());
+    return NegociosActivosViewModel(
+      oportunidades: OportunidadesAppRepository(container: c),
+      catalog: container != null ? CatalogAppRepository(c) : null,
+      injectedRows: opportunities,
+      initialState: initialState,
+      pageSize: pageSize,
+      simulateLoadError: simulateLoadError,
+    );
+  }
+}

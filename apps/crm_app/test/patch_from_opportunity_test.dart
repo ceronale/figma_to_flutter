@@ -1,0 +1,72 @@
+import 'package:crm_app/data/mappers/seguimiento_mapper.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ui/ui.dart';
+
+void main() {
+  Opportunity row({
+    required OpportunityStatus status,
+    int? idStatus,
+    int? idStatusEsp,
+  }) =>
+      Opportunity(
+        campaignDate: '01/11/2026',
+        clientName: 'Marta',
+        clientId: 'J-30111222-3',
+        product: 'Crédito',
+        status: status,
+        sector: '',
+        economicGroup: '',
+        lastManagementDate: '',
+        companyContact: 'Marta Rivas',
+        comments: 'x',
+        amountAchieved: '1',
+        idReg: 1,
+        idStatus: idStatus,
+        idStatusEsp: idStatusEsp,
+      );
+
+  test('UI labels match dim-status', () {
+    expect(OpportunityStatus.prospecto.label, 'Por Contactar');
+    expect(OpportunityStatus.enAnalisis.label, 'En Proceso');
+    expect(OpportunityStatus.logrado.label, 'Negocio Logrado');
+  });
+
+  test('apiStatuses son los 3 estados de producto (sin Completado)', () {
+    expect(OpportunityStatusLabel.apiStatuses, [
+      OpportunityStatus.prospecto,
+      OpportunityStatus.enAnalisis,
+      OpportunityStatus.logrado,
+    ]);
+  });
+
+  test('idStatus 1–3 map a UI; 4 legacy Completado', () {
+    expect(statusFromApi(idStatus: 1), OpportunityStatus.prospecto);
+    expect(statusFromApi(idStatus: 2), OpportunityStatus.enAnalisis);
+    expect(statusFromApi(idStatus: 3), OpportunityStatus.logrado);
+    expect(statusFromApi(idStatus: 4), OpportunityStatus.noLogrado);
+  });
+
+  test('preserves idStatusEsp when idStatus unchanged', () {
+    final body = patchFromOpportunity(
+      row(
+        status: OpportunityStatus.enAnalisis,
+        idStatus: 2,
+        idStatusEsp: 3,
+      ),
+    ).toJson();
+    expect(body['idStatus'], 2);
+    expect(body['idStatusEsp'], 3);
+  });
+
+  test('Por Contactar → En Proceso sends default esp 2', () {
+    final body = patchFromOpportunity(
+      row(
+        status: OpportunityStatus.enAnalisis,
+        idStatus: 1,
+        idStatusEsp: 1,
+      ),
+    ).toJson();
+    expect(body['idStatus'], 2);
+    expect(body['idStatusEsp'], 2);
+  });
+}

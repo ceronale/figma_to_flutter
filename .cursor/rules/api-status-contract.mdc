@@ -1,0 +1,15 @@
+---
+description: Prevent Status-class bugs — UI catalogs must follow sistematica dims/PATCH ternas
+globs: apps/crm_app/**/*.dart, packages/ui/**/*.dart, packages/crm_api/**/*.dart
+alwaysApply: false
+---
+
+# API status / dims contract
+
+- Source of truth for statuses: `GET /dim-status` (exactly 4). Labels in UI = `descripStatus`.
+- Do **not** invent a 5th pipeline status (e.g. Figma “Negociación”) as `idStatus`.
+- Select/filter options: `OpportunityStatusLabel.apiStatuses` only (never raw `OpportunityStatus.values` for API mode).
+- Any `PATCH /formularios-accion-comercial/{idReg}` that sends `idStatus` **must** also send a valid `idStatusEsp` (terna with `idAccionComerc`). Prefer preserving the row’s esp when status id unchanged; otherwise use mapper defaults (1→1, 2→2, 3→4, 4→5).
+- Never return success for edit/save if `idReg` is null (no silent local-only OK when `useMockData=false`).
+- Prefer `…/gestiones` over `…/seguimiento-clientes` for negocios lists (RN-051 MANUAL filter).
+- After status mutations, reload from API (or map response `idStatus`) so Activos/Logrados filters stay honest.

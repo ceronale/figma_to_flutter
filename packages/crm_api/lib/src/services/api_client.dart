@@ -1,0 +1,182 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
+
+import '../config/api_config.dart';
+import '../core/api_exception.dart';
+import '../core/result.dart';
+import '../models/envelope.dart';
+
+/// Stateless HTTP service — única puerta al API (Flutter architecture guide).
+class ApiClient {
+  ApiClient({
+    required ApiConfig config,
+    http.Client? httpClient,
+    Uuid? uuid,
+  })  : _config = config,
+        _http = httpClient ?? http.Client(),
+        _uuid = uuid ?? const Uuid();
+
+  final ApiConfig _config;
+  final http.Client _http;
+  final Uuid _uuid;
+
+  ApiConfig get config => _config;
+
+  void close() => _http.close();
+
+  InfoMsg buildInfoMsg({String? userId}) => InfoMsg(
+        id: _uuid.v4(),
+        timestamp: DateTime.now().toUtc().toIso8601String(),
+        canal: _config.canal,
+        appId: _config.appId,
+        userId: userId ?? _config.userId,
+      );
+
+  Future<Result<ApiSuccess<T>>> get<T>(
+    String path, {
+    Map<String, String>? query,
+    required T Function(Object? raw) mapData,
+  }) =>
+      _send(
+        'GET',
+        path,
+        query: query,
+        mapData: mapData,
+      );
+
+  Future<Result<ApiSuccess<T>>> post<T>(
+    String path, {
+    required Map<String, dynamic> data,
+    required T Function(Object? raw) mapData,
+  }) =>
+      _send(
+        'POST',
+        path,
+        body: {
+          'infoMsg': buildInfoMsg().toJson(),
+          'data': data,
+        },
+        mapData: mapData,
+      );
+
+  Future<Result<ApiSuccess<T>>> put<T>(
+    String path, {
+    required Map<String, dynamic> data,
+    required T Function(Object? raw) mapData,
+  }) =>
+      _send(
+        'PUT',
+        path,
+        body: {
+          'infoMsg': buildInfoMsg().toJson(),
+          'data': data,
+        },
+        mapData: mapData,
+      );
+
+  Future<Result<ApiSuccess<T>>> patch<T>(
+    String path, {
+    required Map<String, dynamic> data,
+    required T Function(Object? raw) mapData,
+  }) =>
+      _send(
+        'PATCH',
+        path,
+        body: {
+          'infoMsg': buildInfoMsg().toJson(),
+          'data': data,
+        },
+        mapData: mapData,
+      );
+
+  Future<Result<ApiSuccess<T>>> _send<T>(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Map<String, dynamic>? body,
+    required T Function(Object? raw) mapData,
+    int retries = 2,
+  }) async {
+    final uri = Uri.parse('${_config.baseUrl}$path').replace(
+      queryParameters: query == null || query.isEmpty ? null : query,
+    );
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      if (body != null) 'Content-Type': 'application/json',
+      if (_config.hasAuth) 'Authorization': _config.authorization,
+    };
+
+    final canRetry = method == 'GET';
+    var attempt = 0;
+    while (true) {
+      try {
+        final response = await _request(
+          method,
+          uri,
+          headers: headers,
+          body: body == null ? null : jsonEncode(body),
+        ).timeout(_config.timeout);
+
+        final raw = _tryDecode(response.body);
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          final map = decodeJsonObject(raw);
+          return Ok(parseSuccess(map, mapData));
+        }
+        if (canRetry &&
+            response.statusCode >= 500 &&
+            attempt < retries) {
+          attempt++;
+          await Future<void>.delayed(Duration(milliseconds: 250 * attempt));
+          continue;
+        }
+        try {
+          throwFromErrorBody(response.statusCode, raw);
+        } on ApiException catch (e) {
+          return Err(e);
+        }
+      } on TimeoutException {
+        if (!canRetry || attempt >= retries) {
+          return const Err(NetworkFailure('Timeout al contactar la API'));
+        }
+      } on http.ClientException catch (e) {
+        if (!canRetry || attempt >= retries) {
+          return Err(NetworkFailure(e.message));
+        }
+      } on ApiException catch (e) {
+        return Err(e);
+      } catch (e) {
+        return Err(DecodeFailure(e.toString()));
+      }
+      attempt++;
+      await Future<void>.delayed(Duration(milliseconds: 250 * attempt));
+    }
+  }
+
+  Future<http.Response> _request(
+    String method,
+    Uri uri, {
+    required Map<String, String> headers,
+    String? body,
+  }) {
+    switch (method) {
+      case 'GET':
+        return _http.get(uri, headers: headers);
+      case 'POST':
+        return _http.post(uri, headers: headers, body: body);
+      case 'PUT':
+        return _http.put(uri, headers: headers, body: body);
+      case 'PATCH':
+        return _http.patch(uri, headers: headers, body: body);
+      default:
+        throw ArgumentError('Unsupported method $method');
+    }
+  }
+
+  Object? _tryDecode(String body) {
+    if (body.trim().isEmpty) return null;
+    return jsonDecode(body);
+  }
+}

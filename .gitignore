@@ -1,0 +1,33 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+**/doc/api/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/Generated.xcconfig
+**/flutter_export_environment.sh
+.idea/
+*.iml
+*.lock
+
+# Secrets
+.env
+.env.*
+!.env.example
+**/figma_token*
+**/*secret*
+
+# API extract local (tars only in git; extract may contain .env)
+api/_extract/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local Figma dumps
+tool/figma/.cache/
+*.figma.batch*.json

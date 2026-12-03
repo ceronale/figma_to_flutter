@@ -1,0 +1,7 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Flutter 3.50 moves Material to material_ui; keep material.dart until ecosystem catches up.
+    deprecated_member_use: ignore
+    unnecessary_library_name: ignore

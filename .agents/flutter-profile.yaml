@@ -1,0 +1,44 @@
+# Profile leído por el skill figma-to-flutter
+figma:
+  file_key: k60mIWTbpJTAzDhx23qwH2
+  file_name: aplicacion-sistematica (Copy)
+  default_node: "1:709"
+  access: mcp_first  # REST+PAT fallback
+  legacy_file_key: yWSNfBKvJoN0jneNFSx6Nj
+
+paths:
+  tokens: packages/design_tokens
+  ui: packages/ui
+  app: apps/crm_app
+  inventario: docs/inventario
+  tool_fingerprint: tool/figma/fingerprint.mjs
+
+tokens:
+  mode: semantic_manual  # later: figma_sync
+  color_scheme: true
+  theme_extension: AppTokens
+  spacing: AppSpacing
+  radii: AppRadii
+
+structure:
+  screens: apps/crm_app/lib/features
+  widgets: packages/ui/lib/src
+  stories: packages/ui/lib/src/**/*.stories.dart
+
+piloto:
+  page: NegociosActivosPage
+  enum: NegociosActivosUiState
+  v1_states:
+    - listDefault
+    - filtersExpanded
+    - addProspectModal
+    - rowMenuOpen
+    - bannerRecommend
+    - alertOnRow
+    - detailOrExtraPanel
+    - dashboardResumen
+    - negociosLogradosTable
+
+platforms:
+  - web
+  - windows

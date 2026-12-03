@@ -1,0 +1,21 @@
+name: widgetbook_app
+description: Widgetbook catalog for CRM UI kit
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.24.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  design_tokens:
+    path: ../../packages/design_tokens
+  ui:
+    path: ../../packages/ui
+  widgetbook: ^3.10.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true

@@ -1,0 +1,16 @@
+---
+description: Layered Flutter architecture for this monorepo (MVVM + packages)
+globs: apps/crm_app/**/*.dart, packages/crm_api/**/*.dart, packages/ui/**/*.dart
+alwaysApply: false
+---
+
+# Flutter architecture
+
+See `docs/architecture.md`.
+
+- **packages/ui** — widgets + presentation models only. Never import `crm_api`.
+- **packages/crm_api** — `*Api` (HTTP) → `*Repository` (DTO/`Result`). Never import `ui`.
+- **apps/crm_app** — features with **View + ViewModel** (`ChangeNotifier`). Views stay thin; HTTP only via app repositories (`*_app_repository`) / mappers.
+- Prefer `features/<name>/<name>_view_model.dart` next to the page (piloto: Negocios activos).
+- Do not recreate repositories on every gesture; inject/cache via ViewModel or `CrmApiScope`.
+- Domain/use-case layer only when logic is reused across features or clutters the ViewModel.

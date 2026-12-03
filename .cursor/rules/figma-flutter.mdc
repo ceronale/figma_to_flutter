@@ -1,0 +1,18 @@
+---
+description: Figma → Flutter rules for this monorepo
+alwaysApply: true
+---
+
+# Figma → Flutter
+
+- Follow `.cursor/skills/figma-to-flutter/SKILL.md` and `.agents/flutter-profile.yaml`.
+- UI skills catalog: `docs/06-skills-catalog.md` (responsive, forms/a11y, motion, Material 3, official Flutter skills).
+- Tokens only: colors, spacing, radii, text styles from `packages/design_tokens`. No `Color(0x…)` in `apps/` or `packages/ui`.
+- Reuse `packages/ui` widgets before creating new ones. Map Figma instances via `docs/inventario/component-map.md`.
+- Auto Layout → `Row`/`Column`. `Stack`/`Positioned` only for real overlap.
+- Same Figma frame name ≠ new route. Classify with inventory/fingerprint into page states.
+- Prefer Material 3 widgets styled by `ThemeData` over custom `Container` recreations.
+- Implement one logical chunk (component or state) at a time; compare against Figma PNG before claiming done.
+- Never commit `FIGMA_TOKEN` or secrets.
+- API status/dims: follow `.cursor/rules/api-status-contract.mdc` (no inventar estados; PATCH con terna `idStatus`+`idStatusEsp`).
+- Architecture: `docs/architecture.md` + `.cursor/rules/flutter-architecture.mdc` (MVVM; ui ⊀ crm_api).

@@ -1,0 +1,175 @@
+import 'package:design_tokens/design_tokens.dart';
+import 'package:flutter/material.dart';
+
+import '../models/opportunity.dart';
+import 'app_icon_action.dart';
+import 'status_chip.dart';
+
+enum OpportunityTableVariant {
+  /// Negocios activos: campaña + acciones.
+  activos,
+  /// Negocios logrados: monto, sin campaña ni acciones.
+  logrados,
+}
+
+class OpportunityRow extends StatefulWidget {
+  const OpportunityRow({
+    super.key,
+    required this.opportunity,
+    this.variant = OpportunityTableVariant.activos,
+    this.showMenu = false,
+    this.showAlert = false,
+    this.onViewDetail,
+    this.onEditManagement,
+  });
+
+  final Opportunity opportunity;
+  final OpportunityTableVariant variant;
+  final bool showMenu;
+  final bool showAlert;
+  final VoidCallback? onViewDetail;
+  final VoidCallback? onEditManagement;
+
+  @override
+  State<OpportunityRow> createState() => _OpportunityRowState();
+}
+
+class _OpportunityRowState extends State<OpportunityRow> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final o = widget.opportunity;
+    final logrados = widget.variant == OpportunityTableVariant.logrados;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedContainer(
+        duration: AppMotion.fast,
+        decoration: BoxDecoration(
+          border: const Border(bottom: BorderSide(color: AppColors.border)),
+          color: _hover
+              ? AppColors.statusProspecto.withValues(alpha: 0.35)
+              : AppColors.surface,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xl,
+          vertical: AppSpacing.md,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (!logrados)
+              Expanded(
+                flex: 2,
+                child: Text(o.campaignDate, style: textTheme.bodyMedium),
+              ),
+            Expanded(
+              flex: 3,
+              child: Row(
+                children: [
+                  if (o.expandable && !logrados)
+                    const Padding(
+                      padding: EdgeInsets.only(right: AppSpacing.xs),
+                      child: Icon(
+                        Icons.keyboard_double_arrow_right,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          o.clientName,
+                          style: textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          o.clientId,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: Text(o.product, style: textTheme.bodyMedium),
+            ),
+            Expanded(flex: 3, child: StatusChip(status: o.status)),
+            Expanded(
+              flex: 2,
+              child: Text(o.sector, style: textTheme.bodySmall),
+            ),
+            Expanded(
+              flex: 2,
+              child: Text(o.economicGroup, style: textTheme.bodySmall),
+            ),
+            Expanded(
+              flex: 2,
+              child: Text(o.lastManagementDate, style: textTheme.bodyMedium),
+            ),
+            if (logrados)
+              Expanded(
+                flex: 2,
+                child: Text(
+                  o.amountAchieved.isEmpty ? '—' : o.amountAchieved,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              )
+            else
+              Expanded(
+                flex: 2,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.showAlert)
+                        const Padding(
+                          padding: EdgeInsets.only(right: AppSpacing.xs),
+                          child: Icon(
+                            Icons.warning_amber_rounded,
+                            color: AppColors.accent,
+                            size: 18,
+                          ),
+                        ),
+                      AppIconAction(
+                        tooltip: 'Editar gestión',
+                        icon: Icons.edit_outlined,
+                        onPressed: widget.onEditManagement,
+                      ),
+                      AppIconAction(
+                        tooltip: 'Ver detalle',
+                        icon: Icons.search,
+                        color: AppColors.primary,
+                        onPressed: widget.onViewDetail,
+                      ),
+                      if (widget.showMenu)
+                        AppIconAction(
+                          tooltip: 'Más opciones',
+                          icon: Icons.more_vert,
+                          onPressed: () {},
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

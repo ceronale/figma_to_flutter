@@ -1,0 +1,25 @@
+---
+description: CRM UI — use only App* button primitives
+globs: apps/**/*.dart,packages/ui/**/*.dart
+---
+
+# Botones CRM
+
+En `apps/` y `packages/ui` **no** inventes `FilledButton` / `OutlinedButton` / `TextButton` / `IconButton` sueltos para acciones de producto.
+
+Usa el kit:
+
+| Widget | Uso |
+|--------|-----|
+| `AppPrimaryButton` | CTA primario (`icon` opcional, `loading`) |
+| `AppSecondaryButton` | Cancelar / secundaria |
+| `AppTextButton` | Terciario (Borrar, Aplicar, paginación) |
+| `AppCloseButton` | X de overlays |
+| `AppIconAction` | Iconos densos de tabla (siempre con tooltip) |
+| `AppFilterButton` | Filtro junto a búsqueda |
+
+Excepción: chrome interno de wrappers (`AppCloseButton`, `AppFilterButton`, theme) y nav de mes en Agenda.
+
+Overlays de acción: footer **Cancelar** + CTA. Drawers solo lectura: **Cerrar** + `AppCloseButton`.
+
+Ver `docs/05-ui-frontend-standard.md`.

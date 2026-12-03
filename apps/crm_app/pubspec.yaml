@@ -1,0 +1,23 @@
+name: crm_app
+description: CRM piloto Figma → Flutter (aplicacion-sistematica)
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.24.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  design_tokens:
+    path: ../../packages/design_tokens
+  ui:
+    path: ../../packages/ui
+  crm_api:
+    path: ../../packages/crm_api
+  cupertino_icons: ^1.0.8
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true

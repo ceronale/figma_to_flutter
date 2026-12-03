@@ -1,0 +1,190 @@
+import 'package:crm_api/crm_api.dart';
+import 'package:ui/ui.dart';
+
+/// Agenda: visitas-mensuales ↔ [AgendaEvent] (codGrupo como etiqueta).
+class AgendaAppRepository {
+  AgendaAppRepository(this.container);
+
+  final CrmApiContainer container;
+
+  Future<Result<List<AgendaEvent>>> listEvents({DateTime? around}) async {
+    final remote = await container.agendaRepository.listAllVisitas();
+    if (remote.isError) return Err(remote.errorOrNull!);
+
+    final grupoNom = await _grupoLabels();
+
+    return Ok([
+      for (final v in remote.valueOrNull!)
+        if (v.fchHhVisita != null) _eventFromVisita(v, grupoNom: grupoNom),
+    ]);
+  }
+
+  Future<Result<AgendaEvent>> createEvent(AgendaEventDraft draft) async {
+    final existing = await container.agendaRepository.listAllVisitas();
+    var nextId = 200;
+    existing.when(
+      ok: (items) {
+        for (final v in items) {
+          final id = v.idVisita ?? 0;
+          if (id >= nextId) nextId = id + 1;
+        }
+      },
+      err: (_) {},
+    );
+
+    final codGrupo = _codGrupoFromDraft(draft);
+    final created = await container.agendaRepository.createVisita({
+      'idVisita': nextId,
+      'codGrupo': codGrupo,
+      'indicAgenda': true,
+      'idTipoContacto': 1,
+      'fchHhVisita': _isoLocal(draft.start),
+      'indicVisita': false,
+      'fchActActualiz': DateTime.now().toIso8601String().split('T').first,
+    });
+    final grupoNom = await _grupoLabels();
+
+    return created.when(
+      ok: (v) => Ok(_eventFromVisita(v, fallback: draft, grupoNom: grupoNom)),
+      err: Err.new,
+    );
+  }
+
+  /// Actualiza fecha/hora/grupo vía PATCH visitas-mensuales/{id}.
+  Future<Result<AgendaEvent>> updateEvent(
+    AgendaEvent existing,
+    AgendaEventDraft draft,
+  ) async {
+    final id = existing.resolvedVisitaId;
+    if (id == null) {
+      return const Err(
+        BusinessFailure(
+          'La cita no tiene idVisita para actualizar',
+          code: 422,
+        ),
+      );
+    }
+
+    final codGrupo = _codGrupoFromDraft(draft);
+    final patched = await container.agendaRepository.patchVisita(id, {
+      'fchHhVisita': _isoLocal(draft.start),
+      'codGrupo': codGrupo,
+      'indicAgenda': true,
+    });
+    final grupoNom = await _grupoLabels();
+
+    return patched.when(
+      ok: (v) => Ok(
+        _eventFromVisita(
+          v,
+          fallback: draft,
+          grupoNom: grupoNom,
+          preserve: existing,
+        ),
+      ),
+      err: Err.new,
+    );
+  }
+
+  /// Mueve una cita (drag) persistiendo fchHhVisita.
+  Future<Result<AgendaEvent>> moveEvent(
+    AgendaEvent existing,
+    DateTime start,
+    DateTime end,
+  ) {
+    return updateEvent(
+      existing,
+      AgendaEventDraft(
+        start: start,
+        end: end,
+        clientName: existing.codGrupo?.isNotEmpty == true
+            ? existing.codGrupo!
+            : existing.clientName,
+        topic: existing.topic,
+        notes: existing.notes,
+      ),
+    );
+  }
+
+  Future<Result<bool>> createMass(
+    DateTime day,
+    List<AgendaMassSlot> slots,
+    List<AgendaProspect> prospects,
+  ) async {
+    final byId = {for (final p in prospects) p.id: p};
+    for (final s in slots) {
+      final p = byId[s.prospectId];
+      final start = DateTime(day.year, day.month, day.day, s.hour);
+      final draft = AgendaEventDraft(
+        start: start,
+        end: start.add(const Duration(hours: 1)),
+        clientName: p?.economicGroup.isNotEmpty == true
+            ? p!.economicGroup
+            : (p?.rif ?? s.prospectId),
+        topic: 'Visita comercial',
+        notes: s.notes,
+      );
+      final r = await createEvent(draft);
+      if (r.isError) return Err(r.errorOrNull!);
+    }
+    return const Ok(true);
+  }
+
+  Future<Map<String, String>> _grupoLabels() async {
+    final grupoNom = <String, String>{};
+    final grupos = await container.catalogRepository.getGruposEconomicos();
+    grupos.when(
+      ok: (items) {
+        for (final g in items) {
+          if (g.id.isNotEmpty) grupoNom[g.id] = g.label;
+        }
+      },
+      err: (_) {},
+    );
+    return grupoNom;
+  }
+
+  String _codGrupoFromDraft(AgendaEventDraft draft) {
+    final raw = draft.clientName.trim().isEmpty
+        ? 'GRP-ALI-01'
+        : draft.clientName.trim();
+    return raw.length > 32 ? raw.substring(0, 32) : raw;
+  }
+
+  String _isoLocal(DateTime d) => d.toIso8601String().split('.').first;
+
+  AgendaEvent _eventFromVisita(
+    VisitaMensualDto v, {
+    AgendaEventDraft? fallback,
+    Map<String, String> grupoNom = const {},
+    AgendaEvent? preserve,
+  }) {
+    final start = DateTime.tryParse(v.fchHhVisita ?? '') ??
+        fallback?.start ??
+        preserve?.start ??
+        DateTime.now();
+    final end = fallback?.end ??
+        preserve?.end ??
+        start.add(const Duration(hours: 1));
+    final cod = v.codGrupo ?? preserve?.codGrupo ?? '';
+    final label = grupoNom[cod] ??
+        fallback?.clientName ??
+        preserve?.clientName ??
+        (cod.isEmpty ? 'Grupo' : cod);
+    final idVisita = v.idVisita ?? preserve?.visitaId;
+    return AgendaEvent(
+      id: idVisita != null
+          ? 'v$idVisita'
+          : (preserve?.id ?? 'v${start.millisecondsSinceEpoch}'),
+      start: start,
+      end: end,
+      clientName: label,
+      topic: fallback?.topic ??
+          preserve?.topic ??
+          ((v.indicVisita == true) ? 'Visita realizada' : 'Visita agendada'),
+      notes: fallback?.notes ?? preserve?.notes ?? '',
+      visitaId: idVisita,
+      codGrupo: cod.isEmpty ? preserve?.codGrupo : cod,
+    );
+  }
+}
