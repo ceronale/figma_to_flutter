@@ -1,0 +1,28 @@
+// Reemplazar assertOwnedByActor + llamadas en replace/patch
+// (ver docs/api/fix-patch-formulario-403.md)
+
+    /**
+     * RN-055 · RN-036: propietario = NOM_OFICIAL igual al correo del actor.
+     * Seeds viejos guardaron el nombre de pila (DimOficial.nomOficial, ej. "Ana Torres");
+     * también se acepta esa coincidencia y el PATCH/PUT reescribe a correo.
+     */
+    private void assertOwnedByActor(FormularioAccionComercial entity, DimOficial actor) {
+        String actorCorreo = RequestContext.normalizeEmail(actor.getCorreo());
+        String stored = entity.getNomOficial();
+        if (stored == null || stored.isBlank()) {
+            throw new ForbiddenException(Mensajes.prohibido("acceder a datos de otro oficial"));
+        }
+        String storedTrim = stored.trim();
+        if (Objects.equals(actorCorreo, RequestContext.normalizeEmail(storedTrim))) {
+            return;
+        }
+        String nombreDim = actor.getNomOficial();
+        if (nombreDim != null && Objects.equals(nombreDim.trim(), storedTrim)) {
+            return;
+        }
+        throw new ForbiddenException(Mensajes.prohibido("acceder a datos de otro oficial"));
+    }
+
+// En replace() y patch():
+//   assertOwnedByActor(entity, actor);   // ya no assertOwnedByActor(entity, correo)
+//   entity.setNomOficial(correo);        // RN-036 normaliza al guardar
