@@ -10,6 +10,7 @@ import 'app_searchable_select.dart';
 import 'app_secondary_button.dart';
 import 'app_select_field.dart';
 import 'app_text_field.dart';
+import 'modal_scroll_view.dart';
 import 'responsive_scope.dart';
 
 /// Panel derecho — crear o editar cita.
@@ -216,7 +217,7 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                     ),
                     const SizedBox(height: AppSpacing.xxl),
                     Expanded(
-                      child: ListView(
+                      child: ModalScrollView(
                         children: [
                           AppSearchableSelect<String>(
                             label: 'Cliente',

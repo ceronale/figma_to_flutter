@@ -8,6 +8,7 @@ import 'app_primary_button.dart';
 import 'app_secondary_button.dart';
 import 'app_select_field.dart';
 import 'app_text_field.dart';
+import 'modal_scroll_view.dart';
 import 'responsive_scope.dart';
 
 class AddProspectDraft {
@@ -215,7 +216,7 @@ class _AddProspectModalState extends State<AddProspectModal> {
                       ),
                       const SizedBox(height: AppSpacing.xl),
                       Expanded(
-                        child: ListView(
+                        child: ModalScrollView(
                           children: [
                             AppTextField(
                               label: 'Cédula-RIF',

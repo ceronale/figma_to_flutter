@@ -12,6 +12,7 @@ import 'app_section_tabs.dart';
 import 'app_select_field.dart';
 import 'app_text_button.dart';
 import 'app_text_field.dart';
+import 'modal_scroll_view.dart';
 import 'responsive_scope.dart';
 
 enum _GestionSection { individual, masiva }
@@ -228,7 +229,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
   }
 
   Widget _individualForm(BuildContext context) {
-    return ListView(
+    return ModalScrollView(
       children: [
         Text(
           'Acción: ${widget.opportunity.product}',
@@ -310,7 +311,10 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
         const SizedBox(height: AppSpacing.md),
         const Divider(height: 1),
         Expanded(
-          child: ListView.separated(
+          child: ModalScrollbar(
+            builder: (controller, padding) => ListView.separated(
+            controller: controller,
+            padding: padding,
             itemCount: _bulkRows.length,
             separatorBuilder: (_, __) => const Divider(height: 1),
             itemBuilder: (context, i) {
@@ -345,6 +349,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
                 ),
               );
             },
+            ),
           ),
         ),
       ],

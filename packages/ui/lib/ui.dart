@@ -33,6 +33,7 @@ export 'src/widgets/app_filter_select.dart';
 export 'src/widgets/filters_panel.dart';
 export 'src/widgets/funnel_table.dart';
 export 'src/widgets/kpi_card.dart';
+export 'src/widgets/modal_scroll_view.dart';
 export 'src/widgets/opportunity_row.dart';
 export 'src/widgets/opportunity_table.dart';
 export 'src/widgets/responsive_scope.dart';

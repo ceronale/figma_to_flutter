@@ -10,6 +10,7 @@ import 'app_overlay_focus.dart';
 import 'app_secondary_button.dart';
 import 'app_section_tabs.dart';
 import 'crm_page_frame.dart';
+import 'modal_scroll_view.dart';
 import 'responsive_scope.dart';
 import 'status_chip.dart';
 
@@ -121,7 +122,7 @@ class ClientDetailDrawer extends StatelessWidget {
 
   Widget _informacion(BuildContext context) {
     final o = opportunity;
-    return ListView(
+    return ModalScrollView(
       children: [
         _InfoSection(
           title: 'Contacto',
@@ -164,10 +165,16 @@ class ClientDetailDrawer extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         Expanded(
-          child: ListView.separated(
-            itemCount: accounts.length,
-            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
-            itemBuilder: (context, i) => _BankAccountTile(product: accounts[i]),
+          child: ModalScrollbar(
+            builder: (controller, padding) => ListView.separated(
+              controller: controller,
+              padding: padding,
+              itemCount: accounts.length,
+              separatorBuilder: (_, __) =>
+                  const SizedBox(height: AppSpacing.md),
+              itemBuilder: (context, i) =>
+                  _BankAccountTile(product: accounts[i]),
+            ),
           ),
         ),
       ],
@@ -194,10 +201,16 @@ class ClientDetailDrawer extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         Expanded(
-          child: ListView.separated(
-            itemCount: rows.length,
-            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
-            itemBuilder: (context, i) => _CommercialProductTile(row: rows[i]),
+          child: ModalScrollbar(
+            builder: (controller, padding) => ListView.separated(
+              controller: controller,
+              padding: padding,
+              itemCount: rows.length,
+              separatorBuilder: (_, __) =>
+                  const SizedBox(height: AppSpacing.md),
+              itemBuilder: (context, i) =>
+                  _CommercialProductTile(row: rows[i]),
+            ),
           ),
         ),
       ],
