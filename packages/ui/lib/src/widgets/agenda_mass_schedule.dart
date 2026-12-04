@@ -187,7 +187,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                   children: [
                     SizedBox(height: 420, child: list),
                     const SizedBox(height: AppSpacing.lg),
-                    SizedBox(height: 520, child: workspace),
+                    SizedBox(height: 600, child: workspace),
                   ],
                 );
               }
@@ -450,16 +450,14 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                   );
                   final dayPanel = _daySlots(context, selected);
                   if (c.maxWidth < 640) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                    return ListView(
                       children: [
-                        // Sin height forzada → celdas naturales (no “chato”).
                         Align(
                           alignment: Alignment.topLeft,
                           child: SizedBox(width: 300, child: calendar),
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        Expanded(child: dayPanel),
+                        SizedBox(height: 360, child: dayPanel),
                       ],
                     );
                   }
@@ -468,12 +466,11 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // Scroll propio: si el alto no alcanza, se desplaza en vez
+                      // de recortar las últimas semanas.
                       SizedBox(
                         width: 300,
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: calendar,
-                        ),
+                        child: SingleChildScrollView(child: calendar),
                       ),
                       const SizedBox(width: AppSpacing.lg),
                       Expanded(child: dayPanel),
