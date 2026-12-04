@@ -39,6 +39,7 @@ class AgendaApi {
   ) async {
     final result = await _client.post<VisitaMensualDto>(
       '/visitas-mensuales',
+      query: _actorQuery(),
       data: data,
       mapData: (raw) => VisitaMensualDto.fromJson(decodeJsonObject(raw)),
     );
