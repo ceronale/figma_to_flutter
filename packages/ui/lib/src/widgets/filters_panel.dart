@@ -19,6 +19,9 @@ class OpportunityFilters {
     this.status,
   });
 
+  /// Sentinel in the grupo filter for rows with blank / missing group.
+  static const unassignedEconomicGroup = 'Sin grupo asignado';
+
   final String? economicGroup;
   final String? product;
   final OpportunityStatus? status;
@@ -30,6 +33,33 @@ class OpportunityFilters {
       (economicGroup != null ? 1 : 0) +
       (product != null ? 1 : 0) +
       (status != null ? 1 : 0);
+
+  /// True when [value] should match the current grupo filter selection.
+  static bool matchesEconomicGroup(String? filter, String value) {
+    if (filter == null) return true;
+    if (filter == unassignedEconomicGroup) {
+      return isUnassignedEconomicGroup(value);
+    }
+    return value.trim() == filter.trim();
+  }
+
+  static bool isUnassignedEconomicGroup(String value) {
+    final g = value.trim();
+    return g.isEmpty ||
+        g == unassignedEconomicGroup ||
+        g.toLowerCase() == 'sin grupo';
+  }
+
+  /// Dropdown options with [unassignedEconomicGroup] first; blanks removed.
+  static List<String> economicGroupOptions(Iterable<String> raw) {
+    final named = raw
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty && !isUnassignedEconomicGroup(e))
+        .toSet()
+        .toList()
+      ..sort();
+    return [unassignedEconomicGroup, ...named];
+  }
 
   OpportunityFilters copyWith({
     String? economicGroup,
@@ -176,7 +206,8 @@ class _FiltersPanelState extends State<FiltersPanel> {
                             value: _group,
                             enabled: !_loading,
                             items: [
-                              for (final g in widget.groupOptions)
+                              for (final g in OpportunityFilters
+                                  .economicGroupOptions(widget.groupOptions))
                                 DropdownMenuItem(value: g, child: Text(g)),
                             ],
                             onChanged: _loading

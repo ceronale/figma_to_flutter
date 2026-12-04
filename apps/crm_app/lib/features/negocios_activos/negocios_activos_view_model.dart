@@ -65,8 +65,9 @@ class NegociosActivosViewModel extends ChangeNotifier {
   List<DimItemDto> get accionesDim => _accionesDim;
   List<DimItemDto> get tiposContactoDim => _tiposContactoDim;
 
-  List<String> get groupOptions =>
-      _rows.map((e) => e.economicGroup).toSet().toList()..sort();
+  List<String> get groupOptions => OpportunityFilters.economicGroupOptions(
+        _rows.map((e) => e.economicGroup),
+      );
 
   List<String> get productOptions =>
       _rows.map((e) => e.product).toSet().toList()..sort();
@@ -81,8 +82,10 @@ class NegociosActivosViewModel extends ChangeNotifier {
       )) {
         return false;
       }
-      if (_filters.economicGroup != null &&
-          o.economicGroup != _filters.economicGroup) {
+      if (!OpportunityFilters.matchesEconomicGroup(
+        _filters.economicGroup,
+        o.economicGroup,
+      )) {
         return false;
       }
       if (_filters.product != null && o.product != _filters.product) {
@@ -292,7 +295,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
           product: draft.product,
           status: OpportunityStatus.prospecto,
           sector: 'Prospecto',
-          economicGroup: 'Sin grupo',
+          economicGroup: '',
           lastManagementDate: date,
           comments: draft.comments,
           companyContact: draft.contactName,

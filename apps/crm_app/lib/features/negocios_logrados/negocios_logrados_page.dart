@@ -108,8 +108,9 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
     );
   }
 
-  List<String> get _groupOptions =>
-      _rows.map((e) => e.economicGroup).toSet().toList()..sort();
+  List<String> get _groupOptions => OpportunityFilters.economicGroupOptions(
+        _rows.map((e) => e.economicGroup),
+      );
 
   List<String> get _productOptions =>
       _rows.map((e) => e.product).toSet().toList()..sort();
@@ -123,8 +124,10 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
       )) {
         return false;
       }
-      if (_filters.economicGroup != null &&
-          o.economicGroup != _filters.economicGroup) {
+      if (!OpportunityFilters.matchesEconomicGroup(
+        _filters.economicGroup,
+        o.economicGroup,
+      )) {
         return false;
       }
       if (_filters.product != null && o.product != _filters.product) {
