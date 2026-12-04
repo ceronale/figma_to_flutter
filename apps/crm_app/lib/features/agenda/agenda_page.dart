@@ -50,8 +50,13 @@ class _AgendaPageState extends State<AgendaPage> {
   bool get _useInjected =>
       widget.initialEvents != null || widget.initialProspects != null;
 
-  List<AgendaEvent> get _dayEvents =>
-      _events.where((e) => e.isSameDay(_selectedDay)).toList();
+  List<AgendaEvent> get _dayEvents {
+    final day = [
+      for (final e in _events)
+        if (e.isSameDay(_selectedDay)) e,
+    ]..sort((a, b) => a.start.compareTo(b.start));
+    return day;
+  }
 
   AgendaAppRepository? _repoOrNull() {
     final container = CrmApiScope.maybeOf(context);
@@ -76,21 +81,12 @@ class _AgendaPageState extends State<AgendaPage> {
     if (_useInjected) {
       final events = widget.initialEvents ?? const <AgendaEvent>[];
       final prospects = widget.initialProspects ?? const <AgendaProspect>[];
-      var selected = _selectedDay;
-      var week = _weekStart;
-      if (events.isNotEmpty && widget.now == null) {
-        final hasToday = events.any((e) => e.isSameDay(selected));
-        if (!hasToday) {
-          selected = AgendaDate.dateOnly(events.first.start);
-          week = AgendaDate.weekStart(selected);
-        }
-      }
       if (!mounted) return;
       setState(() {
         _events = List.of(events);
         _prospects = List.of(prospects);
-        _selectedDay = selected;
-        _weekStart = week;
+        // Siempre arrancar / quedarse en el día seleccionado (hoy al abrir).
+        // No saltar a la primera cita de otro día.
         _loading = false;
       });
       return;
@@ -135,20 +131,11 @@ class _AgendaPageState extends State<AgendaPage> {
 
     result.when(
       ok: (events) {
-        var selected = _selectedDay;
-        var week = _weekStart;
-        if (events.isNotEmpty && widget.now == null) {
-          final hasToday = events.any((e) => e.isSameDay(selected));
-          if (!hasToday) {
-            selected = AgendaDate.dateOnly(events.first.start);
-            week = AgendaDate.weekStart(selected);
-          }
-        }
         setState(() {
           _events = events;
           _prospects = prospects;
-          _selectedDay = selected;
-          _weekStart = week;
+          // Mantener día actual / seleccionado: las citas del panel son
+          // solo las de `_selectedDay` vía `_dayEvents`.
           _loading = false;
         });
       },

@@ -153,13 +153,33 @@ class AgendaAppRepository {
 
   String _isoLocal(DateTime d) => d.toIso8601String().split('.').first;
 
+  /// Parsea `fchHhVisita` como hora local (sin desplazar por UTC).
+  DateTime? _parseVisitaLocal(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final s = raw.trim();
+    final m = RegExp(
+      r'^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?',
+    ).firstMatch(s);
+    if (m != null) {
+      return DateTime(
+        int.parse(m[1]!),
+        int.parse(m[2]!),
+        int.parse(m[3]!),
+        int.parse(m[4]!),
+        int.parse(m[5]!),
+        int.parse(m[6] ?? '0'),
+      );
+    }
+    return DateTime.tryParse(s);
+  }
+
   AgendaEvent _eventFromVisita(
     VisitaMensualDto v, {
     AgendaEventDraft? fallback,
     Map<String, String> grupoNom = const {},
     AgendaEvent? preserve,
   }) {
-    final start = DateTime.tryParse(v.fchHhVisita ?? '') ??
+    final start = _parseVisitaLocal(v.fchHhVisita) ??
         fallback?.start ??
         preserve?.start ??
         DateTime.now();
