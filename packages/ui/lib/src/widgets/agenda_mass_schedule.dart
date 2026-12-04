@@ -52,6 +52,8 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
   String? _productFilter;
   AgendaProspectStatus? _statusFilter;
   final _searchCtrl = TextEditingController();
+  final _clientScrollCtrl = ScrollController();
+  final _slotsScrollCtrl = ScrollController();
 
   @override
   void didUpdateWidget(covariant AgendaMassSchedule oldWidget) {
@@ -64,6 +66,8 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _clientScrollCtrl.dispose();
+    _slotsScrollCtrl.dispose();
     for (final c in _noteCtrls.values) {
       c.dispose();
     }
@@ -298,34 +302,52 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                         style: textTheme.bodySmall,
                       ),
                     )
-                  : ListView.separated(
-                      itemCount: rows.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) {
-                        final p = rows[i];
-                        final checked = _selectedIds.contains(p.id);
-                        return CheckboxListTile(
-                          value: checked,
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          onChanged: p.status == AgendaProspectStatus.agendado &&
-                                  !checked
-                              ? null
-                              : (_) => _toggle(p.id),
-                          title: Text(
-                            p.name,
-                            style: textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          subtitle: Text(
-                            '${p.rif} · Última gestión ${p.lastManagementDate}',
-                            style: textTheme.bodySmall,
-                          ),
-                          secondary: _StatusPill(status: p.status),
-                        );
-                      },
+                  : ScrollbarTheme(
+                      data: ScrollbarTheme.of(context).copyWith(
+                        thumbVisibility: const WidgetStatePropertyAll(true),
+                        trackVisibility: const WidgetStatePropertyAll(true),
+                        thickness: const WidgetStatePropertyAll(10),
+                        radius: const Radius.circular(8),
+                        crossAxisMargin: 2,
+                        mainAxisMargin: 4,
+                      ),
+                      child: Scrollbar(
+                        controller: _clientScrollCtrl,
+                        interactive: true,
+                        child: ListView.separated(
+                          controller: _clientScrollCtrl,
+                          padding: const EdgeInsets.only(right: 14),
+                          itemCount: rows.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (context, i) {
+                            final p = rows[i];
+                            final checked = _selectedIds.contains(p.id);
+                            return CheckboxListTile(
+                              value: checked,
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity:
+                                  ListTileControlAffinity.leading,
+                              onChanged: p.status ==
+                                          AgendaProspectStatus.agendado &&
+                                      !checked
+                                  ? null
+                                  : (_) => _toggle(p.id),
+                              title: Text(
+                                p.name,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${p.rif} · Última gestión ${p.lastManagementDate}',
+                                style: textTheme.bodySmall,
+                              ),
+                              secondary: _StatusPill(status: p.status),
+                            );
+                          },
+                        ),
+                      ),
                     ),
             ),
           ],
@@ -376,60 +398,70 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                 ),
               )
             else
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (final p in selected)
-                    InputChip(
-                      label: Text(p.name),
-                      onDeleted: () => _toggle(p.id),
-                      backgroundColor: AppColors.statusProspecto,
-                      side: const BorderSide(color: AppColors.border),
-                    ),
-                ],
+              // Chips con tope de alto: no empujan/aplastan el calendario.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 88),
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final p in selected)
+                        InputChip(
+                          label: Text(p.name),
+                          onDeleted: () => _toggle(p.id),
+                          backgroundColor: AppColors.statusProspecto,
+                          side: const BorderSide(color: AppColors.border),
+                        ),
+                    ],
+                  ),
+                ),
               ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             Text(
               'Agendar visitas',
               style: textTheme.titleSmall?.copyWith(
                 color: AppColors.primaryDeep,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, c) {
-                  final cal = AppMonthCalendar(
-                    month: _month,
-                    selectedDay: _selectedDay,
-                    today: widget.today,
-                    markedDays: _markedDays,
-                    onPrevMonth: () => setState(() {
-                      _month = DateTime(_month.year, _month.month - 1);
-                    }),
-                    onNextMonth: () => setState(() {
-                      _month = DateTime(_month.year, _month.month + 1);
-                    }),
-                    onSelectDay: (d) => setState(() {
-                      _selectedDay = d;
-                      _month = DateTime(d.year, d.month);
-                    }),
+                  final cal = SizedBox(
+                    width: 300,
+                    height: 340,
+                    child: AppMonthCalendar(
+                      month: _month,
+                      selectedDay: _selectedDay,
+                      today: widget.today,
+                      markedDays: _markedDays,
+                      onPrevMonth: () => setState(() {
+                        _month = DateTime(_month.year, _month.month - 1);
+                      }),
+                      onNextMonth: () => setState(() {
+                        _month = DateTime(_month.year, _month.month + 1);
+                      }),
+                      onSelectDay: (d) => setState(() {
+                        _selectedDay = d;
+                        _month = DateTime(d.year, d.month);
+                      }),
+                    ),
                   );
                   final dayPanel = _daySlots(context, selected);
                   if (c.maxWidth < 640) {
                     return ListView(
                       children: [
-                        cal,
+                        Align(alignment: Alignment.topLeft, child: cal),
                         const SizedBox(height: AppSpacing.lg),
-                        dayPanel,
+                        SizedBox(height: 360, child: dayPanel),
                       ],
                     );
                   }
                   return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(width: 300, child: cal),
+                      cal,
                       const SizedBox(width: AppSpacing.lg),
                       Expanded(child: dayPanel),
                     ],
@@ -452,7 +484,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
           AgendaDate.longDate(_selectedDay),
           style: textTheme.titleSmall,
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
         if (selected.isEmpty)
           Text(
             'Elige al menos un cliente.',
@@ -460,60 +492,65 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
           )
         else
           Expanded(
-            child: ListView.separated(
-              itemCount: selected.length,
-              separatorBuilder: (_, __) =>
-                  const SizedBox(height: AppSpacing.md),
-              itemBuilder: (context, i) {
-                final p = selected[i];
-                final slot = _slots[p.id] ??
-                    AgendaMassSlot(prospectId: p.id, hour: 9);
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.border),
-                    borderRadius: AppRadii.borderMd,
-                    color: AppColors.surfaceAlt,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          p.name,
-                          style: textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        AppSelectField<int>(
-                          label: 'Hora',
-                          value: slot.hour,
-                          items: [
-                            for (final h in AgendaDate.hours)
-                              DropdownMenuItem(
-                                value: h,
-                                child: Text(AgendaDate.hourLabel(h)),
-                              ),
-                          ],
-                          onChanged: (h) {
-                            if (h == null) return;
-                            setState(() {
-                              _slots[p.id] = slot.copyWith(hour: h);
-                            });
-                          },
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        AppTextField(
-                          label: 'Notas (opcional)',
-                          hint: 'Agregar notas…',
-                          controller: _noteCtrls[p.id],
-                        ),
-                      ],
+            child: Scrollbar(
+              controller: _slotsScrollCtrl,
+              thumbVisibility: true,
+              child: ListView.separated(
+                controller: _slotsScrollCtrl,
+                itemCount: selected.length,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpacing.md),
+                itemBuilder: (context, i) {
+                  final p = selected[i];
+                  final slot = _slots[p.id] ??
+                      AgendaMassSlot(prospectId: p.id, hour: 9);
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.border),
+                      borderRadius: AppRadii.borderMd,
+                      color: AppColors.surfaceAlt,
                     ),
-                  ),
-                );
-              },
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            p.name,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          AppSelectField<int>(
+                            label: 'Hora',
+                            value: slot.hour,
+                            items: [
+                              for (final h in AgendaDate.hours)
+                                DropdownMenuItem(
+                                  value: h,
+                                  child: Text(AgendaDate.hourLabel(h)),
+                                ),
+                            ],
+                            onChanged: (h) {
+                              if (h == null) return;
+                              setState(() {
+                                _slots[p.id] = slot.copyWith(hour: h);
+                              });
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          AppTextField(
+                            label: 'Notas (opcional)',
+                            hint: 'Agregar notas…',
+                            controller: _noteCtrls[p.id],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
       ],
