@@ -376,7 +376,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
               children: [
                 Expanded(
                   child: Text(
-                    'Clientes seleccionados (${selected.length})',
+                    'Agendar visitas',
                     style: textTheme.titleSmall?.copyWith(
                       color: AppColors.primaryDeep,
                     ),
@@ -388,23 +388,6 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                     onPressed: _clearSelection,
                   ),
               ],
-            ),
-            if (selected.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Text(
-                  'Selecciona clientes a la izquierda para agendar visitas.',
-                  style: textTheme.bodySmall,
-                ),
-              )
-            else
-              _selectionSummary(context, selected),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Agendar visitas',
-              style: textTheme.titleSmall?.copyWith(
-                color: AppColors.primaryDeep,
-              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Expanded(
@@ -447,120 +430,6 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                   );
                 },
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Resumen fijo + lista en popover (no empuja ni aplastá el calendario).
-  Widget _selectionSummary(
-    BuildContext context,
-    List<AgendaProspect> selected,
-  ) {
-    final textTheme = Theme.of(context).textTheme;
-    final preview = selected.take(2).map((p) => p.name).join(', ');
-    final more = selected.length - 2;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceAlt,
-        borderRadius: AppRadii.borderMd,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.group_outlined, size: 18, color: AppColors.primary),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                more > 0
-                    ? '$preview y $more más'
-                    : preview,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            MenuAnchor(
-              alignmentOffset: const Offset(0, 4),
-              style: MenuStyle(
-                backgroundColor:
-                    const WidgetStatePropertyAll(AppColors.surface),
-                elevation: const WidgetStatePropertyAll(6),
-                shape: WidgetStatePropertyAll(
-                  RoundedRectangleBorder(
-                    borderRadius: AppRadii.borderMd,
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                ),
-                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-                maximumSize: const WidgetStatePropertyAll(Size(360, 280)),
-              ),
-              menuChildren: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.md,
-                    AppSpacing.md,
-                    AppSpacing.xs,
-                  ),
-                  child: Text(
-                    'Selección (${selected.length})',
-                    style: textTheme.titleSmall?.copyWith(
-                      color: AppColors.primaryDeep,
-                    ),
-                  ),
-                ),
-                const Divider(height: 1),
-                SizedBox(
-                  width: 320,
-                  height: 220,
-                  child: ListView(
-                    primary: false,
-                    padding: EdgeInsets.zero,
-                    children: [
-                      for (final p in selected)
-                        ListTile(
-                          dense: true,
-                          title: Text(
-                            p.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: p.rif.isEmpty
-                              ? null
-                              : Text(p.rif, maxLines: 1),
-                          trailing: IconButton(
-                            tooltip: 'Quitar',
-                            icon: const Icon(Icons.close, size: 18),
-                            onPressed: () => _toggle(p.id),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              builder: (context, controller, _) {
-                return AppTextButton(
-                  label: controller.isOpen ? 'Ocultar lista' : 'Ver lista',
-                  onPressed: () {
-                    if (controller.isOpen) {
-                      controller.close();
-                    } else {
-                      controller.open();
-                    }
-                  },
-                );
-              },
             ),
           ],
         ),

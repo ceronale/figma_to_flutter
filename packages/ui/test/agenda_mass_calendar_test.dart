@@ -4,7 +4,7 @@ import 'package:ui/ui.dart';
 
 void main() {
   testWidgets(
-    'Agendar masivo: Ver lista abre popover sin cambiar tamaño del calendario',
+    'Agendar masivo: sin bloque de seleccionados; calendario + horarios',
     (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1;
@@ -43,21 +43,15 @@ void main() {
       }
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('y 4 más'), findsOneWidget);
-      expect(find.text('Ver lista'), findsOneWidget);
-      final before = tester.getSize(find.byType(AppMonthCalendar));
-
-      await tester.tap(find.text('Ver lista'));
-      await tester.pumpAndSettle();
-
       expect(tester.takeException(), isNull);
-      expect(find.text('Ocultar lista'), findsOneWidget);
-      expect(find.text('Selección (6)'), findsOneWidget);
-      // En el menú están todos; el calendario no cambia de tamaño.
-      expect(find.text('Grupo Prueba 6'), findsWidgets);
-      final after = tester.getSize(find.byType(AppMonthCalendar));
-      expect(after.height, before.height);
-      expect(after.width, before.width);
+      expect(find.textContaining('Clientes seleccionados'), findsNothing);
+      expect(find.text('Ver lista'), findsNothing);
+      expect(find.text('Agendar visitas'), findsOneWidget);
+      expect(find.text('Limpiar selección'), findsOneWidget);
+      expect(find.byType(AppMonthCalendar), findsOneWidget);
+      expect(find.text('31'), findsOneWidget);
+      // Los seleccionados aparecen como tarjetas de hora, no como chips.
+      expect(find.text('Hora'), findsWidgets);
     },
   );
 }
