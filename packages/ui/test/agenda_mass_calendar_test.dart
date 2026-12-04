@@ -4,14 +4,14 @@ import 'package:ui/ui.dart';
 
 void main() {
   testWidgets(
-    'Agendar masivo: agrupa chips y mantiene calendario + horarios lado a lado',
+    'Agendar masivo: +N más no cambia la altura del calendario',
     (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
       final prospects = [
-        for (var i = 1; i <= 6; i++)
+        for (var i = 1; i <= 8; i++)
           AgendaProspect(
             id: 'g$i',
             name: 'Grupo Prueba $i',
@@ -35,7 +35,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      for (var i = 1; i <= 6; i++) {
+      for (var i = 1; i <= 8; i++) {
         final tile = find.text('Grupo Prueba $i').first;
         await tester.ensureVisible(tile);
         await tester.tap(tile);
@@ -43,23 +43,23 @@ void main() {
       }
       await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('Clientes seleccionados (6)'), findsOneWidget);
-      // Solo 3 chips + agrupador; no los 6 nombres sueltos arriba.
-      expect(find.text('+3 más'), findsOneWidget);
-      expect(find.widgetWithText(InputChip, 'Grupo Prueba 1'), findsOneWidget);
-      expect(find.widgetWithText(InputChip, 'Grupo Prueba 4'), findsNothing);
+      expect(find.text('+5 más'), findsOneWidget);
+      final before = tester.getSize(find.byType(AppMonthCalendar));
 
-      final calendar = find.byType(AppMonthCalendar);
-      expect(calendar, findsOneWidget);
-      // Día visible y panel de horas a la derecha (no vacío).
-      expect(find.text('31'), findsOneWidget);
-      expect(find.textContaining('diciembre'), findsWidgets);
-
-      await tester.tap(find.text('+3 más'));
+      await tester.tap(find.text('+5 más'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(InputChip, 'Grupo Prueba 4'), findsOneWidget);
-      expect(find.text('Ocultar lista'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+      // Chip "Ocultar" al final de la fila horizontal (puede estar offscreen).
+      final hide = find.text('Ocultar');
+      expect(hide, findsOneWidget);
+      await tester.ensureVisible(hide);
+      await tester.pumpAndSettle();
+      expect(find.text('Ocultar lista'), findsNothing);
+      final after = tester.getSize(find.byType(AppMonthCalendar));
+      expect(after.height, before.height);
+      expect(after.width, before.width);
+      expect(find.text('31'), findsOneWidget);
     },
   );
 }

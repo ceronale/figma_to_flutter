@@ -464,16 +464,14 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
     );
   }
 
-  /// Agrupa la selección: 3 chips + “+N más” (expandible con scroll corto).
+  /// Agrupa la selección en una sola fila de alto fijo.
+  /// “+N más” / expandido nunca crecen en vertical (así no aplastan el mes).
   Widget _groupedSelection(
     BuildContext context,
     List<AgendaProspect> selected,
   ) {
     final overflow = selected.length - _visibleChipLimit;
-    final showGroup = overflow > 0 && !_selectionExpanded;
-    final visible = showGroup
-        ? selected.take(_visibleChipLimit).toList()
-        : selected;
+    final collapsed = overflow > 0 && !_selectionExpanded;
 
     Widget chipFor(AgendaProspect p) => InputChip(
           label: Text(p.name),
@@ -484,54 +482,56 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         );
 
-    if (showGroup) {
-      return Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final p in visible) chipFor(p),
+    final items = <Widget>[
+      if (collapsed) ...[
+        for (final p in selected.take(_visibleChipLimit)) chipFor(p),
+        ActionChip(
+          label: Text(
+            '+$overflow más',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.primaryDeep,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          onPressed: () => setState(() => _selectionExpanded = true),
+          backgroundColor: AppColors.surfaceAlt,
+          side: const BorderSide(color: AppColors.border),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      ] else ...[
+        for (final p in selected) chipFor(p),
+        if (overflow > 0)
           ActionChip(
             label: Text(
-              '+$overflow más',
+              'Ocultar',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: AppColors.primaryDeep,
                     fontWeight: FontWeight.w700,
                   ),
             ),
-            onPressed: () => setState(() => _selectionExpanded = true),
+            onPressed: () => setState(() => _selectionExpanded = false),
             backgroundColor: AppColors.surfaceAlt,
             side: const BorderSide(color: AppColors.border),
             visualDensity: VisualDensity.compact,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-        ],
-      );
-    }
-
-    // Expandido: lista densa con tope de alto para no matar el calendario.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 88),
-          child: SingleChildScrollView(
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [for (final p in selected) chipFor(p)],
-            ),
-          ),
-        ),
-        if (selected.length > _visibleChipLimit)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppTextButton(
-              label: 'Ocultar lista',
-              onPressed: () => setState(() => _selectionExpanded = false),
-            ),
-          ),
       ],
+    ];
+
+    return SizedBox(
+      height: 40,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.sm),
+              items[i],
+            ],
+          ],
+        ),
+      ),
     );
   }
 
