@@ -220,7 +220,7 @@ class _AddProspectModalState extends State<AddProspectModal> {
                           children: [
                             AppTextField(
                               label: 'Cédula-RIF',
-                              hint: 'V-12.345.678 / J-30.111.222',
+                              hint: 'V1234567 (Sin caracteres especiales)',
                               controller: _rifCtrl,
                               enabled: !_loading && !_lookingUp,
                               onEditingComplete: _lookupClient,
