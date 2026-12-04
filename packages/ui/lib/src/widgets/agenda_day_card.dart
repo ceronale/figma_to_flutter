@@ -22,8 +22,8 @@ class AgendaDayCard extends StatelessWidget {
       ..sort((a, b) => a.start.compareTo(b.start));
 
     return Container(
-      width: 320,
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      width: 220,
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: AppRadii.borderMd,
@@ -41,35 +41,39 @@ class AgendaDayCard extends StatelessWidget {
         children: [
           Text(
             'Citas del día',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: AppColors.primaryDeep,
+                  fontWeight: FontWeight.w700,
                 ),
           ),
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: AppSpacing.xxs),
           Text(
             AgendaDate.longDate(date),
-            style: Theme.of(context).textTheme.bodySmall,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
           ),
           Text(
             sorted.isEmpty
-                ? 'Sin citas agendadas'
-                : '${sorted.length} cita${sorted.length == 1 ? '' : 's'} agendada${sorted.length == 1 ? '' : 's'}',
+                ? 'Sin citas'
+                : '${sorted.length} cita${sorted.length == 1 ? '' : 's'}',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: AppColors.textSecondary,
+                  fontSize: 11,
                 ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.md),
           Expanded(
             child: sorted.isEmpty
                 ? const CrmEmptyState(
                     title: 'Sin citas',
-                    subtitle: 'Toca un horario en el calendario o Agendar cita.',
+                    subtitle: 'Toca un horario del calendario.',
                     icon: Icons.event_busy_outlined,
                   )
                 : ListView.separated(
                     itemCount: sorted.length,
                     separatorBuilder: (_, __) =>
-                        const SizedBox(height: AppSpacing.lg),
+                        const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (context, i) {
                       final a = sorted[i];
                       return InkWell(
@@ -77,7 +81,7 @@ class AgendaDayCard extends StatelessWidget {
                         borderRadius: AppRadii.borderSm,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.xs,
+                            vertical: AppSpacing.xxs,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,27 +90,27 @@ class AgendaDayCard extends StatelessWidget {
                                 '${a.startLabel}–${a.endLabel}',
                                 style: Theme.of(context)
                                     .textTheme
-                                    .labelLarge
+                                    .labelMedium
                                     ?.copyWith(color: AppColors.primary),
                               ),
                               Text(
                                 a.clientName,
-                                style: Theme.of(context).textTheme.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall,
                               ),
                               Text(
                                 a.topic,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
-                                    ?.copyWith(color: AppColors.textSecondary),
+                                    ?.copyWith(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 11,
+                                    ),
                               ),
-                              if (a.room != null) ...[
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(
-                                  'Sala: ${a.room}',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
                             ],
                           ),
                         ),

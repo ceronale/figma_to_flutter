@@ -32,7 +32,7 @@ void main() {
 
     // Panel "Citas del día" debe mostrar el día de hoy, no Nov 18.
     expect(find.textContaining('4 de diciembre de 2026'), findsOneWidget);
-    expect(find.text('Sin citas'), findsOneWidget);
+    expect(find.text('Sin citas'), findsWidgets);
     expect(find.textContaining('18 de noviembre'), findsNothing);
   });
 

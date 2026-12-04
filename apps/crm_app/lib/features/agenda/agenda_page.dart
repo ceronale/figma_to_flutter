@@ -557,22 +557,38 @@ class _AgendaPageState extends State<AgendaPage> {
             _selectedDay = _weekStart;
           }),
           onSelectDay: (d) => setState(() => _selectedDay = d),
-          onSchedule: () => _openReserve(day: _selectedDay, hour: 9),
+          // CTA fijo arriba (fuera del scroll); el grid solo deja icono.
+          onSchedule: null,
           onSlotTap: (d, h) => _openReserve(day: d, hour: h),
           onEventMoved: _moveEvent,
           onEventTap: _openEdit,
         );
 
         final weekScrollable = ScrollableTableHost(
-          minWidth: 900,
+          minWidth: 720,
           child: week,
+        );
+        final calendarBlock = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: AppPrimaryButton(
+                label: 'Agendar cita',
+                icon: Icons.event_available,
+                onPressed: () => _openReserve(day: _selectedDay, hour: 9),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(child: weekScrollable),
+          ],
         );
         if (AppBreakpoints.isCompact(c.maxWidth) || c.maxWidth < 1000) {
           return ListView(
             children: [
-              SizedBox(height: 360, child: day),
-              const SizedBox(height: AppSpacing.xl),
-              SizedBox(height: 640, child: weekScrollable),
+              SizedBox(height: 260, child: day),
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(height: 680, child: calendarBlock),
             ],
           );
         }
@@ -580,8 +596,8 @@ class _AgendaPageState extends State<AgendaPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             day,
-            const SizedBox(width: AppSpacing.xl),
-            Expanded(child: weekScrollable),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(child: calendarBlock),
           ],
         );
       },
