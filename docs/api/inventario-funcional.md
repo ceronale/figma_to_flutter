@@ -24,7 +24,7 @@ Estados UI: **Por Contactar · En Proceso · Negocio Logrado** (Completado fuera
 |---------|--------|---------|
 | Listar | **API** | `GET …/gestiones` (todas las páginas) + clientes/grupos |
 | Filtro | **Local** | Solo status 1–2 |
-| Paginación / buscar / filtros | **Local** | Sobre lista cargada |
+| Paginación / buscar / filtros | **Local** | Sobre lista cargada. **Por hacer:** mover a API si crece el volumen (ver `qa-inconsistencias.md` §Pendiente #6) |
 | Añadir prospecto | **API** | dims + POST registro |
 | Detalle drawer | **API** | posiciones / productos / contactos |
 | Editar / masivo | **API** | PATCH formularios `{idReg}` |
@@ -36,7 +36,7 @@ Estados UI: **Por Contactar · En Proceso · Negocio Logrado** (Completado fuera
 | Función | Estado | Detalle |
 |---------|--------|---------|
 | Listar | **API** | gestiones filtradas status 3 |
-| Buscar / filtros / paginación | **Local** | |
+| Buscar / filtros / paginación | **Local** | Mismo backlog: API cuando escale |
 | Editar | — | Solo lectura |
 
 ---

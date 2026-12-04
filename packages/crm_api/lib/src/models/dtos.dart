@@ -299,6 +299,7 @@ class PosicionDiariaDto {
     this.balance,
     this.saldoBs,
     this.saldoUsd,
+    this.fchUltActualiz,
   });
 
   final String? idClte;
@@ -306,6 +307,7 @@ class PosicionDiariaDto {
   final String? balance;
   final String? saldoBs;
   final String? saldoUsd;
+  final String? fchUltActualiz;
 
   factory PosicionDiariaDto.fromJson(Map<String, dynamic> json) =>
       PosicionDiariaDto(
@@ -314,6 +316,7 @@ class PosicionDiariaDto {
         balance: json['balance'] as String?,
         saldoBs: json['saldoBs']?.toString(),
         saldoUsd: json['saldoUsd']?.toString(),
+        fchUltActualiz: json['fchUltActualiz']?.toString(),
       );
 }
 

@@ -6,18 +6,27 @@ const _valeriaAccounts = <ClientBankProduct>[
     accountNumber: '****4521',
     currency: 'VES',
     balance: '12.450,00',
+    saldoBs: '12.450,00',
+    saldoUsd: '0,00',
+    updatedAt: '01/12/2026',
   ),
   ClientBankProduct(
     name: 'Cuenta corriente',
     accountNumber: '****8890',
     currency: 'VES',
     balance: '3.200,50',
+    saldoBs: '3.200,50',
+    saldoUsd: '0,00',
+    updatedAt: '01/12/2026',
   ),
   ClientBankProduct(
     name: 'Cuenta moneda extranjera',
     accountNumber: '****1102',
     currency: 'USD',
     balance: '1.850,00',
+    saldoBs: '0,00',
+    saldoUsd: '1.850,00',
+    updatedAt: '01/12/2026',
   ),
 ];
 

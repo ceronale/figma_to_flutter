@@ -178,13 +178,18 @@ class OportunidadesAppRepository {
     pos.when(
       ok: (items) {
         for (final p in items) {
-          final hasUsd = (p.saldoUsd ?? '').isNotEmpty && p.saldoUsd != '0.0';
+          final bs = (p.saldoBs ?? '').trim();
+          final usd = (p.saldoUsd ?? '').trim();
+          final hasUsd = usd.isNotEmpty && usd != '0' && usd != '0.0';
           bank.add(
             ClientBankProduct(
               name: p.balance ?? p.codTipoProduc ?? 'Cuenta',
               accountNumber: p.codTipoProduc ?? id,
               currency: hasUsd ? 'USD' : 'VES',
-              balance: hasUsd ? (p.saldoUsd ?? '') : (p.saldoBs ?? ''),
+              balance: hasUsd ? usd : bs,
+              saldoBs: bs,
+              saldoUsd: usd,
+              updatedAt: _formatPosicionDate(p.fchUltActualiz),
             ),
           );
         }
@@ -195,12 +200,14 @@ class OportunidadesAppRepository {
       products.when(
         ok: (items) {
           for (final p in items) {
+            final lim = p.mtoLimCdtoUsado ?? p.mtoLimCdtoOtorg ?? '';
             bank.add(
               ClientBankProduct(
                 name: p.nomProduc ?? p.categProduc ?? 'Producto',
                 accountNumber: p.codTipoProduc ?? id,
                 currency: 'VES',
-                balance: p.mtoLimCdtoUsado ?? p.mtoLimCdtoOtorg ?? '',
+                balance: lim,
+                saldoBs: lim,
               ),
             );
           }
@@ -227,4 +234,11 @@ class OportunidadesAppRepository {
     );
     return Ok(enriched);
   }
+}
+
+String _formatPosicionDate(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return '';
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(raw.trim());
+  if (m != null) return '${m[3]}/${m[2]}/${m[1]}';
+  return raw.trim();
 }

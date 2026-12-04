@@ -23,6 +23,7 @@
 3. **Deprecar Completado (`idStatus=4`)** + migrar filas FORM.
 4. **`seguimiento-clientes` vs gestiones** — documentar RN-051 (solo MANUAL).
 5. **`oportunidades`** — INNER JOIN grupo: clientes sin `COD_GRUPO` no salen.
+6. **Filtros / paginación de tablas → API** — hoy grupo, producto, estatus, búsqueda y páginas son **Local** (sobre `listAllGestiones`). Cuando crezca el volumen por oficial, mover filtros + `page` al endpoint de gestiones (query params) y dejar de filtrar/paginar solo en front.
 
 ## Conteos esperados (seed Ana, nov-2026)
 

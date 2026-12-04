@@ -290,6 +290,13 @@ class _BankAccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final saldoBs = product.saldoBs.isNotEmpty
+        ? product.saldoBs
+        : (product.currency == 'VES' ? product.balance : '');
+    final saldoUsd = product.saldoUsd.isNotEmpty
+        ? product.saldoUsd
+        : (product.currency == 'USD' ? product.balance : '');
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -328,13 +335,20 @@ class _BankAccountTile extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _PosicionMetric(
+                    label: 'Saldo en Bs',
+                    value: saldoBs.isEmpty ? '—' : saldoBs,
+                  ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    [
-                      product.currency,
-                      if (product.balance.isNotEmpty) product.balance,
-                    ].join(' · '),
-                    style: textTheme.bodySmall,
+                  _PosicionMetric(
+                    label: 'Saldo en USD',
+                    value: saldoUsd.isEmpty ? '—' : saldoUsd,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  _PosicionMetric(
+                    label: 'Fecha de actualización',
+                    value: product.updatedAt.isEmpty ? '—' : product.updatedAt,
                   ),
                 ],
               ),
@@ -349,6 +363,38 @@ class _BankAccountTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PosicionMetric extends StatelessWidget {
+  const _PosicionMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 148,
+          child: Text(
+            label,
+            style: textTheme.bodySmall?.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 }

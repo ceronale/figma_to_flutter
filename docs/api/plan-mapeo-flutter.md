@@ -95,7 +95,7 @@ Embudo Resumen API (`porContactar` / `enProceso` / `negocioLogrado`) **no** es e
 | Tab UI | API |
 |--------|-----|
 | Información | `ClienteResponse` + `PerfilCliente` + contactos + acciones |
-| Posición | `PosicionDiariaResponse` (`balance`, `saldoBs`, `saldoUsd`) |
+| Posición | `PosicionDiaria` (`balance`, `saldoBs`, `saldoUsd`, `fchUltActualiz`) |
 | Productos | `ClienteProductoResponse` → map a `ClientBankProduct` (nombre/cuenta/moneda; API es más crediticia) |
 
 Atajo: una llamada `GET /oficiales/{carnet}/cartera` trae `ClienteFichaResponse` completa (productos, contactos, visitas, posiciones, etc.).
