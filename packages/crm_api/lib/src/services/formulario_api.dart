@@ -24,6 +24,7 @@ class FormularioApi {
   ) async {
     final result = await _client.patch<FormularioAccionDto>(
       '/formularios-accion-comercial/$idReg',
+      query: _actorQuery(),
       data: request.toJson(),
       mapData: (raw) => FormularioAccionDto.fromJson(decodeJsonObject(raw)),
     );

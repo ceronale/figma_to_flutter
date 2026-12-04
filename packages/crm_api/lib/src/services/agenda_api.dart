@@ -54,6 +54,7 @@ class AgendaApi {
   ) async {
     final result = await _client.patch<VisitaMensualDto>(
       '/visitas-mensuales/$idVisita',
+      query: _actorQuery(),
       data: data,
       mapData: (raw) => VisitaMensualDto.fromJson(decodeJsonObject(raw)),
     );

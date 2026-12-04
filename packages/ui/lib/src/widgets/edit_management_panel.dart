@@ -26,6 +26,7 @@ class EditManagementPanel extends StatefulWidget {
     this.onClose,
     this.onSaveIndividual,
     this.onSaveBulk,
+    this.submitError,
   });
 
   final Opportunity opportunity;
@@ -34,6 +35,8 @@ class EditManagementPanel extends StatefulWidget {
   /// Puede ser async (PATCH API); el panel espera antes de quitar el loading.
   final Future<void> Function(Opportunity updated)? onSaveIndividual;
   final Future<void> Function(List<Opportunity> updated)? onSaveBulk;
+  /// Error de guardado (ej. 403 API); se muestra dentro del modal.
+  final String? submitError;
 
   @override
   State<EditManagementPanel> createState() => _EditManagementPanelState();
@@ -199,6 +202,16 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
                             ? _individualForm(context)
                             : _masivaForm(context),
                       ),
+                      if (widget.submitError != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          widget.submitError!,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: AppColors.accent),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.xl),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,

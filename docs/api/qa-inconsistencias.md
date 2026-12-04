@@ -25,6 +25,7 @@
 5. **`oportunidades`** — INNER JOIN grupo: clientes sin `COD_GRUPO` no salen.
 6. **Filtros / paginación de tablas → API** — hoy grupo, producto, estatus, búsqueda y páginas son **Local** (sobre `listAllGestiones`). Cuando crezca el volumen por oficial, mover filtros + `page` al endpoint de gestiones (query params) y dejar de filtrar/paginar solo en front.
 7. **Categoría / tipo de relación en Detalle** — vienen de `GET /cliente-contactos` (`categContacto`, `tipoRel`). `registro-cliente-accion-comercial` solo manda `idTipoContacto` + `nomContacto` a la gestión; **no** crea/actualiza el satélite de contactos. Por eso un prospecto nuevo muestra Tipo de contacto (gestión) pero Categoría / Tipo de relación suelen quedar en "—" hasta que existan en contactos.
+8. **`PATCH`/`PUT /formularios-accion-comercial/{idReg}` → 403** — con actor válido (`correo=ana.torres@example.com` + `carnetOficial=OF-10421`) el **GET** del mismo `idReg` responde 200, pero PATCH/PUT responden `403 No tienes permiso para acceder a datos de otro oficial`. Bloquea Editar gestión en el CRM. Front ya envía query actor + `infoMsg.userId`; falta fix API de autorización en escritura.
 
 ## Conteos esperados (seed Ana, nov-2026)
 

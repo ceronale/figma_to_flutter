@@ -82,11 +82,13 @@ class ApiClient {
   Future<Result<ApiSuccess<T>>> patch<T>(
     String path, {
     required Map<String, dynamic> data,
+    Map<String, String>? query,
     required T Function(Object? raw) mapData,
   }) =>
       _send(
         'PATCH',
         path,
+        query: query,
         body: {
           'infoMsg': buildInfoMsg().toJson(),
           'data': data,

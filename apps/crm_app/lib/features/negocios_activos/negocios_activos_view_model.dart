@@ -45,6 +45,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   String? _loadErrorMessage;
   bool _showAddProspect = false;
   String? _prospectError;
+  String? _editError;
   int _page = 1;
   List<DimItemDto> _accionesDim = const [];
   List<DimItemDto> _tiposContactoDim = const [];
@@ -61,6 +62,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   String? get loadErrorMessage => _loadErrorMessage;
   bool get showAddProspect => _showAddProspect;
   String? get prospectError => _prospectError;
+  String? get editError => _editError;
   int get page => _page;
   List<DimItemDto> get accionesDim => _accionesDim;
   List<DimItemDto> get tiposContactoDim => _tiposContactoDim;
@@ -157,6 +159,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
 
   void openEdit(Opportunity o) {
     _selectedIndex = _rows.indexOf(o);
+    _editError = null;
     _state = NegociosActivosUiState.editClient;
     notifyListeners();
   }
@@ -401,17 +404,20 @@ class NegociosActivosViewModel extends ChangeNotifier {
     }
 
     _tableBusy = true;
+    _editError = null;
     notifyListeners();
     final result = await _oportunidades.updateGestion(updated);
     if (result.isError) {
+      final err = result.errorOrNull;
       _tableBusy = false;
-      _loadError = true;
-      _loadErrorMessage = result.errorOrNull.toString();
-      _state = NegociosActivosUiState.listDefault;
-      _selectedIndex = null;
+      _editError = err is ApiException
+          ? err.userMessage
+          : (err?.toString() ?? 'No se pudo guardar la gestión');
+      _state = NegociosActivosUiState.editClient;
       notifyListeners();
       return;
     }
+    _editError = null;
     _selectedIndex = null;
     _state = NegociosActivosUiState.listDefault;
     notifyListeners();
@@ -434,17 +440,20 @@ class NegociosActivosViewModel extends ChangeNotifier {
     }
 
     _tableBusy = true;
+    _editError = null;
     notifyListeners();
     final result = await _oportunidades.updateGestionesBulk(bulk);
     if (result.isError) {
+      final err = result.errorOrNull;
       _tableBusy = false;
-      _loadError = true;
-      _loadErrorMessage = result.errorOrNull.toString();
-      _state = NegociosActivosUiState.listDefault;
-      _selectedIndex = null;
+      _editError = err is ApiException
+          ? err.userMessage
+          : (err?.toString() ?? 'No se pudo guardar la gestión masiva');
+      _state = NegociosActivosUiState.editClient;
       notifyListeners();
       return;
     }
+    _editError = null;
     _selectedIndex = null;
     _state = NegociosActivosUiState.listDefault;
     notifyListeners();
