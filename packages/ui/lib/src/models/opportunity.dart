@@ -57,6 +57,7 @@ class Opportunity {
     this.amountAchieved = '',
     this.comments = '',
     this.companyContact = '',
+    this.contactType = '',
     this.contactCategory = '',
     this.categoryDetail = '',
     this.relationshipType = '',
@@ -80,8 +81,12 @@ class Opportunity {
   final String amountAchieved;
   final String comments;
   final String companyContact;
+  /// Tipo de contacto de la gestión (`dim-tipos-contacto` / `tipoContacto`).
+  final String contactType;
+  /// Categoría del contacto (satélite `cliente-contactos.categContacto`).
   final String contactCategory;
   final String categoryDetail;
+  /// Tipo de relación (satélite `cliente-contactos.tipoRel`).
   final String relationshipType;
   /// Cuentas / productos bancarios del cliente.
   final List<ClientBankProduct> bankProducts;
@@ -109,6 +114,7 @@ class Opportunity {
     String? amountAchieved,
     String? comments,
     String? companyContact,
+    String? contactType,
     String? contactCategory,
     String? categoryDetail,
     String? relationshipType,
@@ -131,6 +137,7 @@ class Opportunity {
       amountAchieved: amountAchieved ?? this.amountAchieved,
       comments: comments ?? this.comments,
       companyContact: companyContact ?? this.companyContact,
+      contactType: contactType ?? this.contactType,
       contactCategory: contactCategory ?? this.contactCategory,
       categoryDetail: categoryDetail ?? this.categoryDetail,
       relationshipType: relationshipType ?? this.relationshipType,

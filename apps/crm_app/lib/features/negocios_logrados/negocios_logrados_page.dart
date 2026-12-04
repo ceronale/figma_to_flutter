@@ -224,36 +224,38 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
                             'Revisa tu conexión e inténtalo de nuevo.',
                         onRetry: _reload,
                       )
-                    : SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            OpportunityTable(
-                              variant: OpportunityTableVariant.logrados,
-                              rows: _pageRows,
-                              emptyTitle: _searchQuery.trim().isEmpty &&
-                                      _filters.isEmpty
-                                  ? 'Sin negocios logrados'
-                                  : 'Sin resultados',
-                              emptySubtitle: _searchQuery.trim().isEmpty &&
-                                      _filters.isEmpty
-                                  ? 'Aquí aparecerán los negocios finiquitados.'
-                                  : 'Prueba otra búsqueda o limpia los filtros.',
-                            ),
-                            AppPagination(
-                              page: page,
-                              totalPages: totalPages,
-                              totalItems: filteredCount,
-                              pageSize: widget.pageSize,
-                              onPrevious: () => setState(
-                                () => _page = (page - 1).clamp(1, totalPages),
-                              ),
-                              onNext: () => setState(
-                                () => _page = (page + 1).clamp(1, totalPages),
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: OpportunityTable(
+                                variant: OpportunityTableVariant.logrados,
+                                rows: _pageRows,
+                                emptyTitle: _searchQuery.trim().isEmpty &&
+                                        _filters.isEmpty
+                                    ? 'Sin negocios logrados'
+                                    : 'Sin resultados',
+                                emptySubtitle: _searchQuery.trim().isEmpty &&
+                                        _filters.isEmpty
+                                    ? 'Aquí aparecerán los negocios finiquitados.'
+                                    : 'Prueba otra búsqueda o limpia los filtros.',
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          AppPagination(
+                            page: page,
+                            totalPages: totalPages,
+                            totalItems: filteredCount,
+                            pageSize: widget.pageSize,
+                            onPrevious: () => setState(
+                              () => _page = (page - 1).clamp(1, totalPages),
+                            ),
+                            onNext: () => setState(
+                              () => _page = (page + 1).clamp(1, totalPages),
+                            ),
+                          ),
+                        ],
                       ),
           ),
         ),

@@ -36,78 +36,99 @@ class AppPagination extends StatelessWidget {
       rangeLabel = '$totalItems registros';
     }
 
-    final pageInfo = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs,
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadii.borderSm,
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Text(
-            '$safePage / $safeTotal',
-            style: textTheme.labelMedium,
-          ),
-        ),
-        if (rangeLabel != null) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(rangeLabel, style: textTheme.bodySmall),
-        ],
-      ],
+    final pageChip = Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadii.borderSm,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Text(
+        '$safePage / $safeTotal',
+        style: textTheme.labelMedium,
+      ),
     );
 
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          if (c.maxWidth < 420) {
-            return Column(
+    return Material(
+      color: AppColors.surfaceMuted,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          0,
+          AppSpacing.sm,
+          0,
+          AppSpacing.xs,
+        ),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final compact = c.maxWidth < 520;
+            if (compact) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      pageChip,
+                      if (rangeLabel != null)
+                        Text(rangeLabel, style: textTheme.bodySmall),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: AppTextButton(
+                          label: 'Anterior',
+                          icon: Icons.chevron_left,
+                          onPressed: safePage > 1 ? onPrevious : null,
+                        ),
+                      ),
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: AppTextButton(
+                            label: 'Siguiente',
+                            icon: Icons.chevron_right,
+                            iconAlignment: IconAlignment.end,
+                            onPressed: safePage < safeTotal ? onNext : null,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }
+            return Row(
               children: [
-                pageInfo,
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    AppTextButton(
-                      label: 'Anterior',
-                      icon: Icons.chevron_left,
-                      onPressed: safePage > 1 ? onPrevious : null,
-                    ),
-                    AppTextButton(
-                      label: 'Siguiente',
-                      icon: Icons.chevron_right,
-                      iconAlignment: IconAlignment.end,
-                      onPressed: safePage < safeTotal ? onNext : null,
-                    ),
-                  ],
+                AppTextButton(
+                  label: 'Anterior',
+                  icon: Icons.chevron_left,
+                  onPressed: safePage > 1 ? onPrevious : null,
+                ),
+                const Spacer(),
+                pageChip,
+                if (rangeLabel != null) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  Text(rangeLabel, style: textTheme.bodySmall),
+                ],
+                const Spacer(),
+                AppTextButton(
+                  label: 'Siguiente',
+                  icon: Icons.chevron_right,
+                  iconAlignment: IconAlignment.end,
+                  onPressed: safePage < safeTotal ? onNext : null,
                 ),
               ],
             );
-          }
-          return Row(
-            children: [
-              AppTextButton(
-                label: 'Anterior',
-                icon: Icons.chevron_left,
-                onPressed: safePage > 1 ? onPrevious : null,
-              ),
-              const Spacer(),
-              pageInfo,
-              const Spacer(),
-              AppTextButton(
-                label: 'Siguiente',
-                icon: Icons.chevron_right,
-                iconAlignment: IconAlignment.end,
-                onPressed: safePage < safeTotal ? onNext : null,
-              ),
-            ],
-          );
-        },
+          },
+        ),
       ),
     );
   }

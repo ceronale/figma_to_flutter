@@ -128,6 +128,7 @@ class ClientDetailDrawer extends StatelessWidget {
           title: 'Contacto',
           children: [
             _InfoRow(label: 'Contacto empresa', value: o.companyContact),
+            _InfoRow(label: 'Tipo de contacto', value: o.contactType),
             _InfoRow(label: 'Categoría del contacto', value: o.contactCategory),
             _InfoRow(label: 'Detalle de categoría', value: o.categoryDetail),
             _InfoRow(label: 'Tipo de relación', value: o.relationshipType),

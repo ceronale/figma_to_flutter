@@ -154,35 +154,37 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
                             'Revisa tu conexión e inténtalo de nuevo.',
                         onRetry: vm.reload,
                       )
-                    : SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            OpportunityTable(
-                              rows: vm.pageRows,
-                              showRowMenus: showMenus,
-                              alertClientId: alertId,
-                              onViewDetail: vm.openDetail,
-                              onEditManagement: vm.openEdit,
-                              emptyTitle: vm.searchQuery.trim().isEmpty &&
-                                      vm.filters.isEmpty
-                                  ? 'Sin oportunidades'
-                                  : 'Sin resultados',
-                              emptySubtitle: vm.searchQuery.trim().isEmpty &&
-                                      vm.filters.isEmpty
-                                  ? 'Aún no hay negocios activos para mostrar.'
-                                  : 'Prueba otra búsqueda o limpia los filtros.',
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: OpportunityTable(
+                                rows: vm.pageRows,
+                                showRowMenus: showMenus,
+                                alertClientId: alertId,
+                                onViewDetail: vm.openDetail,
+                                onEditManagement: vm.openEdit,
+                                emptyTitle: vm.searchQuery.trim().isEmpty &&
+                                        vm.filters.isEmpty
+                                    ? 'Sin oportunidades'
+                                    : 'Sin resultados',
+                                emptySubtitle: vm.searchQuery.trim().isEmpty &&
+                                        vm.filters.isEmpty
+                                    ? 'Aún no hay negocios activos para mostrar.'
+                                    : 'Prueba otra búsqueda o limpia los filtros.',
+                              ),
                             ),
-                            AppPagination(
-                              page: page,
-                              totalPages: totalPages,
-                              totalItems: filteredCount,
-                              pageSize: widget.pageSize,
-                              onPrevious: () => vm.goPage(page - 1),
-                              onNext: () => vm.goPage(page + 1),
-                            ),
-                          ],
-                        ),
+                          ),
+                          AppPagination(
+                            page: page,
+                            totalPages: totalPages,
+                            totalItems: filteredCount,
+                            pageSize: widget.pageSize,
+                            onPrevious: () => vm.goPage(page - 1),
+                            onNext: () => vm.goPage(page + 1),
+                          ),
+                        ],
                       ),
           ),
         ),

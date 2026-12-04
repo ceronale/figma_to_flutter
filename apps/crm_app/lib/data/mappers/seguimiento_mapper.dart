@@ -21,7 +21,7 @@ Opportunity opportunityFromSeguimiento(SeguimientoClienteDto dto) {
     amountAchieved: dto.mtoOport ?? '',
     comments: dto.coment ?? dto.descripStatusEsp ?? '',
     companyContact: dto.nomContacto ?? '',
-    contactCategory: dto.tipoContacto ?? '',
+    contactType: dto.tipoContacto ?? '',
     idReg: dto.idReg,
     idAccionComerc: dto.idAccionComerc,
     idStatus: dto.idStatus,

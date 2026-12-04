@@ -299,8 +299,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
           lastManagementDate: date,
           comments: draft.comments,
           companyContact: draft.contactName,
-          contactCategory: draft.contactType,
-          relationshipType: 'Prospecto',
+          contactType: draft.contactType,
         ),
         ..._rows,
       ];
@@ -367,6 +366,23 @@ class NegociosActivosViewModel extends ChangeNotifier {
     _showAddProspect = false;
     _prospectError = null;
     await reload();
+    // Gestiones / contactos a veces no devuelven aún tipo/nombre: conserva el draft.
+    final id = normalizeIdClteForApi(draft.clientId);
+    _rows = [
+      for (final o in _rows)
+        if (normalizeIdClteForApi(o.clientId) == id)
+          o.copyWith(
+            companyContact: o.companyContact.trim().isEmpty
+                ? draft.contactName.trim()
+                : o.companyContact,
+            contactType: o.contactType.trim().isEmpty
+                ? draft.contactType.trim()
+                : o.contactType,
+          )
+        else
+          o,
+    ];
+    notifyListeners();
   }
 
   Future<void> applyManagement(Opportunity updated) async {

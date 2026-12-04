@@ -222,18 +222,25 @@ class OportunidadesAppRepository {
         if (items.isEmpty) return;
         final c = items.first;
         enriched = enriched.copyWith(
-          companyContact: (c.nomRelac ?? enriched.companyContact).trim().isEmpty
-              ? enriched.companyContact
-              : (c.nomRelac ?? enriched.companyContact),
-          contactCategory: c.categContacto ?? enriched.contactCategory,
-          categoryDetail: c.categContactoDet ?? enriched.categoryDetail,
-          relationshipType: c.tipoRel ?? enriched.relationshipType,
+          companyContact: _preferText(c.nomRelac, enriched.companyContact),
+          // tipoContacto del satélite ≈ canal; categContacto = categoría CRM.
+          contactType: _preferText(c.tipoContacto, enriched.contactType),
+          contactCategory: _preferText(c.categContacto, enriched.contactCategory),
+          categoryDetail:
+              _preferText(c.categContactoDet, enriched.categoryDetail),
+          relationshipType: _preferText(c.tipoRel, enriched.relationshipType),
         );
       },
       err: (_) {},
     );
     return Ok(enriched);
   }
+}
+
+String _preferText(String? primary, String fallback) {
+  final p = (primary ?? '').trim();
+  if (p.isNotEmpty) return p;
+  return fallback;
 }
 
 String _formatPosicionDate(String? raw) {
