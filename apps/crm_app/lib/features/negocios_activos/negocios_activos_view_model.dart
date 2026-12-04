@@ -158,7 +158,8 @@ class NegociosActivosViewModel extends ChangeNotifier {
   }
 
   void openEdit(Opportunity o) {
-    _selectedIndex = _rows.indexOf(o);
+    final idx = _indexOfRow(o);
+    _selectedIndex = idx >= 0 ? idx : null;
     _editError = null;
     _state = NegociosActivosUiState.editClient;
     notifyListeners();
@@ -244,8 +245,8 @@ class NegociosActivosViewModel extends ChangeNotifier {
   }
 
   Future<void> openDetail(Opportunity o) async {
-    final idx = _rows.indexOf(o);
-    _selectedIndex = idx;
+    final idx = _indexOfRow(o);
+    _selectedIndex = idx >= 0 ? idx : null;
     _tab = ClientDetailTab.informacion;
     _state = NegociosActivosUiState.detailDrawer;
     _tableBusy = true;
@@ -261,11 +262,13 @@ class NegociosActivosViewModel extends ChangeNotifier {
     final enriched = await _oportunidades.enrichClientDetail(o);
     enriched.when(
       ok: (row) {
-        if (idx >= 0 && idx < _rows.length) {
+        final at = idx >= 0 ? idx : _indexOfRow(o);
+        if (at >= 0 && at < _rows.length) {
           _rows = [
             for (var i = 0; i < _rows.length; i++)
-              if (i == idx) row else _rows[i],
+              if (i == at) row else _rows[i],
           ];
+          _selectedIndex = at;
         }
         _tableBusy = false;
         _state = NegociosActivosUiState.detailDrawer;
@@ -276,6 +279,18 @@ class NegociosActivosViewModel extends ChangeNotifier {
       },
     );
     notifyListeners();
+  }
+
+  int _indexOfRow(Opportunity o) {
+    final byIdentity = _rows.indexOf(o);
+    if (byIdentity >= 0) return byIdentity;
+    if (o.idReg != null) {
+      final byReg = _rows.indexWhere((r) => r.idReg == o.idReg);
+      if (byReg >= 0) return byReg;
+    }
+    return _rows.indexWhere(
+      (r) => r.clientId == o.clientId && r.product == o.product,
+    );
   }
 
   Future<void> openAddProspect() async {
@@ -406,7 +421,11 @@ class NegociosActivosViewModel extends ChangeNotifier {
     _tableBusy = true;
     _editError = null;
     notifyListeners();
-    final result = await _oportunidades.updateGestion(updated);
+    final before = selected;
+    final result = await _oportunidades.updateGestion(
+      updated,
+      before: before,
+    );
     if (result.isError) {
       final err = result.errorOrNull;
       _tableBusy = false;
@@ -442,7 +461,10 @@ class NegociosActivosViewModel extends ChangeNotifier {
     _tableBusy = true;
     _editError = null;
     notifyListeners();
-    final result = await _oportunidades.updateGestionesBulk(bulk);
+    final result = await _oportunidades.updateGestionesBulk(
+      bulk,
+      beforeRows: clientOpportunities,
+    );
     if (result.isError) {
       final err = result.errorOrNull;
       _tableBusy = false;

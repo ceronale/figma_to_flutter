@@ -50,7 +50,8 @@ void main() {
     );
   });
 
-  test('preserves idStatusEsp when idStatus unchanged', () {
+  test('estatus igual → no manda idStatus/idStatusEsp (solo por debajo si cambia)',
+      () {
     final body = patchFromOpportunity(
       row(
         status: OpportunityStatus.enAnalisis,
@@ -58,18 +59,18 @@ void main() {
         idStatusEsp: 3,
       ),
     ).toJson();
-    expect(body['idStatus'], 2);
-    expect(body['idStatusEsp'], 3);
+    expect(body.containsKey('idStatus'), isFalse);
+    expect(body.containsKey('idStatusEsp'), isFalse);
   });
 
-  test('Por Contactar → En Proceso sends default esp 201', () {
-    final body = patchFromOpportunity(
-      row(
-        status: OpportunityStatus.enAnalisis,
-        idStatus: 1,
-        idStatusEsp: 101,
-      ),
-    ).toJson();
+  test('cambio de estatus → cablea esp válido por debajo (201)', () {
+    final before = row(
+      status: OpportunityStatus.prospecto,
+      idStatus: 1,
+      idStatusEsp: 101,
+    );
+    final after = before.copyWith(status: OpportunityStatus.enAnalisis);
+    final body = patchFromOpportunity(after, before: before).toJson();
     expect(body['idStatus'], 2);
     expect(body['idStatusEsp'], 201);
   });

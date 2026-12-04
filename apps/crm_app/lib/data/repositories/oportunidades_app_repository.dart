@@ -52,13 +52,17 @@ class OportunidadesAppRepository {
   Future<List<Opportunity>> _enrichWithClientes(List<Opportunity> rows) async {
     final clientes = await container.clienteRepository.listAllClientes();
     final grupos = await container.catalogRepository.getGruposEconomicos();
+    final tipos = await container.catalogRepository.getTiposContacto();
 
     final byId = <String, ClienteResumenDto>{};
     clientes.when(
       ok: (items) {
         for (final c in items) {
           final id = c.idClte;
-          if (id != null && id.isNotEmpty) byId[id] = c;
+          if (id != null && id.isNotEmpty) {
+            byId[id] = c;
+            byId[normalizeIdClteForApi(id)] = c;
+          }
         }
       },
       err: (_) {},
@@ -72,27 +76,51 @@ class OportunidadesAppRepository {
       },
       err: (_) {},
     );
-    if (byId.isEmpty) return rows;
+    final tipoNom = <int, String>{};
+    tipos.when(
+      ok: (items) {
+        for (final t in items) {
+          final id = int.tryParse(t.id);
+          if (id != null && t.label.trim().isNotEmpty) {
+            tipoNom[id] = t.label.trim();
+          }
+        }
+      },
+      err: (_) {},
+    );
 
     final out = <Opportunity>[];
     for (final o in rows) {
-      final c = byId[o.clientId];
-      if (c == null) {
+      final c = byId[o.clientId] ?? byId[normalizeIdClteForApi(o.clientId)];
+      final cod = c?.codGrupo ?? '';
+      final groupFromCliente = cod.isEmpty
+          ? ''
+          : (grupoNom[cod] ?? cod);
+      final contactType = o.contactType.trim().isNotEmpty
+          ? o.contactType
+          : (o.idTipoContacto != null ? (tipoNom[o.idTipoContacto!] ?? '') : '');
+
+      if (c == null && contactType == o.contactType) {
         out.add(o);
         continue;
       }
-      final cod = c.codGrupo ?? '';
-      final groupLabel =
-          grupoNom[cod] ?? (cod.isEmpty ? o.economicGroup : cod);
+
       out.add(
         o.copyWith(
-          clientName: (c.nomClte != null && c.nomClte!.trim().isNotEmpty)
+          clientName: (c?.nomClte != null && c!.nomClte!.trim().isNotEmpty)
               ? c.nomClte!
               : o.clientName,
-          economicGroup: groupLabel,
-          sector: (c.descripCodSeg != null && c.descripCodSeg!.trim().isNotEmpty)
-              ? c.descripCodSeg!
-              : o.sector,
+          economicGroup: o.economicGroup.trim().isNotEmpty
+              ? o.economicGroup
+              : (groupFromCliente.isNotEmpty
+                  ? groupFromCliente
+                  : o.economicGroup),
+          sector: o.sector.trim().isNotEmpty
+              ? o.sector
+              : ((c?.descripCodSeg != null && c!.descripCodSeg!.trim().isNotEmpty)
+                  ? c.descripCodSeg!
+                  : o.sector),
+          contactType: contactType,
         ),
       );
     }
@@ -112,7 +140,10 @@ class OportunidadesAppRepository {
   }
 
   /// Persiste edición de gestión (`PATCH /formularios-accion-comercial/{idReg}`).
-  Future<Result<Opportunity>> updateGestion(Opportunity updated) async {
+  Future<Result<Opportunity>> updateGestion(
+    Opportunity updated, {
+    Opportunity? before,
+  }) async {
     if (updated.idReg == null) {
       return const Err(
         BusinessFailure(
@@ -121,7 +152,7 @@ class OportunidadesAppRepository {
         ),
       );
     }
-    final request = patchFromOpportunity(updated);
+    final request = patchFromOpportunity(updated, before: before);
     final patch = await container.formularioRepository.patch(
       updated.idReg!,
       request,
@@ -146,7 +177,14 @@ class OportunidadesAppRepository {
     );
   }
 
-  Future<Result<bool>> updateGestionesBulk(List<Opportunity> rows) async {
+  Future<Result<bool>> updateGestionesBulk(
+    List<Opportunity> rows, {
+    List<Opportunity>? beforeRows,
+  }) async {
+    final beforeByReg = <int, Opportunity>{
+      for (final b in beforeRows ?? const <Opportunity>[])
+        if (b.idReg != null) b.idReg!: b,
+    };
     for (final o in rows) {
       if (o.idReg == null) {
         return const Err(
@@ -156,23 +194,29 @@ class OportunidadesAppRepository {
           ),
         );
       }
-      final r = await updateGestion(o);
+      final r = await updateGestion(
+        o,
+        before: beforeByReg[o.idReg!],
+      );
       if (r.isError) return Err(r.errorOrNull!);
     }
     return const Ok(true);
   }
 
-  /// Satélites para drawer: posiciones + contactos (sin GET /clientes/{id}).
+  /// Satélites para drawer Información / Posición: contactos + posiciones.
   Future<Result<Opportunity>> enrichClientDetail(Opportunity base) async {
     if (base.clientId.trim().isEmpty) {
       return Ok(base);
     }
-    final id = base.clientId;
+    final id = normalizeIdClteForApi(base.clientId);
     final pos = await container.clienteRepository.listAllPosiciones(idClte: id);
     final contacts =
         await container.clienteRepository.listAllContactos(idClte: id);
     final products =
         await container.clienteRepository.listAllProductos(idClte: id);
+    final cliente = await container.clienteRepository.findByIdClte(id);
+    final tipos = await container.catalogRepository.getTiposContacto();
+    final grupos = await container.catalogRepository.getGruposEconomicos();
 
     final bank = <ClientBankProduct>[];
     pos.when(
@@ -217,15 +261,73 @@ class OportunidadesAppRepository {
     }
 
     var enriched = base.copyWith(bankProducts: bank);
+
+    // Tipo de contacto de la GESTIÓN (dim), no el canal del satélite contactos.
+    if (enriched.contactType.trim().isEmpty && enriched.idTipoContacto != null) {
+      tipos.when(
+        ok: (items) {
+          for (final t in items) {
+            if (t.id == '${enriched.idTipoContacto}' && t.label.trim().isNotEmpty) {
+              enriched = enriched.copyWith(contactType: t.label.trim());
+              break;
+            }
+          }
+        },
+        err: (_) {},
+      );
+    }
+
+    cliente.when(
+      ok: (c) {
+        if (c == null) return;
+        final cod = (c.codGrupo ?? '').trim();
+        var groupLabel = '';
+        if (cod.isNotEmpty) {
+          grupos.when(
+            ok: (items) {
+              for (final g in items) {
+                if (g.id == cod) {
+                  groupLabel = g.label;
+                  break;
+                }
+              }
+            },
+            err: (_) {},
+          );
+          if (groupLabel.isEmpty) groupLabel = cod;
+        }
+        enriched = enriched.copyWith(
+          clientName: _preferText(c.nomClte, enriched.clientName),
+          sector: enriched.sector.trim().isNotEmpty
+              ? enriched.sector
+              : _preferText(c.descripCodSeg, enriched.sector),
+          economicGroup: enriched.economicGroup.trim().isNotEmpty
+              ? enriched.economicGroup
+              : _preferText(groupLabel, enriched.economicGroup),
+        );
+      },
+      err: (_) {},
+    );
+
     contacts.when(
       ok: (items) {
         if (items.isEmpty) return;
-        final c = items.first;
+        final wanted = enriched.companyContact.trim().toLowerCase();
+        ClienteContactoDto c = items.first;
+        if (wanted.isNotEmpty) {
+          for (final item in items) {
+            final nom = (item.nomRelac ?? '').trim().toLowerCase();
+            if (nom == wanted) {
+              c = item;
+              break;
+            }
+          }
+        }
         enriched = enriched.copyWith(
           companyContact: _preferText(c.nomRelac, enriched.companyContact),
-          // tipoContacto del satélite ≈ canal; categContacto = categoría CRM.
-          contactType: _preferText(c.tipoContacto, enriched.contactType),
-          contactCategory: _preferText(c.categContacto, enriched.contactCategory),
+          // No pisar tipo de gestión con tipoContacto del satélite (canal).
+          contactCategory:
+              _preferText(c.categContacto, enriched.contactCategory),
           categoryDetail:
               _preferText(c.categContactoDet, enriched.categoryDetail),
           relationshipType: _preferText(c.tipoRel, enriched.relationshipType),

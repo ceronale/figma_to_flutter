@@ -13,6 +13,7 @@ Opportunity row({
   int? idStatus,
   int? idStatusEsp,
   int? idReg = 5,
+  int? idAccionComerc = 1,
 }) =>
     Opportunity(
       campaignDate: '01/11/2026',
@@ -27,97 +28,82 @@ Opportunity row({
       comments: 'c',
       amountAchieved: '1',
       idReg: idReg,
-      idAccionComerc: 1,
+      idAccionComerc: idAccionComerc,
       idStatus: idStatus,
       idStatusEsp: idStatusEsp,
     );
 
 void main() {
   group('status change → PATCH body', () {
-    final cases = <(OpportunityStatus from, int fromId, int fromEsp,
-        OpportunityStatus to, int toId, int toEsp)>[
-      (
-        OpportunityStatus.prospecto,
-        1,
-        101,
-        OpportunityStatus.enAnalisis,
-        2,
-        201,
-      ),
-      (
-        OpportunityStatus.enAnalisis,
-        2,
-        201,
-        OpportunityStatus.prospecto,
-        1,
-        101,
-      ),
-      (
-        OpportunityStatus.enAnalisis,
-        2,
-        201,
-        OpportunityStatus.logrado,
-        3,
-        301,
-      ),
-      (
-        OpportunityStatus.logrado,
-        3,
-        301,
-        OpportunityStatus.enAnalisis,
-        2,
-        201,
-      ),
-    ];
+    test('Por Contactar → En Proceso (acción 1) → esp 201', () {
+      final before = row(
+        status: OpportunityStatus.prospecto,
+        idStatus: 1,
+        idStatusEsp: 101,
+      );
+      final after = before.copyWith(status: OpportunityStatus.enAnalisis);
+      final body = patchFromOpportunity(after, before: before).toJson();
+      expect(body['idStatus'], 2);
+      expect(body['idStatusEsp'], 201);
+    });
 
-    for (final c in cases) {
-      final (from, fromId, fromEsp, to, toId, toEsp) = c;
-      test('${from.label} → ${to.label} sends idStatus=$toId esp=$toEsp', () {
-        final before =
-            row(status: from, idStatus: fromId, idStatusEsp: fromEsp);
-        final after = before.copyWith(status: to);
-        final body = patchFromOpportunity(after).toJson();
-        expect(body['idStatus'], toId);
-        expect(body['idStatusEsp'], toEsp);
-      });
-    }
+    test('En Proceso → Por Contactar (acción 1) → esp 101', () {
+      final before = row(
+        status: OpportunityStatus.enAnalisis,
+        idStatus: 2,
+        idStatusEsp: 201,
+      );
+      final after = before.copyWith(status: OpportunityStatus.prospecto);
+      final body = patchFromOpportunity(after, before: before).toJson();
+      expect(body['idStatus'], 1);
+      expect(body['idStatusEsp'], 101);
+    });
 
-    test('null idStatus must NOT reuse stale esp (regression 422)', () {
-      final body = patchFromOpportunity(
-        row(
-          status: OpportunityStatus.logrado,
-          idStatus: null,
-          idStatusEsp: 201,
-        ),
-      ).toJson();
+    test('acción 3 → Negocio Logrado usa esp 301', () {
+      final before = row(
+        status: OpportunityStatus.prospecto,
+        idStatus: 1,
+        idStatusEsp: 101,
+        idAccionComerc: 3,
+      );
+      final after = before.copyWith(status: OpportunityStatus.logrado);
+      final body = patchFromOpportunity(after, before: before).toJson();
       expect(body['idStatus'], 3);
       expect(body['idStatusEsp'], 301);
     });
 
-    test('unchanged status keeps existing esp', () {
-      final body = patchFromOpportunity(
-        row(
-          status: OpportunityStatus.enAnalisis,
-          idStatus: 2,
-          idStatusEsp: 202,
-        ),
-      ).toJson();
-      expect(body['idStatus'], 2);
-      expect(body['idStatusEsp'], 202);
+    test('unchanged status omits idStatus/idStatusEsp (solo meta)', () {
+      final before = row(
+        status: OpportunityStatus.enAnalisis,
+        idStatus: 2,
+        idStatusEsp: 201,
+      );
+      final after = before.copyWith(comments: 'nuevo comentario');
+      final body = patchFromOpportunity(after, before: before).toJson();
+      expect(body.containsKey('idStatus'), isFalse);
+      expect(body.containsKey('idStatusEsp'), isFalse);
+      expect(body['coment'], 'nuevo comentario');
+    });
+
+    test('resolveIdStatusEsp respects acción 2 → 202', () {
+      expect(
+        resolveIdStatusEsp(idStatus: 2, idAccionComerc: 2),
+        202,
+      );
     });
 
     test('default esp pairs match dim-status-especificos (1-101,2-201,3-301)',
         () {
       const allowed = {'1-101', '2-201', '3-301'};
       for (final s in OpportunityStatusLabel.apiStatuses) {
-        final pair =
-            '${statusIdFromUi(s)}-${statusEspIdFromUi(s)}';
+        final pair = '${statusIdFromUi(s)}-${statusEspIdFromUi(s)}';
         expect(allowed.contains(pair), isTrue, reason: '$s → $pair');
       }
     });
   });
 
-  test('FormularioApi PATCH envelope always has idStatusEsp', () async {
+  test('FormularioApi PATCH envelope has idStatusEsp when status changes',
+      () async {
     Map<String, dynamic>? sent;
     final mock = MockClient((request) async {
       expect(request.method, 'PATCH');
@@ -147,13 +133,15 @@ void main() {
       httpClient: mock,
     );
     final api = FormularioApi(client);
-    final after = row(
+    final before = row(
       status: OpportunityStatus.prospecto,
       idStatus: 1,
       idStatusEsp: 101,
-    ).copyWith(status: OpportunityStatus.enAnalisis);
+    );
+    final after = before.copyWith(status: OpportunityStatus.enAnalisis);
 
-    final result = await api.patch(5, patchFromOpportunity(after));
+    final result =
+        await api.patch(5, patchFromOpportunity(after, before: before));
     expect(result.isOk, isTrue);
     final data = sent!['data'] as Map<String, dynamic>;
     expect(data['idStatus'], 2);

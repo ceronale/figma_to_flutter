@@ -67,6 +67,7 @@ class Opportunity {
     this.idAccionComerc,
     this.idStatus,
     this.idStatusEsp,
+    this.idTipoContacto,
   });
 
   final String campaignDate;
@@ -99,6 +100,8 @@ class Opportunity {
   final int? idStatus;
   /// Específico de status que ya trae el registro; la UI no lo edita.
   final int? idStatusEsp;
+  /// `idTipoContacto` crudo de la gestión (gestiones a veces no manda label).
+  final int? idTipoContacto;
 
   String get clientLabel => '$clientName $clientId';
 
@@ -124,6 +127,7 @@ class Opportunity {
     int? idAccionComerc,
     int? idStatus,
     int? idStatusEsp,
+    int? idTipoContacto,
   }) {
     return Opportunity(
       campaignDate: campaignDate ?? this.campaignDate,
@@ -147,6 +151,7 @@ class Opportunity {
       idAccionComerc: idAccionComerc ?? this.idAccionComerc,
       idStatus: idStatus ?? this.idStatus,
       idStatusEsp: idStatusEsp ?? this.idStatusEsp,
+      idTipoContacto: idTipoContacto ?? this.idTipoContacto,
     );
   }
 }

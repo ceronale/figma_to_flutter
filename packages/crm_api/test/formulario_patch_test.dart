@@ -25,4 +25,11 @@ void main() {
     expect(json['idStatus'], 3);
     expect(json['idStatusEsp'], 301);
   });
+
+  test('resolveIdStatusEsp uses acción ternas', () {
+    expect(resolveIdStatusEsp(idStatus: 2, idAccionComerc: 1), 201);
+    expect(resolveIdStatusEsp(idStatus: 2, idAccionComerc: 2), 202);
+    expect(resolveIdStatusEsp(idStatus: 3, idAccionComerc: 3), 301);
+    expect(resolveIdStatusEsp(idStatus: 1, idAccionComerc: 1), 101);
+  });
 }

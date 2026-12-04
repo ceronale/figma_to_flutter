@@ -26,6 +26,7 @@ Opportunity opportunityFromSeguimiento(SeguimientoClienteDto dto) {
     idAccionComerc: dto.idAccionComerc,
     idStatus: dto.idStatus,
     idStatusEsp: dto.idStatusEsp,
+    idTipoContacto: dto.idTipoContacto,
   );
 }
 
@@ -38,32 +39,52 @@ int statusIdFromUi(OpportunityStatus status) => switch (status) {
       OpportunityStatus.noLogrado => 4,
     };
 
-/// Esp por defecto (`dim-status-especificos`: 101 / 201 / 301).
-int statusEspIdFromUi(OpportunityStatus status) => switch (status) {
-      OpportunityStatus.prospecto => 101,
-      OpportunityStatus.enAnalisis => 201,
-      OpportunityStatus.negociacion => 201,
-      OpportunityStatus.logrado => 301,
-      // Legado Completado → Por Contactar.
-      OpportunityStatus.noLogrado => 101,
-    };
+/// Esp por status (sin acción). Preferir [resolveIdStatusEsp] con idAccion.
+int statusEspIdFromUi(OpportunityStatus status, {int? idAccionComerc}) =>
+    resolveIdStatusEsp(
+      idStatus: statusIdFromUi(status),
+      idAccionComerc: idAccionComerc,
+    );
 
-/// Body PATCH: reusa `idStatusEsp` solo si el `idStatus` del registro
-/// **existe** y no cambió. Si `idStatus` venía null o el usuario cambió el
-/// estatus, manda el esp de la terna (evita 422 con esp viejo incompatible).
-FormularioPatchRequest patchFromOpportunity(Opportunity o) {
+/// Body PATCH.
+///
+/// - Si el estatus **no** cambió: no manda `idStatus`/`idStatusEsp` (solo
+///   coment / contacto / monto) para no forzar un esp inventado.
+/// - Si cambió: manda terna válida `(idAccionComerc, idStatus) → idStatusEsp`
+///   según `dim-status-accion-comercial` (no usamos statusEsp en UI).
+FormularioPatchRequest patchFromOpportunity(
+  Opportunity o, {
+  Opportunity? before,
+}) {
   final idStatus = statusIdFromUi(o.status);
-  final statusUnchanged = o.idStatus != null && o.idStatus == idStatus;
-  final idStatusEsp = (statusUnchanged && o.idStatusEsp != null)
-      ? o.idStatusEsp
-      : statusEspIdFromUi(o.status);
+  final beforeStatusId = before != null
+      ? (before.idStatus ?? statusIdFromUi(before.status))
+      : o.idStatus;
+  final statusUnchanged = beforeStatusId != null && beforeStatusId == idStatus;
+
+  final nomContacto =
+      o.companyContact.trim().isEmpty ? null : o.companyContact.trim();
+  final coment = o.comments.trim().isEmpty ? null : o.comments.trim();
+  final mtoOport =
+      o.amountAchieved.trim().isEmpty ? null : o.amountAchieved.trim();
+
+  if (statusUnchanged) {
+    return FormularioPatchRequest(
+      nomContacto: nomContacto,
+      coment: coment,
+      mtoOport: mtoOport,
+    );
+  }
+
   return FormularioPatchRequest(
     idStatus: idStatus,
-    idStatusEsp: idStatusEsp,
-    nomContacto:
-        o.companyContact.trim().isEmpty ? null : o.companyContact.trim(),
-    coment: o.comments.trim().isEmpty ? null : o.comments.trim(),
-    mtoOport: o.amountAchieved.trim().isEmpty ? null : o.amountAchieved.trim(),
+    idStatusEsp: resolveIdStatusEsp(
+      idStatus: idStatus,
+      idAccionComerc: o.idAccionComerc,
+    ),
+    nomContacto: nomContacto,
+    coment: coment,
+    mtoOport: mtoOport,
   );
 }
 

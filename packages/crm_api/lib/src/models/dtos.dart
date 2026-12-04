@@ -213,8 +213,8 @@ class FormularioAccionDto {
       );
 }
 
-/// Esp por defecto según `dim-status-especificos` remoto:
-/// 1→101 Por Visitar, 2→201 En Proceso, 3→301 (único esp de Logrado).
+/// Fallback por `idStatus` (`dim-status-especificos`).
+/// Preferir [resolveIdStatusEsp] con `idAccionComerc` (ternas reales).
 int defaultIdStatusEsp(int idStatus) => switch (idStatus) {
       1 => 101,
       2 => 201,
@@ -223,6 +223,25 @@ int defaultIdStatusEsp(int idStatus) => switch (idStatus) {
       4 => 101,
       _ => idStatus,
     };
+
+/// Ternás vigentes en `GET /dim-status-accion-comercial` (DESA).
+/// La API valida (idAccionComerc + idStatus + idStatusEsp); un esp genérico no basta.
+int resolveIdStatusEsp({
+  required int idStatus,
+  int? idAccionComerc,
+}) {
+  const ternas = <(int, int), int>{
+    (1, 1): 101,
+    (1, 2): 201,
+    (2, 2): 202,
+    (3, 3): 301,
+  };
+  if (idAccionComerc != null) {
+    final hit = ternas[(idAccionComerc, idStatus)];
+    if (hit != null) return hit;
+  }
+  return defaultIdStatusEsp(idStatus);
+}
 
 class FormularioPatchRequest {
   const FormularioPatchRequest({
