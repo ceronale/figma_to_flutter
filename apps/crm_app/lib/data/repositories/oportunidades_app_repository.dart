@@ -227,13 +227,17 @@ class OportunidadesAppRepository {
           final hasUsd = usd.isNotEmpty && usd != '0' && usd != '0.0';
           bank.add(
             ClientBankProduct(
-              name: p.balance ?? p.codTipoProduc ?? 'Cuenta',
+              // balance API = Acreedor/Deudor (estado), no el nombre de cuenta.
+              name: p.codTipoProduc ?? 'Cuenta',
               accountNumber: p.codTipoProduc ?? id,
               currency: hasUsd ? 'USD' : 'VES',
               balance: hasUsd ? usd : bs,
               saldoBs: bs,
               saldoUsd: usd,
               updatedAt: _formatPosicionDate(p.fchUltActualiz),
+              status: (p.balance ?? '').trim().isEmpty
+                  ? 'Activa'
+                  : p.balance!.trim(),
             ),
           );
         }

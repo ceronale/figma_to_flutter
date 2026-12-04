@@ -95,8 +95,10 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
         vm.state == NegociosActivosUiState.detailTabPosicion ||
         vm.state == NegociosActivosUiState.detailTabPosicionEmpty ||
         vm.state == NegociosActivosUiState.detailTabProductos;
-    final emptyPos = vm.state == NegociosActivosUiState.detailTabPosicionEmpty;
     final selected = vm.selected;
+    // Derivar del dato real (no del UiState): si el tab se abre antes del
+    // enrich, detailTabPosicionEmpty se quedaba pegado aunque luego hubiera cuentas.
+    final emptyPos = selected == null || selected.bankProducts.isEmpty;
     final clientOpportunities = vm.clientOpportunities;
     final filteredCount = vm.filtered.length;
     final totalPages = vm.totalPages;
@@ -250,8 +252,8 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
               emptyPosicion: emptyPos,
               onClose: () => vm.setUi(NegociosActivosUiState.listDefault),
               onTabChanged: (t) {
-                final hasPos = selected.bankProducts.isNotEmpty;
                 vm.setTab(t);
+                final hasPos = selected.bankProducts.isNotEmpty;
                 vm.setUi(switch (t) {
                   ClientDetailTab.informacion =>
                     NegociosActivosUiState.detailDrawer,

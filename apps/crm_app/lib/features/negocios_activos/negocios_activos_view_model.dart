@@ -271,7 +271,16 @@ class NegociosActivosViewModel extends ChangeNotifier {
           _selectedIndex = at;
         }
         _tableBusy = false;
-        _state = NegociosActivosUiState.detailDrawer;
+        // Si el usuario ya estaba en Posición, sincronizar empty/full con datos.
+        if (_tab == ClientDetailTab.posicion) {
+          _state = row.bankProducts.isNotEmpty
+              ? NegociosActivosUiState.detailTabPosicion
+              : NegociosActivosUiState.detailTabPosicionEmpty;
+        } else if (_tab == ClientDetailTab.productos) {
+          _state = NegociosActivosUiState.detailTabProductos;
+        } else {
+          _state = NegociosActivosUiState.detailDrawer;
+        }
       },
       err: (e) {
         _tableBusy = false;
