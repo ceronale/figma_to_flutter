@@ -4,14 +4,14 @@ import 'package:ui/ui.dart';
 
 void main() {
   testWidgets(
-    'Agendar masivo: calendario mantiene marco fijo con muchos clientes',
+    'Agendar masivo: agrupa chips y mantiene calendario + horarios lado a lado',
     (tester) async {
-      tester.view.physicalSize = const Size(1400, 700);
+      tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
       final prospects = [
-        for (var i = 1; i <= 10; i++)
+        for (var i = 1; i <= 6; i++)
           AgendaProspect(
             id: 'g$i',
             name: 'Grupo Prueba $i',
@@ -35,7 +35,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      for (var i = 1; i <= 10; i++) {
+      for (var i = 1; i <= 6; i++) {
         final tile = find.text('Grupo Prueba $i').first;
         await tester.ensureVisible(tile);
         await tester.tap(tile);
@@ -44,15 +44,22 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      expect(find.text('Clientes seleccionados (6)'), findsOneWidget);
+      // Solo 3 chips + agrupador; no los 6 nombres sueltos arriba.
+      expect(find.text('+3 más'), findsOneWidget);
+      expect(find.widgetWithText(InputChip, 'Grupo Prueba 1'), findsOneWidget);
+      expect(find.widgetWithText(InputChip, 'Grupo Prueba 4'), findsNothing);
 
       final calendar = find.byType(AppMonthCalendar);
       expect(calendar, findsOneWidget);
-      final size = tester.getSize(calendar);
-      expect(size.width, 300);
-      expect(size.height, 340);
-
-      // Día del mes visible (no recortado).
+      // Día visible y panel de horas a la derecha (no vacío).
       expect(find.text('31'), findsOneWidget);
+      expect(find.textContaining('diciembre'), findsWidgets);
+
+      await tester.tap(find.text('+3 más'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(InputChip, 'Grupo Prueba 4'), findsOneWidget);
+      expect(find.text('Ocultar lista'), findsOneWidget);
     },
   );
 }

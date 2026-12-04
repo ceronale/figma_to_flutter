@@ -54,11 +54,10 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
   final _searchCtrl = TextEditingController();
   final _clientScrollCtrl = ScrollController();
   final _slotsScrollCtrl = ScrollController();
-  final _workspaceScrollCtrl = ScrollController();
 
-  /// Marco fijo del mes: no se aplasta ni crece con la selección.
-  static const double _calendarWidth = 300;
-  static const double _calendarHeight = 340;
+  /// Chips visibles; el resto se agrupa en “+N más”.
+  static const int _visibleChipLimit = 3;
+  bool _selectionExpanded = false;
 
   @override
   void didUpdateWidget(covariant AgendaMassSchedule oldWidget) {
@@ -73,7 +72,6 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
     _searchCtrl.dispose();
     _clientScrollCtrl.dispose();
     _slotsScrollCtrl.dispose();
-    _workspaceScrollCtrl.dispose();
     for (final c in _noteCtrls.values) {
       c.dispose();
     }
@@ -133,6 +131,9 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
         );
         _noteCtrls[id] = TextEditingController();
       }
+      if (_selectedIds.length <= _visibleChipLimit) {
+        _selectionExpanded = false;
+      }
     });
   }
 
@@ -146,7 +147,10 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
   }
 
   void _clearSelection() {
-    setState(_resetSelection);
+    setState(() {
+      _resetSelection();
+      _selectionExpanded = false;
+    });
   }
 
   void _save() {
@@ -193,7 +197,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                   children: [
                     SizedBox(height: 420, child: list),
                     const SizedBox(height: AppSpacing.lg),
-                    SizedBox(height: 640, child: workspace),
+                    SizedBox(height: 520, child: workspace),
                   ],
                 );
               }
@@ -373,7 +377,6 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
         borderRadius: AppRadii.borderMd,
         side: const BorderSide(color: AppColors.border),
       ),
-      clipBehavior: Clip.hardEdge,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -398,114 +401,59 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
             ),
             if (selected.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 child: Text(
                   'Selecciona clientes a la izquierda para agendar visitas.',
                   style: textTheme.bodySmall,
                 ),
               )
             else
-              // Una sola fila horizontal: no crece hacia abajo ni aplasta el mes.
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: selected.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(width: AppSpacing.sm),
-                  itemBuilder: (context, i) {
-                    final p = selected[i];
-                    return InputChip(
-                      label: Text(p.name),
-                      onDeleted: () => _toggle(p.id),
-                      backgroundColor: AppColors.statusProspecto,
-                      side: const BorderSide(color: AppColors.border),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    );
-                  },
-                ),
-              ),
-            const SizedBox(height: AppSpacing.md),
+              _groupedSelection(context, selected),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               'Agendar visitas',
               style: textTheme.titleSmall?.copyWith(
                 color: AppColors.primaryDeep,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, c) {
-                  final calendar = SizedBox(
-                    width: _calendarWidth,
-                    height: _calendarHeight,
-                    child: AppMonthCalendar(
-                      month: _month,
-                      selectedDay: _selectedDay,
-                      today: widget.today,
-                      markedDays: _markedDays,
-                      // Llena el marco fijo → mismo aspecto siempre.
-                      expandToHeight: true,
-                      onPrevMonth: () => setState(() {
-                        _month = DateTime(_month.year, _month.month - 1);
-                      }),
-                      onNextMonth: () => setState(() {
-                        _month = DateTime(_month.year, _month.month + 1);
-                      }),
-                      onSelectDay: (d) => setState(() {
-                        _selectedDay = d;
-                        _month = DateTime(d.year, d.month);
-                      }),
-                    ),
+                  final cal = AppMonthCalendar(
+                    month: _month,
+                    selectedDay: _selectedDay,
+                    today: widget.today,
+                    markedDays: _markedDays,
+                    onPrevMonth: () => setState(() {
+                      _month = DateTime(_month.year, _month.month - 1);
+                    }),
+                    onNextMonth: () => setState(() {
+                      _month = DateTime(_month.year, _month.month + 1);
+                    }),
+                    onSelectDay: (d) => setState(() {
+                      _selectedDay = d;
+                      _month = DateTime(d.year, d.month);
+                    }),
                   );
-
-                  // Con espacio: mes fijo a la izquierda + horarios con scroll.
-                  // Sin espacio: scroll de toda la tarjeta (mes no cambia de tamaño).
-                  final sideBySide =
-                      c.maxWidth >= 640 && c.maxHeight >= _calendarHeight;
-                  if (sideBySide) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  final dayPanel = _daySlots(context, selected);
+                  if (c.maxWidth < 640) {
+                    return ListView(
                       children: [
-                        calendar,
-                        const SizedBox(width: AppSpacing.lg),
-                        Expanded(
-                          child: SizedBox(
-                            height: c.maxHeight,
-                            child: _daySlots(
-                              context,
-                              selected,
-                              scrollSlots: true,
-                            ),
-                          ),
-                        ),
+                        SizedBox(height: 320, child: cal),
+                        const SizedBox(height: AppSpacing.lg),
+                        SizedBox(height: 360, child: dayPanel),
                       ],
                     );
                   }
-
-                  return Scrollbar(
-                    controller: _workspaceScrollCtrl,
-                    thumbVisibility: true,
-                    child: SingleChildScrollView(
-                      controller: _workspaceScrollCtrl,
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Align(
-                            alignment: Alignment.topLeft,
-                            child: calendar,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          _daySlots(
-                            context,
-                            selected,
-                            scrollSlots: false,
-                          ),
-                        ],
-                      ),
-                    ),
+                  // Layout original: mes | horarios, estirados al alto disponible.
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: 300, child: cal),
+                      const SizedBox(width: AppSpacing.lg),
+                      Expanded(child: dayPanel),
+                    ],
                   );
                 },
               ),
@@ -516,116 +464,157 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
     );
   }
 
-  Widget _daySlots(
+  /// Agrupa la selección: 3 chips + “+N más” (expandible con scroll corto).
+  Widget _groupedSelection(
     BuildContext context,
-    List<AgendaProspect> selected, {
-    required bool scrollSlots,
-  }) {
-    final textTheme = Theme.of(context).textTheme;
-    final header = Text(
-      AgendaDate.longDate(_selectedDay),
-      style: textTheme.titleSmall,
-    );
+    List<AgendaProspect> selected,
+  ) {
+    final overflow = selected.length - _visibleChipLimit;
+    final showGroup = overflow > 0 && !_selectionExpanded;
+    final visible = showGroup
+        ? selected.take(_visibleChipLimit).toList()
+        : selected;
 
-    if (selected.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    Widget chipFor(AgendaProspect p) => InputChip(
+          label: Text(p.name),
+          onDeleted: () => _toggle(p.id),
+          backgroundColor: AppColors.statusProspecto,
+          side: const BorderSide(color: AppColors.border),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        );
+
+    if (showGroup) {
+      return Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          header,
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Elige al menos un cliente.',
-            style: textTheme.bodySmall,
+          for (final p in visible) chipFor(p),
+          ActionChip(
+            label: Text(
+              '+$overflow más',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: AppColors.primaryDeep,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            onPressed: () => setState(() => _selectionExpanded = true),
+            backgroundColor: AppColors.surfaceAlt,
+            side: const BorderSide(color: AppColors.border),
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ],
       );
     }
 
-    final cards = [
-      for (var i = 0; i < selected.length; i++) ...[
-        if (i > 0) const SizedBox(height: AppSpacing.md),
-        _slotCard(context, selected[i]),
-      ],
-    ];
-
-    if (!scrollSlots) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          const SizedBox(height: AppSpacing.sm),
-          ...cards,
-        ],
-      );
-    }
-
+    // Expandido: lista densa con tope de alto para no matar el calendario.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        header,
-        const SizedBox(height: AppSpacing.sm),
-        Expanded(
-          child: Scrollbar(
-            controller: _slotsScrollCtrl,
-            thumbVisibility: true,
-            child: ListView(
-              controller: _slotsScrollCtrl,
-              padding: const EdgeInsets.only(right: 10, bottom: AppSpacing.md),
-              children: cards,
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 88),
+          child: SingleChildScrollView(
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [for (final p in selected) chipFor(p)],
             ),
           ),
         ),
+        if (selected.length > _visibleChipLimit)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppTextButton(
+              label: 'Ocultar lista',
+              onPressed: () => setState(() => _selectionExpanded = false),
+            ),
+          ),
       ],
     );
   }
 
-  Widget _slotCard(BuildContext context, AgendaProspect p) {
+  Widget _daySlots(BuildContext context, List<AgendaProspect> selected) {
     final textTheme = Theme.of(context).textTheme;
-    final slot = _slots[p.id] ?? AgendaMassSlot(prospectId: p.id, hour: 9);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
-        borderRadius: AppRadii.borderMd,
-        color: AppColors.surfaceAlt,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              p.name,
-              style: textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          AgendaDate.longDate(_selectedDay),
+          style: textTheme.titleSmall,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (selected.isEmpty)
+          Text(
+            'Elige al menos un cliente.',
+            style: textTheme.bodySmall,
+          )
+        else
+          Expanded(
+            child: Scrollbar(
+              controller: _slotsScrollCtrl,
+              thumbVisibility: true,
+              child: ListView.separated(
+                controller: _slotsScrollCtrl,
+                padding: const EdgeInsets.only(right: 10, bottom: AppSpacing.md),
+                itemCount: selected.length,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpacing.md),
+                itemBuilder: (context, i) {
+                  final p = selected[i];
+                  final slot = _slots[p.id] ??
+                      AgendaMassSlot(prospectId: p.id, hour: 9);
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.border),
+                      borderRadius: AppRadii.borderMd,
+                      color: AppColors.surfaceAlt,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            p.name,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          AppSelectField<int>(
+                            label: 'Hora',
+                            value: slot.hour,
+                            items: [
+                              for (final h in AgendaDate.hours)
+                                DropdownMenuItem(
+                                  value: h,
+                                  child: Text(AgendaDate.hourLabel(h)),
+                                ),
+                            ],
+                            onChanged: (h) {
+                              if (h == null) return;
+                              setState(() {
+                                _slots[p.id] = slot.copyWith(hour: h);
+                              });
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          AppTextField(
+                            label: 'Notas (opcional)',
+                            hint: 'Agregar notas…',
+                            controller: _noteCtrls[p.id],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            AppSelectField<int>(
-              label: 'Hora',
-              value: slot.hour,
-              items: [
-                for (final h in AgendaDate.hours)
-                  DropdownMenuItem(
-                    value: h,
-                    child: Text(AgendaDate.hourLabel(h)),
-                  ),
-              ],
-              onChanged: (h) {
-                if (h == null) return;
-                setState(() {
-                  _slots[p.id] = slot.copyWith(hour: h);
-                });
-              },
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            AppTextField(
-              label: 'Notas (opcional)',
-              hint: 'Agregar notas…',
-              controller: _noteCtrls[p.id],
-            ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 
