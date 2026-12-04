@@ -211,7 +211,25 @@ class _AgendaPageState extends State<AgendaPage> {
         _editing = null;
       });
 
+  bool _hasSlotConflict(DateTime start, {String? excludeId}) {
+    final day = AgendaDate.dateOnly(start);
+    return _events.any(
+      (e) =>
+          e.id != excludeId &&
+          e.isSameDay(day) &&
+          e.startsAtHour(start.hour),
+    );
+  }
+
   Future<void> _addEvent(AgendaEventDraft draft) async {
+    if (_hasSlotConflict(draft.start)) {
+      setState(() {
+        _error =
+            'Ya existe una cita a las ${AgendaDate.hourLabel(draft.start.hour)}. Elige otra hora.';
+      });
+      return;
+    }
+
     if (_useInjected) {
       setState(() {
         _events = [
@@ -230,6 +248,7 @@ class _AgendaPageState extends State<AgendaPage> {
         _weekStart = AgendaDate.weekStart(_selectedDay);
         _state = AgendaUiState.agendaDefault;
         _editing = null;
+        _error = null;
       });
       return;
     }
@@ -269,6 +288,14 @@ class _AgendaPageState extends State<AgendaPage> {
     final editing = _editing;
     if (editing == null) {
       await _addEvent(draft);
+      return;
+    }
+
+    if (_hasSlotConflict(draft.start, excludeId: editing.id)) {
+      setState(() {
+        _error =
+            'Ya existe una cita a las ${AgendaDate.hourLabel(draft.start.hour)}. Elige otra hora.';
+      });
       return;
     }
 
@@ -339,7 +366,13 @@ class _AgendaPageState extends State<AgendaPage> {
     final clash = _events.any(
       (e) => e.id != event.id && e.isSameDay(day) && e.startsAtHour(hour),
     );
-    if (clash) return;
+    if (clash) {
+      setState(() {
+        _error =
+            'Ya existe una cita a las ${AgendaDate.hourLabel(hour)}. No se puede mover aquí.';
+      });
+      return;
+    }
 
     final previous = [..._events];
     final optimistic = event.copyWith(start: start, end: end);
@@ -511,6 +544,7 @@ class _AgendaPageState extends State<AgendaPage> {
               initialHour: _draftHour,
               editingEvent: _editing,
               clients: _clientOptions,
+              existingEvents: _events,
               onClose: _closeReserve,
               onConfirm: _saveEvent,
             ),

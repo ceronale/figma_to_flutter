@@ -3,8 +3,8 @@ import 'package:ui/ui.dart';
 
 /// Maps sistematica DTOs → UI [Opportunity].
 ///
-/// `dim-status`: 1 Por Contactar, 2 En Proceso, 3 Negocio Logrado.
-/// idStatus 4 Completado = legado (no seleccionable en UI).
+/// IDs de producto: 1 Por Contactar, 2 En Proceso, 3 Negocio Logrado.
+/// idStatus 4 (Completado/Cancelado) se muestra como Por Contactar.
 Opportunity opportunityFromSeguimiento(SeguimientoClienteDto dto) {
   return Opportunity(
     campaignDate: _dateLabel(dto.fchProc) ?? _dateLabel(dto.fchCita) ?? '',
@@ -38,13 +38,14 @@ int statusIdFromUi(OpportunityStatus status) => switch (status) {
       OpportunityStatus.noLogrado => 4,
     };
 
-/// Esp por defecto de la terna (no es un 5.º estado UI).
+/// Esp por defecto (`dim-status-especificos`: 101 / 201 / 301).
 int statusEspIdFromUi(OpportunityStatus status) => switch (status) {
-      OpportunityStatus.prospecto => 1,
-      OpportunityStatus.enAnalisis => 2,
-      OpportunityStatus.negociacion => 2,
-      OpportunityStatus.logrado => 4,
-      OpportunityStatus.noLogrado => 5,
+      OpportunityStatus.prospecto => 101,
+      OpportunityStatus.enAnalisis => 201,
+      OpportunityStatus.negociacion => 201,
+      OpportunityStatus.logrado => 301,
+      // Legado Completado → Por Contactar.
+      OpportunityStatus.noLogrado => 101,
     };
 
 /// Body PATCH: reusa `idStatusEsp` solo si el `idStatus` del registro
@@ -69,22 +70,26 @@ FormularioPatchRequest patchFromOpportunity(Opportunity o) {
 OpportunityStatus statusFromApi({int? idStatus, String? label}) {
   switch (idStatus) {
     case 1:
-      return OpportunityStatus.prospecto; // Por Contactar
+      return OpportunityStatus.prospecto; // Por Contactar / Abierto
     case 2:
       return OpportunityStatus.enAnalisis; // En Proceso
     case 3:
-      return OpportunityStatus.logrado; // Negocio Logrado
+      return OpportunityStatus.logrado; // Negocio Logrado / Cerrado
     case 4:
-      return OpportunityStatus.noLogrado; // Completado
+      // Completado o Cancelado → tratar como Por Contactar (pedido producto).
+      return OpportunityStatus.prospecto;
   }
   return statusFromDescrip(label);
 }
 
 OpportunityStatus statusFromDescrip(String? label) {
   final s = (label ?? '').toLowerCase();
-  if (s.contains('complet')) return OpportunityStatus.noLogrado;
+  if (s.contains('complet') || s.contains('cancel')) {
+    return OpportunityStatus.prospecto;
+  }
   if (s.contains('negocio logrado') ||
-      (s.contains('logrado') && !s.contains('no'))) {
+      (s.contains('logrado') && !s.contains('no')) ||
+      s.contains('cerrado')) {
     return OpportunityStatus.logrado;
   }
   if (s.contains('proceso') ||
@@ -109,6 +114,10 @@ String? _dateLabel(String? raw) {
   return raw;
 }
 
+/// Cédula/RIF → idClte API (`J301112223`, sin guiones/puntos).
+String normalizeIdClteForApi(String raw) =>
+    normalizeClientId(raw).toUpperCase();
+
 RegistroProspectoRequest prospectRequestFromDraft({
   required String clientId,
   required String clientName,
@@ -119,10 +128,10 @@ RegistroProspectoRequest prospectRequestFromDraft({
   String? codGrupo,
 }) {
   return RegistroProspectoRequest(
-    idClte: clientId,
-    nomClte: clientName,
+    idClte: normalizeIdClteForApi(clientId),
+    nomClte: clientName.trim(),
     idAccionComerc: idAccionComerc,
-    nomContacto: contactName,
+    nomContacto: contactName.trim(),
     coment: comments,
     idTipoContacto: idTipoContacto,
     codGrupo: codGrupo,

@@ -11,8 +11,7 @@ class OportunidadesAppRepository {
 
   ApiConfig get config => container.config;
 
-  /// Negocios activos: open pipeline (Por Contactar / En Proceso).
-  /// Excluye Logrado y Completado (legado idStatus 4).
+  /// Negocios activos: Por Contactar / En Proceso (idStatus 4 → Por Contactar).
   Future<Result<List<Opportunity>>> listActivos() async {
     final all = await _listAll();
     return all.when(
@@ -24,7 +23,7 @@ class OportunidadesAppRepository {
     );
   }
 
-  /// Negocios logrados (idStatus 3). Completado no entra.
+  /// Negocios logrados (idStatus 3).
   Future<Result<List<Opportunity>>> listLogrados() async {
     final all = await _listAll();
     return all.when(
@@ -104,6 +103,12 @@ class OportunidadesAppRepository {
     RegistroProspectoRequest request,
   ) {
     return container.oportunidadesRepository.addProspecto(request);
+  }
+
+  /// Valida cliente al añadir prospecto (`GET /clientes?idClte=`).
+  Future<Result<ClienteResumenDto?>> findCliente(String idClte) {
+    return container.clienteRepository
+        .findByIdClte(normalizeIdClteForApi(idClte));
   }
 
   /// Persiste edición de gestión (`PATCH /formularios-accion-comercial/{idReg}`).

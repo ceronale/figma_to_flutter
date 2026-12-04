@@ -39,34 +39,34 @@ void main() {
       (
         OpportunityStatus.prospecto,
         1,
-        1,
+        101,
         OpportunityStatus.enAnalisis,
         2,
-        2,
+        201,
       ),
       (
         OpportunityStatus.enAnalisis,
         2,
-        2,
+        201,
         OpportunityStatus.prospecto,
         1,
-        1,
+        101,
       ),
       (
         OpportunityStatus.enAnalisis,
         2,
-        2,
+        201,
         OpportunityStatus.logrado,
         3,
-        4,
+        301,
       ),
       (
         OpportunityStatus.logrado,
         3,
-        4,
+        301,
         OpportunityStatus.enAnalisis,
         2,
-        2,
+        201,
       ),
     ];
 
@@ -87,11 +87,11 @@ void main() {
         row(
           status: OpportunityStatus.logrado,
           idStatus: null,
-          idStatusEsp: 2,
+          idStatusEsp: 201,
         ),
       ).toJson();
       expect(body['idStatus'], 3);
-      expect(body['idStatusEsp'], 4);
+      expect(body['idStatusEsp'], 301);
     });
 
     test('unchanged status keeps existing esp', () {
@@ -99,15 +99,16 @@ void main() {
         row(
           status: OpportunityStatus.enAnalisis,
           idStatus: 2,
-          idStatusEsp: 3,
+          idStatusEsp: 202,
         ),
       ).toJson();
       expect(body['idStatus'], 2);
-      expect(body['idStatusEsp'], 3);
+      expect(body['idStatusEsp'], 202);
     });
 
-    test('default esp pairs are subset of API ternas (1-1,2-2,3-4)', () {
-      const allowed = {'1-1', '2-2', '3-4'};
+    test('default esp pairs match dim-status-especificos (1-101,2-201,3-301)',
+        () {
+      const allowed = {'1-101', '2-201', '3-301'};
       for (final s in OpportunityStatusLabel.apiStatuses) {
         final pair =
             '${statusIdFromUi(s)}-${statusEspIdFromUi(s)}';
@@ -130,7 +131,7 @@ void main() {
           'data': {
             'idReg': 5,
             'idStatus': 2,
-            'idStatusEsp': 2,
+            'idStatusEsp': 201,
             'nomContacto': 'Luis',
             'coment': 'c',
             'mtoOport': '1',
@@ -149,14 +150,14 @@ void main() {
     final after = row(
       status: OpportunityStatus.prospecto,
       idStatus: 1,
-      idStatusEsp: 1,
+      idStatusEsp: 101,
     ).copyWith(status: OpportunityStatus.enAnalisis);
 
     final result = await api.patch(5, patchFromOpportunity(after));
     expect(result.isOk, isTrue);
     final data = sent!['data'] as Map<String, dynamic>;
     expect(data['idStatus'], 2);
-    expect(data['idStatusEsp'], 2);
+    expect(data['idStatusEsp'], 201);
     client.close();
   });
 

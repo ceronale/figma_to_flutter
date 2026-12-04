@@ -10,6 +10,8 @@ class AppTextField extends StatelessWidget {
     this.hint,
     this.controller,
     this.onChanged,
+    this.onEditingComplete,
+    this.onSubmitted,
     this.errorText,
     this.obscureText = false,
     this.enabled = true,
@@ -27,6 +29,8 @@ class AppTextField extends StatelessWidget {
   final String? hint;
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
+  final VoidCallback? onEditingComplete;
+  final ValueChanged<String>? onSubmitted;
   final String? errorText;
   final bool obscureText;
   final bool enabled;
@@ -50,6 +54,8 @@ class AppTextField extends StatelessWidget {
     return TextField(
       controller: controller,
       onChanged: onChanged,
+      onEditingComplete: onEditingComplete,
+      onSubmitted: onSubmitted,
       obscureText: obscureText,
       enabled: enabled,
       maxLines: maxLines,

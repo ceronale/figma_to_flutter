@@ -6,8 +6,19 @@ sealed class ApiException implements Exception {
   final int? statusCode;
   final List<ApiFieldError> fieldErrors;
 
+  /// Mensaje usable en UI (incluye primer error de campo si existe).
+  String get userMessage {
+    if (fieldErrors.isNotEmpty) {
+      final f = fieldErrors.first;
+      final field = (f.field ?? '').trim();
+      if (field.isNotEmpty) return '$field: ${f.error}';
+      return f.error;
+    }
+    return message;
+  }
+
   @override
-  String toString() => 'ApiException($statusCode): $message';
+  String toString() => userMessage;
 }
 
 final class ApiFieldError {

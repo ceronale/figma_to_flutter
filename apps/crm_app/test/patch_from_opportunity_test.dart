@@ -39,11 +39,15 @@ void main() {
     ]);
   });
 
-  test('idStatus 1–3 map a UI; 4 legacy Completado', () {
+  test('idStatus 1–3 map a UI; 4 Completado/Cancelado → Por Contactar', () {
     expect(statusFromApi(idStatus: 1), OpportunityStatus.prospecto);
     expect(statusFromApi(idStatus: 2), OpportunityStatus.enAnalisis);
     expect(statusFromApi(idStatus: 3), OpportunityStatus.logrado);
-    expect(statusFromApi(idStatus: 4), OpportunityStatus.noLogrado);
+    expect(statusFromApi(idStatus: 4), OpportunityStatus.prospecto);
+    expect(
+      statusFromApi(label: 'Completado'),
+      OpportunityStatus.prospecto,
+    );
   });
 
   test('preserves idStatusEsp when idStatus unchanged', () {
@@ -58,15 +62,15 @@ void main() {
     expect(body['idStatusEsp'], 3);
   });
 
-  test('Por Contactar → En Proceso sends default esp 2', () {
+  test('Por Contactar → En Proceso sends default esp 201', () {
     final body = patchFromOpportunity(
       row(
         status: OpportunityStatus.enAnalisis,
         idStatus: 1,
-        idStatusEsp: 1,
+        idStatusEsp: 101,
       ),
     ).toJson();
     expect(body['idStatus'], 2);
-    expect(body['idStatusEsp'], 2);
+    expect(body['idStatusEsp'], 201);
   });
 }

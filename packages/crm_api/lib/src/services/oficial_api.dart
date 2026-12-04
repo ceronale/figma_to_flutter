@@ -93,6 +93,11 @@ class OficialApi {
   ) async {
     final result = await _client.post<RegistroProspectoResult>(
       '/oficiales/$_carnet/registro-cliente-accion-comercial',
+      query: {
+        if (_client.config.userId.trim().isNotEmpty)
+          'correo': _client.config.userId.trim(),
+        'carnetOficial': _carnet,
+      },
       data: request.toJson(),
       mapData: (raw) =>
           RegistroProspectoResult.fromJson(decodeJsonObject(raw)),

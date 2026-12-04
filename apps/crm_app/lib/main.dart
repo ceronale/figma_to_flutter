@@ -1,12 +1,19 @@
 import 'package:crm_api/crm_api.dart';
 import 'package:design_tokens/design_tokens.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'app_home.dart';
 import 'data/crm_api_scope.dart';
 import 'debug/data_source_badge.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Expone el árbol a lectores/browser automation (QA web).
+  if (kIsWeb) {
+    SemanticsBinding.instance.ensureSemantics();
+  }
   final api = CrmApiContainer.fromEnvironment();
   runApp(CrmApp(api: api));
 }

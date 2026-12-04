@@ -50,10 +50,16 @@ class ClienteRepository {
 
   Future<Result<PageResult<ClienteResumenDto>>> listClientes({
     PageQuery page = const PageQuery(limit: 100),
+    String? idClte,
+    String? q,
   }) =>
-      _api.listClientes(page: page);
+      _api.listClientes(page: page, idClte: idClte, q: q);
 
   /// Cartera completa del oficial (todas las páginas).
   Future<Result<List<ClienteResumenDto>>> listAllClientes() =>
       fetchAllPages(fetchPage: (q) => listClientes(page: q));
+
+  /// Existe en cartera/maestros (`GET /clientes?idClte=`).
+  Future<Result<ClienteResumenDto?>> findByIdClte(String idClte) =>
+      _api.findByIdClte(idClte);
 }

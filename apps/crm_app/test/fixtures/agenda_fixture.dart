@@ -28,8 +28,8 @@ List<AgendaEvent> agendaEventsFixture([DateTime? anchor]) {
     ),
     AgendaEvent(
       id: 'e3',
-      start: at(1, 10),
-      end: at(1, 11),
+      start: at(1, 12),
+      end: at(1, 13),
       clientName: 'Luis Hernández',
       topic: 'Crédito',
     ),

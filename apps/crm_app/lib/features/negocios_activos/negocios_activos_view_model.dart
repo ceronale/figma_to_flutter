@@ -44,6 +44,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   bool _loadError = false;
   String? _loadErrorMessage;
   bool _showAddProspect = false;
+  String? _prospectError;
   int _page = 1;
   List<DimItemDto> _accionesDim = const [];
   List<DimItemDto> _tiposContactoDim = const [];
@@ -59,6 +60,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   bool get loadError => _loadError;
   String? get loadErrorMessage => _loadErrorMessage;
   bool get showAddProspect => _showAddProspect;
+  String? get prospectError => _prospectError;
   int get page => _page;
   List<DimItemDto> get accionesDim => _accionesDim;
   List<DimItemDto> get tiposContactoDim => _tiposContactoDim;
@@ -163,7 +165,28 @@ class NegociosActivosViewModel extends ChangeNotifier {
 
   void closeAddProspect() {
     _showAddProspect = false;
+    _prospectError = null;
     notifyListeners();
+  }
+
+  /// Lookup de cliente por cédula/RIF (API `GET /clientes?idClte=`).
+  Future<AddProspectClientHint?> lookupProspectClient(String rawId) async {
+    if (_injectedRows != null) return null;
+    final id = normalizeIdClteForApi(rawId);
+    if (id.isEmpty) return null;
+    final result = await _oportunidades.findCliente(id);
+    return result.when(
+      ok: (c) {
+        if (c == null) return null;
+        return AddProspectClientHint(
+          clientId: c.idClte ?? id,
+          clientName: c.nomClte ?? '',
+          exists: true,
+          codGrupo: c.codGrupo,
+        );
+      },
+      err: (_) => null,
+    );
   }
 
   Future<void> loadCatalogs() async {
@@ -251,6 +274,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
 
   Future<void> openAddProspect() async {
     await loadCatalogs();
+    _prospectError = null;
     _showAddProspect = true;
     notifyListeners();
   }
@@ -264,7 +288,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
         Opportunity(
           campaignDate: date,
           clientName: draft.clientName,
-          clientId: draft.clientId,
+          clientId: normalizeIdClteForApi(draft.clientId),
           product: draft.product,
           status: OpportunityStatus.prospecto,
           sector: 'Prospecto',
@@ -279,6 +303,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
       ];
       _page = 1;
       _showAddProspect = false;
+      _prospectError = null;
       notifyListeners();
       return;
     }
@@ -304,9 +329,16 @@ class NegociosActivosViewModel extends ChangeNotifier {
     final idAccion = int.tryParse(accion?.id ?? '') ?? 1;
     final idTipo = int.tryParse(tipo?.id ?? '');
 
-    _showAddProspect = false;
+    _prospectError = null;
     _tableBusy = true;
     notifyListeners();
+
+    String? codGrupo;
+    final existing = await _oportunidades.findCliente(draft.clientId);
+    existing.when(
+      ok: (c) => codGrupo = c?.codGrupo,
+      err: (_) {},
+    );
 
     final result = await _oportunidades.addProspecto(
       prospectRequestFromDraft(
@@ -316,15 +348,21 @@ class NegociosActivosViewModel extends ChangeNotifier {
         contactName: draft.contactName,
         comments: draft.comments,
         idTipoContacto: idTipo,
+        codGrupo: codGrupo,
       ),
     );
     if (result.isError) {
+      final err = result.errorOrNull;
       _tableBusy = false;
-      _loadError = true;
-      _loadErrorMessage = result.errorOrNull.toString();
+      _showAddProspect = true;
+      _prospectError = err is ApiException
+          ? err.userMessage
+          : (err?.toString() ?? 'No se pudo crear el prospecto');
       notifyListeners();
       return;
     }
+    _showAddProspect = false;
+    _prospectError = null;
     await reload();
   }
 

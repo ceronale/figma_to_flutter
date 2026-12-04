@@ -12,17 +12,17 @@ void main() {
 
     expect(json['idStatus'], 2);
     expect(json.containsKey('idStatusEsp'), isTrue);
-    expect(json['idStatusEsp'], 2);
+    expect(json['idStatusEsp'], 201);
     expect(json['nomContacto'], 'Marta Rivas');
   });
 
-  test('explicit idStatusEsp is preserved (logrado → esp 4)', () {
+  test('explicit idStatusEsp is preserved (logrado → esp 301)', () {
     final json = const FormularioPatchRequest(
       idStatus: 3,
-      idStatusEsp: 4,
+      idStatusEsp: 301,
     ).toJson();
 
     expect(json['idStatus'], 3);
-    expect(json['idStatusEsp'], 4);
+    expect(json['idStatusEsp'], 301);
   });
 }

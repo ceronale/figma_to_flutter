@@ -28,11 +28,28 @@ class AddProspectDraft {
   final String comments;
 }
 
+/// Hint de validación de cliente (API `GET /clientes?idClte=`).
+class AddProspectClientHint {
+  const AddProspectClientHint({
+    required this.clientId,
+    required this.clientName,
+    this.exists = false,
+    this.codGrupo,
+  });
+
+  final String clientId;
+  final String clientName;
+  final bool exists;
+  final String? codGrupo;
+}
+
 class AddProspectModal extends StatefulWidget {
   const AddProspectModal({
     super.key,
     this.onClose,
     this.onSubmit,
+    this.onLookupClient,
+    this.submitError,
     this.productOptions = const [
       'Crédito hipotecario',
       'Crédito personal',
@@ -51,6 +68,8 @@ class AddProspectModal extends StatefulWidget {
 
   final VoidCallback? onClose;
   final ValueChanged<AddProspectDraft>? onSubmit;
+  final Future<AddProspectClientHint?> Function(String clientId)? onLookupClient;
+  final String? submitError;
   final List<String> productOptions;
   final List<String> contactTypeOptions;
 
@@ -67,6 +86,8 @@ class _AddProspectModalState extends State<AddProspectModal> {
   String? _contactType;
   String? _product;
   bool _loading = false;
+  bool _lookingUp = false;
+  String? _lookupHint;
 
   @override
   void initState() {
@@ -105,11 +126,33 @@ class _AddProspectModalState extends State<AddProspectModal> {
       _product != null &&
       _contactNameCtrl.text.trim().isNotEmpty;
 
-  Future<void> _submit() async {
-    if (!_canSubmit) return;
-    setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 650));
+  Future<void> _lookupClient() async {
+    final lookup = widget.onLookupClient;
+    final id = _rifCtrl.text.trim();
+    if (lookup == null || id.isEmpty) return;
+    setState(() {
+      _lookingUp = true;
+      _lookupHint = null;
+    });
+    final hint = await lookup(id);
     if (!mounted) return;
+    setState(() {
+      _lookingUp = false;
+      if (hint == null || !hint.exists) {
+        _lookupHint = 'Cliente nuevo: no está en cartera.';
+      } else {
+        _lookupHint = 'Cliente encontrado en cartera.';
+        if (hint.clientName.trim().isNotEmpty &&
+            _clientNameCtrl.text.trim().isEmpty) {
+          _clientNameCtrl.text = hint.clientName.trim();
+        }
+      }
+    });
+  }
+
+  Future<void> _submit() async {
+    if (!_canSubmit || _loading) return;
+    setState(() => _loading = true);
     final draft = AddProspectDraft(
       clientId: _rifCtrl.text.trim(),
       clientName: _clientNameCtrl.text.trim(),
@@ -118,9 +161,8 @@ class _AddProspectModalState extends State<AddProspectModal> {
       contactName: _contactNameCtrl.text.trim(),
       comments: _commentsCtrl.text.trim(),
     );
-    setState(() => _loading = false);
     widget.onSubmit?.call(draft);
-    widget.onClose?.call();
+    if (mounted) setState(() => _loading = false);
   }
 
   @override
@@ -179,8 +221,24 @@ class _AddProspectModalState extends State<AddProspectModal> {
                               label: 'Cédula-RIF',
                               hint: 'V-12.345.678 / J-30.111.222',
                               controller: _rifCtrl,
-                              enabled: !_loading,
+                              enabled: !_loading && !_lookingUp,
+                              onEditingComplete: _lookupClient,
+                              onSubmitted: (_) => _lookupClient(),
                             ),
+                            if (_lookingUp || _lookupHint != null) ...[
+                              const SizedBox(height: AppSpacing.sm),
+                              Text(
+                                _lookingUp
+                                    ? 'Validando cliente…'
+                                    : _lookupHint!,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                              ),
+                            ],
                             const SizedBox(height: AppSpacing.md),
                             AppTextField(
                               label: 'Nombre del Cliente',
@@ -230,6 +288,16 @@ class _AddProspectModalState extends State<AddProspectModal> {
                               maxLines: 4,
                               minLines: 3,
                             ),
+                            if (widget.submitError != null) ...[
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                widget.submitError!,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: AppColors.accent),
+                              ),
+                            ],
                           ],
                         ),
                       ),

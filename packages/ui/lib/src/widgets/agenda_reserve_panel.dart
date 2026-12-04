@@ -20,6 +20,7 @@ class AgendaReservePanel extends StatefulWidget {
     this.initialHour = 9,
     this.editingEvent,
     this.clients = const [],
+    this.existingEvents = const [],
     this.onClose,
     this.onConfirm,
   });
@@ -31,6 +32,9 @@ class AgendaReservePanel extends StatefulWidget {
   final AgendaEvent? editingEvent;
 
   final List<AppSearchableOption<String>> clients;
+
+  /// Eventos existentes para validar solape de horario al crear/editar.
+  final List<AgendaEvent> existingEvents;
   final VoidCallback? onClose;
   final ValueChanged<AgendaEventDraft>? onConfirm;
 
@@ -123,6 +127,16 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
     return true;
   }
 
+  bool _slotTaken({required DateTime day, required int hour}) {
+    final editingId = widget.editingEvent?.id;
+    return widget.existingEvents.any(
+      (e) =>
+          e.id != editingId &&
+          e.isSameDay(day) &&
+          e.startsAtHour(hour),
+    );
+  }
+
   void _submit() {
     if (!_canSubmit) return;
     if (_client == null || _client!.trim().isEmpty) {
@@ -131,6 +145,13 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
     }
     if (_endHour <= _startHour) {
       setState(() => _error = 'La hora fin debe ser posterior al inicio.');
+      return;
+    }
+    if (_slotTaken(day: _day, hour: _startHour)) {
+      setState(
+        () => _error =
+            'Ya existe una cita a las ${AgendaDate.hourLabel(_startHour)}. Elige otra hora.',
+      );
       return;
     }
     final topic = _topicCtrl.text.trim().isEmpty

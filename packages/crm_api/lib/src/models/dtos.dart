@@ -213,12 +213,14 @@ class FormularioAccionDto {
       );
 }
 
-/// Esp por defecto alineado a seed DIM (1→1, 2→2, 3→4, 4→5). RN-021/022.
+/// Esp por defecto según `dim-status-especificos` remoto:
+/// 1→101 Por Visitar, 2→201 En Proceso, 3→301 (único esp de Logrado).
 int defaultIdStatusEsp(int idStatus) => switch (idStatus) {
-      1 => 1,
-      2 => 2,
-      3 => 4,
-      4 => 5,
+      1 => 101,
+      2 => 201,
+      3 => 301,
+      // Legado idStatus 4 (Completado/Cancelado) → Por Contactar.
+      4 => 101,
       _ => idStatus,
     };
 

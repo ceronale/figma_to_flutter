@@ -25,7 +25,7 @@ class _FixtureAppState extends State<FixtureApp> {
     periodoLabel: 'Todas las gestiones',
     kpis: const [
       ('Total clientes', '15'),
-      ('Gestiones', '15'),
+      ('Gestiones realizadas', '15'),
       ('Negocio logrado', '7'),
       ('Oportunidad (\$)', '\$134.000'),
     ],

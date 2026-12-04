@@ -218,6 +218,8 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
                       'Videollamada',
                       'Correo',
                     ],
+              submitError: vm.prospectError,
+              onLookupClient: vm.lookupProspectClient,
               onClose: vm.closeAddProspect,
               onSubmit: vm.addProspect,
             ),
