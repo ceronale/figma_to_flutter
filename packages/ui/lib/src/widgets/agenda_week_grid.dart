@@ -2,6 +2,7 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../models/agenda_models.dart';
+import 'app_primary_button.dart';
 
 class AgendaWeekGrid extends StatelessWidget {
   const AgendaWeekGrid({
@@ -53,29 +54,23 @@ class AgendaWeekGrid extends StatelessWidget {
                   onPressed: onPrevWeek,
                   icon: const Icon(Icons.chevron_left),
                 ),
-                Expanded(
-                  child: Text(
-                    AgendaDate.monthYear(weekStart),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.primaryDeep,
-                        ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                Text(
+                  AgendaDate.monthYear(weekStart),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.primaryDeep,
+                      ),
                 ),
                 IconButton(
                   tooltip: 'Semana siguiente',
                   onPressed: onNextWeek,
                   icon: const Icon(Icons.chevron_right),
                 ),
-                // CTA fuera del scroll horizontal (agenda_page). Aquí solo
-                // icono compacto si aún se pasa [onSchedule].
-                if (onSchedule != null)
-                  IconButton(
-                    tooltip: 'Agendar cita',
-                    onPressed: onSchedule,
-                    icon: const Icon(Icons.event_available),
-                    color: AppColors.primaryDeep,
-                  ),
+                const Spacer(),
+                AppPrimaryButton(
+                  label: 'Agendar cita',
+                  icon: Icons.event_available,
+                  onPressed: onSchedule,
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),

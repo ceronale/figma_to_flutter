@@ -557,8 +557,7 @@ class _AgendaPageState extends State<AgendaPage> {
             _selectedDay = _weekStart;
           }),
           onSelectDay: (d) => setState(() => _selectedDay = d),
-          // CTA fijo arriba (fuera del scroll); el grid solo deja icono.
-          onSchedule: null,
+          onSchedule: () => _openReserve(day: _selectedDay, hour: 9),
           onSlotTap: (d, h) => _openReserve(day: d, hour: h),
           onEventMoved: _moveEvent,
           onEventTap: _openEdit,
@@ -568,27 +567,12 @@ class _AgendaPageState extends State<AgendaPage> {
           minWidth: 720,
           child: week,
         );
-        final calendarBlock = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: AppPrimaryButton(
-                label: 'Agendar cita',
-                icon: Icons.event_available,
-                onPressed: () => _openReserve(day: _selectedDay, hour: 9),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Expanded(child: weekScrollable),
-          ],
-        );
         if (AppBreakpoints.isCompact(c.maxWidth) || c.maxWidth < 1000) {
           return ListView(
             children: [
               SizedBox(height: 260, child: day),
               const SizedBox(height: AppSpacing.md),
-              SizedBox(height: 680, child: calendarBlock),
+              SizedBox(height: 680, child: weekScrollable),
             ],
           );
         }
@@ -597,7 +581,7 @@ class _AgendaPageState extends State<AgendaPage> {
           children: [
             day,
             const SizedBox(width: AppSpacing.md),
-            Expanded(child: calendarBlock),
+            Expanded(child: weekScrollable),
           ],
         );
       },
