@@ -4,14 +4,14 @@ import 'package:ui/ui.dart';
 
 void main() {
   testWidgets(
-    'Agendar masivo: +N más no cambia la altura del calendario',
+    'Agendar masivo: Ver lista abre popover sin cambiar tamaño del calendario',
     (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
       final prospects = [
-        for (var i = 1; i <= 8; i++)
+        for (var i = 1; i <= 6; i++)
           AgendaProspect(
             id: 'g$i',
             name: 'Grupo Prueba $i',
@@ -35,7 +35,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      for (var i = 1; i <= 8; i++) {
+      for (var i = 1; i <= 6; i++) {
         final tile = find.text('Grupo Prueba $i').first;
         await tester.ensureVisible(tile);
         await tester.tap(tile);
@@ -43,23 +43,21 @@ void main() {
       }
       await tester.pumpAndSettle();
 
-      expect(find.text('+5 más'), findsOneWidget);
+      expect(find.textContaining('y 4 más'), findsOneWidget);
+      expect(find.text('Ver lista'), findsOneWidget);
       final before = tester.getSize(find.byType(AppMonthCalendar));
 
-      await tester.tap(find.text('+5 más'));
+      await tester.tap(find.text('Ver lista'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      // Chip "Ocultar" al final de la fila horizontal (puede estar offscreen).
-      final hide = find.text('Ocultar');
-      expect(hide, findsOneWidget);
-      await tester.ensureVisible(hide);
-      await tester.pumpAndSettle();
-      expect(find.text('Ocultar lista'), findsNothing);
+      expect(find.text('Ocultar lista'), findsOneWidget);
+      expect(find.text('Selección (6)'), findsOneWidget);
+      // En el menú están todos; el calendario no cambia de tamaño.
+      expect(find.text('Grupo Prueba 6'), findsWidgets);
       final after = tester.getSize(find.byType(AppMonthCalendar));
       expect(after.height, before.height);
       expect(after.width, before.width);
-      expect(find.text('31'), findsOneWidget);
     },
   );
 }

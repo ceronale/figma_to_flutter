@@ -55,10 +55,6 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
   final _clientScrollCtrl = ScrollController();
   final _slotsScrollCtrl = ScrollController();
 
-  /// Chips visibles; el resto se agrupa en “+N más”.
-  static const int _visibleChipLimit = 3;
-  bool _selectionExpanded = false;
-
   @override
   void didUpdateWidget(covariant AgendaMassSchedule oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -131,9 +127,6 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
         );
         _noteCtrls[id] = TextEditingController();
       }
-      if (_selectedIds.length <= _visibleChipLimit) {
-        _selectionExpanded = false;
-      }
     });
   }
 
@@ -147,10 +140,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
   }
 
   void _clearSelection() {
-    setState(() {
-      _resetSelection();
-      _selectionExpanded = false;
-    });
+    setState(_resetSelection);
   }
 
   void _save() {
@@ -408,7 +398,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                 ),
               )
             else
-              _groupedSelection(context, selected),
+              _selectionSummary(context, selected),
             const SizedBox(height: AppSpacing.lg),
             Text(
               'Agendar visitas',
@@ -464,71 +454,114 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
     );
   }
 
-  /// Agrupa la selección en una sola fila de alto fijo.
-  /// “+N más” / expandido nunca crecen en vertical (así no aplastan el mes).
-  Widget _groupedSelection(
+  /// Resumen fijo + lista en popover (no empuja ni aplastá el calendario).
+  Widget _selectionSummary(
     BuildContext context,
     List<AgendaProspect> selected,
   ) {
-    final overflow = selected.length - _visibleChipLimit;
-    final collapsed = overflow > 0 && !_selectionExpanded;
+    final textTheme = Theme.of(context).textTheme;
+    final preview = selected.take(2).map((p) => p.name).join(', ');
+    final more = selected.length - 2;
 
-    Widget chipFor(AgendaProspect p) => InputChip(
-          label: Text(p.name),
-          onDeleted: () => _toggle(p.id),
-          backgroundColor: AppColors.statusProspecto,
-          side: const BorderSide(color: AppColors.border),
-          visualDensity: VisualDensity.compact,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        );
-
-    final items = <Widget>[
-      if (collapsed) ...[
-        for (final p in selected.take(_visibleChipLimit)) chipFor(p),
-        ActionChip(
-          label: Text(
-            '+$overflow más',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppColors.primaryDeep,
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          onPressed: () => setState(() => _selectionExpanded = true),
-          backgroundColor: AppColors.surfaceAlt,
-          side: const BorderSide(color: AppColors.border),
-          visualDensity: VisualDensity.compact,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: AppRadii.borderMd,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
         ),
-      ] else ...[
-        for (final p in selected) chipFor(p),
-        if (overflow > 0)
-          ActionChip(
-            label: Text(
-              'Ocultar',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: AppColors.primaryDeep,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            onPressed: () => setState(() => _selectionExpanded = false),
-            backgroundColor: AppColors.surfaceAlt,
-            side: const BorderSide(color: AppColors.border),
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-      ],
-    ];
-
-    return SizedBox(
-      height: 40,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const SizedBox(width: AppSpacing.sm),
-              items[i],
-            ],
+            const Icon(Icons.group_outlined, size: 18, color: AppColors.primary),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                more > 0
+                    ? '$preview y $more más'
+                    : preview,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            MenuAnchor(
+              alignmentOffset: const Offset(0, 4),
+              style: MenuStyle(
+                backgroundColor:
+                    const WidgetStatePropertyAll(AppColors.surface),
+                elevation: const WidgetStatePropertyAll(6),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: AppRadii.borderMd,
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                ),
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                maximumSize: const WidgetStatePropertyAll(Size(360, 280)),
+              ),
+              menuChildren: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.xs,
+                  ),
+                  child: Text(
+                    'Selección (${selected.length})',
+                    style: textTheme.titleSmall?.copyWith(
+                      color: AppColors.primaryDeep,
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                SizedBox(
+                  width: 320,
+                  height: 220,
+                  child: ListView(
+                    primary: false,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (final p in selected)
+                        ListTile(
+                          dense: true,
+                          title: Text(
+                            p.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: p.rif.isEmpty
+                              ? null
+                              : Text(p.rif, maxLines: 1),
+                          trailing: IconButton(
+                            tooltip: 'Quitar',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () => _toggle(p.id),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              builder: (context, controller, _) {
+                return AppTextButton(
+                  label: controller.isOpen ? 'Ocultar lista' : 'Ver lista',
+                  onPressed: () {
+                    if (controller.isOpen) {
+                      controller.close();
+                    } else {
+                      controller.open();
+                    }
+                  },
+                );
+              },
+            ),
           ],
         ),
       ),
