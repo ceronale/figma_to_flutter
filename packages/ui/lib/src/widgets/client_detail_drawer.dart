@@ -329,13 +329,17 @@ class _BankAccountTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(product.name, style: textTheme.titleSmall),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    product.accountNumber,
-                    style: textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  if (product.accountNumber.trim().isNotEmpty &&
+                      product.accountNumber.trim() !=
+                          product.name.trim()) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      product.accountNumber,
+                      style: textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: AppSpacing.sm),
                   _PosicionMetric(
                     label: 'Saldo en Bs',

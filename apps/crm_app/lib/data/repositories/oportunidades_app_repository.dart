@@ -218,6 +218,19 @@ class OportunidadesAppRepository {
     final tipos = await container.catalogRepository.getTiposContacto();
     final grupos = await container.catalogRepository.getGruposEconomicos();
 
+    // nombres legibles desde cliente-productos (posiciones solo trae CTA/CRED).
+    final productNames = <String, String>{};
+    products.when(
+      ok: (items) {
+        for (final p in items) {
+          final cod = (p.codTipoProduc ?? '').trim();
+          final nom = (p.nomProduc ?? '').trim();
+          if (cod.isNotEmpty && nom.isNotEmpty) productNames[cod] = nom;
+        }
+      },
+      err: (_) {},
+    );
+
     final bank = <ClientBankProduct>[];
     pos.when(
       ok: (items) {
@@ -225,11 +238,13 @@ class OportunidadesAppRepository {
           final bs = (p.saldoBs ?? '').trim();
           final usd = (p.saldoUsd ?? '').trim();
           final hasUsd = usd.isNotEmpty && usd != '0' && usd != '0.0';
+          final cod = (p.codTipoProduc ?? '').trim();
+          final title = productNames[cod] ?? _posicionProductLabel(cod);
           bank.add(
             ClientBankProduct(
-              // balance API = Acreedor/Deudor (estado), no el nombre de cuenta.
-              name: p.codTipoProduc ?? 'Cuenta',
-              accountNumber: p.codTipoProduc ?? id,
+              name: title,
+              // Sin nro de cuenta en API: no repetir el código como subtítulo.
+              accountNumber: '',
               currency: hasUsd ? 'USD' : 'VES',
               balance: hasUsd ? usd : bs,
               saldoBs: bs,
@@ -249,10 +264,14 @@ class OportunidadesAppRepository {
         ok: (items) {
           for (final p in items) {
             final lim = p.mtoLimCdtoUsado ?? p.mtoLimCdtoOtorg ?? '';
+            final cod = (p.codTipoProduc ?? '').trim();
+            final title =
+                (p.nomProduc ?? p.categProduc ?? _posicionProductLabel(cod))
+                    .trim();
             bank.add(
               ClientBankProduct(
-                name: p.nomProduc ?? p.categProduc ?? 'Producto',
-                accountNumber: p.codTipoProduc ?? id,
+                name: title.isEmpty ? 'Producto' : title,
+                accountNumber: '',
                 currency: 'VES',
                 balance: lim,
                 saldoBs: lim,
@@ -347,6 +366,18 @@ String _preferText(String? primary, String fallback) {
   final p = (primary ?? '').trim();
   if (p.isNotEmpty) return p;
   return fallback;
+}
+
+String _posicionProductLabel(String codTipoProduc) {
+  final cod = codTipoProduc.trim().toUpperCase();
+  return switch (cod) {
+    'CTA' => 'Cuenta',
+    'CRED' || 'CDTO' => 'Crédito',
+    'TDC' => 'Tarjeta de crédito',
+    'AHOR' || 'AHO' => 'Cuenta de ahorro',
+    '' => 'Producto',
+    _ => cod,
+  };
 }
 
 String _formatPosicionDate(String? raw) {

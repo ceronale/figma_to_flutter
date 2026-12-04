@@ -48,14 +48,42 @@ void main() {
       }
       if (path.contains('posiciones-diarias')) {
         return http.Response(
-          jsonEncode(envelope(const [])),
+          jsonEncode(envelope([
+            {
+              'idClte': 'J301112223',
+              'codTipoProduc': 'CTA',
+              'balance': 'Acreedor',
+              'saldoBs': '420000.0',
+              'saldoUsd': '5200.0',
+              'fchUltActualiz': '2026-11-28',
+            },
+            {
+              'idClte': 'J301112223',
+              'codTipoProduc': 'CRED',
+              'balance': 'Deudor',
+              'saldoBs': '80000.0',
+              'saldoUsd': '1000.0',
+              'fchUltActualiz': '2026-11-28',
+            },
+          ])),
           200,
           headers: {'content-type': 'application/json'},
         );
       }
       if (path.contains('cliente-productos')) {
         return http.Response(
-          jsonEncode(envelope(const [])),
+          jsonEncode(envelope([
+            {
+              'idClte': 'J301112223',
+              'codTipoProduc': 'CTA',
+              'nomProduc': 'Cuenta corriente',
+            },
+            {
+              'idClte': 'J301112223',
+              'codTipoProduc': 'CRED',
+              'nomProduc': 'Linea comercial',
+            },
+          ])),
           200,
           headers: {'content-type': 'application/json'},
         );
@@ -133,6 +161,11 @@ void main() {
     expect(row.relationshipType, 'Representante');
     expect(row.sector, 'Empresas');
     expect(row.economicGroup, 'Grupo Prueba 9 - Alimentos');
+    expect(row.bankProducts.length, 2);
+    expect(row.bankProducts[0].name, 'Cuenta corriente');
+    expect(row.bankProducts[0].accountNumber, isEmpty);
+    expect(row.bankProducts[1].name, 'Linea comercial');
+    expect(row.bankProducts[0].name, isNot(row.bankProducts[0].accountNumber));
     container.dispose();
   });
 }
