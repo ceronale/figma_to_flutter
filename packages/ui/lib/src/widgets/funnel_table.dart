@@ -1,6 +1,8 @@
 import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 
+import 'responsive_scope.dart';
+
 class FunnelRow {
   const FunnelRow({
     required this.action,
@@ -28,7 +30,7 @@ class FunnelTable extends StatelessWidget {
           color: AppColors.surface,
           fontWeight: FontWeight.w600,
         );
-    return DecoratedBox(
+    final table = DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: AppRadii.borderSm,
@@ -55,13 +57,20 @@ class FunnelTable extends StatelessWidget {
                 children: [
                   Expanded(
                     flex: 3,
-                    child: Text('Acción Comercial', style: headerStyle),
+                    child: Text(
+                      'Acción Comercial',
+                      style: headerStyle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   Expanded(
                     child: Text(
                       'Por Contactar',
                       style: headerStyle,
                       textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Expanded(
@@ -69,6 +78,8 @@ class FunnelTable extends StatelessWidget {
                       'En Proceso',
                       style: headerStyle,
                       textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Expanded(
@@ -76,6 +87,8 @@ class FunnelTable extends StatelessWidget {
                       'Negocio logrado',
                       style: headerStyle,
                       textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -85,6 +98,11 @@ class FunnelTable extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    return ScrollableTableHost(
+      minWidth: 720,
+      child: table,
     );
   }
 }
@@ -129,6 +147,8 @@ class _FunnelDataRowState extends State<_FunnelDataRow> {
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontWeight: r.isTotal ? FontWeight.w700 : FontWeight.w400,
                     ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             Expanded(

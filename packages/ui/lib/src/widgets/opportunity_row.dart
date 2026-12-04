@@ -64,7 +64,12 @@ class _OpportunityRowState extends State<OpportunityRow> {
             if (!logrados)
               Expanded(
                 flex: 2,
-                child: Text(o.campaignDate, style: textTheme.bodyMedium),
+                child: Text(
+                  o.campaignDate,
+                  style: textTheme.bodyMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             Expanded(
               flex: 3,
@@ -88,12 +93,16 @@ class _OpportunityRowState extends State<OpportunityRow> {
                           style: textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         Text(
                           o.clientId,
                           style: textTheme.bodySmall?.copyWith(
                             color: AppColors.textSecondary,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
@@ -103,20 +112,40 @@ class _OpportunityRowState extends State<OpportunityRow> {
             ),
             Expanded(
               flex: 3,
-              child: Text(o.product, style: textTheme.bodyMedium),
+              child: Text(
+                o.product,
+                style: textTheme.bodyMedium,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             Expanded(flex: 3, child: StatusChip(status: o.status)),
             Expanded(
               flex: 2,
-              child: Text(o.sector, style: textTheme.bodySmall),
+              child: Text(
+                o.sector,
+                style: textTheme.bodySmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             Expanded(
               flex: 2,
-              child: Text(o.economicGroup, style: textTheme.bodySmall),
+              child: Text(
+                o.economicGroup,
+                style: textTheme.bodySmall,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             Expanded(
               flex: 2,
-              child: Text(o.lastManagementDate, style: textTheme.bodyMedium),
+              child: Text(
+                o.lastManagementDate,
+                style: textTheme.bodyMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             if (logrados)
               Expanded(
@@ -126,6 +155,8 @@ class _OpportunityRowState extends State<OpportunityRow> {
                   style: textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               )
             else

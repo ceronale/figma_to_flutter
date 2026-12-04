@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -20,8 +22,9 @@ class ContentMaxWidth extends StatelessWidget {
   }
 }
 
-/// Horizontal scroll wrapper for dense tables under ~1100px.
-class ScrollableTableHost extends StatelessWidget {
+/// Horizontal scroll host for dense tables. Shows a visible scrollbar when
+/// the viewport is narrower than [minWidth].
+class ScrollableTableHost extends StatefulWidget {
   const ScrollableTableHost({
     super.key,
     required this.child,
@@ -32,13 +35,114 @@ class ScrollableTableHost extends StatelessWidget {
   final double minWidth;
 
   @override
+  State<ScrollableTableHost> createState() => _ScrollableTableHostState();
+}
+
+class _ScrollableTableHostState extends State<ScrollableTableHost> {
+  late final ScrollController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        if (c.maxWidth >= minWidth) return child;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(width: minWidth, child: child),
+        final width = c.maxWidth.isFinite ? c.maxWidth : widget.minWidth;
+        final tableWidth = math.max(width, widget.minWidth);
+        final needsScroll = tableWidth > width + 0.5;
+
+        final table = SizedBox(
+          width: tableWidth,
+          child: widget.child,
+        );
+
+        if (!needsScroll) return table;
+
+        return Scrollbar(
+          controller: _controller,
+          thumbVisibility: true,
+          trackVisibility: true,
+          interactive: true,
+          notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+          child: SingleChildScrollView(
+            controller: _controller,
+            scrollDirection: Axis.horizontal,
+            primary: false,
+            child: table,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Page title + trailing actions. Stacks/wraps under ~720px.
+class CrmPageToolbar extends StatelessWidget {
+  const CrmPageToolbar({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    this.search,
+  });
+
+  final String title;
+  final List<Widget> actions;
+
+  /// Optional search; full-width when stacked.
+  final Widget? search;
+
+  static const double _stackBelow = 720;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleStyle = Theme.of(context).textTheme.titleMedium;
+    return LayoutBuilder(
+      builder: (context, c) {
+        final stacked = c.maxWidth < _stackBelow;
+        final titleW = Text(title, style: titleStyle);
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              titleW,
+              if (actions.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: actions,
+                ),
+              ],
+              if (search != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                search!,
+              ],
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: titleW),
+            for (final a in actions) ...[
+              const SizedBox(width: AppSpacing.sm),
+              a,
+            ],
+            if (search != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              search!,
+            ],
+          ],
         );
       },
     );

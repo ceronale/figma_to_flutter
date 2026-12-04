@@ -36,48 +36,78 @@ class AppPagination extends StatelessWidget {
       rangeLabel = '$totalItems registros';
     }
 
+    final pageInfo = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: AppRadii.borderSm,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Text(
+            '$safePage / $safeTotal',
+            style: textTheme.labelMedium,
+          ),
+        ),
+        if (rangeLabel != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(rangeLabel, style: textTheme.bodySmall),
+        ],
+      ],
+    );
+
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: Row(
-        children: [
-          AppTextButton(
-            label: 'Anterior',
-            icon: Icons.chevron_left,
-            onPressed: safePage > 1 ? onPrevious : null,
-          ),
-          const Spacer(),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.xs,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          if (c.maxWidth < 420) {
+            return Column(
+              children: [
+                pageInfo,
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    AppTextButton(
+                      label: 'Anterior',
+                      icon: Icons.chevron_left,
+                      onPressed: safePage > 1 ? onPrevious : null,
+                    ),
+                    AppTextButton(
+                      label: 'Siguiente',
+                      icon: Icons.chevron_right,
+                      iconAlignment: IconAlignment.end,
+                      onPressed: safePage < safeTotal ? onNext : null,
+                    ),
+                  ],
                 ),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: AppRadii.borderSm,
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Text(
-                  '$safePage / $safeTotal',
-                  style: textTheme.labelMedium,
-                ),
-              ),
-              if (rangeLabel != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(rangeLabel, style: textTheme.bodySmall),
               ],
+            );
+          }
+          return Row(
+            children: [
+              AppTextButton(
+                label: 'Anterior',
+                icon: Icons.chevron_left,
+                onPressed: safePage > 1 ? onPrevious : null,
+              ),
+              const Spacer(),
+              pageInfo,
+              const Spacer(),
+              AppTextButton(
+                label: 'Siguiente',
+                icon: Icons.chevron_right,
+                iconAlignment: IconAlignment.end,
+                onPressed: safePage < safeTotal ? onNext : null,
+              ),
             ],
-          ),
-          const Spacer(),
-          AppTextButton(
-            label: 'Siguiente',
-            icon: Icons.chevron_right,
-            iconAlignment: IconAlignment.end,
-            onPressed: safePage < safeTotal ? onNext : null,
-          ),
-        ],
+          );
+        },
       ),
     );
   }

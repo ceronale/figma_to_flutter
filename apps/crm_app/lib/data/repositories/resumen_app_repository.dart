@@ -51,6 +51,8 @@ class ResumenAppRepository {
     final rows = gestiones.valueOrNull!;
     final byAccion = <String, List<int>>{};
     var logradoCount = 0;
+    // Gestiones realizadas = solo En Proceso (excluye Por Contactar y Negocio Logrado).
+    var gestionesRealizadas = 0;
     final clientIds = <String>{};
 
     for (final dto in rows) {
@@ -69,6 +71,7 @@ class ResumenAppRepository {
       } else if (status == OpportunityStatus.enAnalisis ||
           status == OpportunityStatus.negociacion) {
         bucket[1]++;
+        gestionesRealizadas++;
       } else if (status == OpportunityStatus.logrado) {
         bucket[2]++;
         logradoCount++;
@@ -99,7 +102,7 @@ class ResumenAppRepository {
         total?.totalClientes ?? (clientIds.isEmpty ? 0 : clientIds.length);
     final kpis = <(String, String)>[
       ('Total clientes', '$totalClientes'),
-      ('Gestiones realizadas', '${rows.length}'),
+      ('Gestiones realizadas', '$gestionesRealizadas'),
       ('Negocio logrado', '$logradoCount'),
       ('Oportunidad (\$)', '\$${_formatMonto(monto)}'),
     ];

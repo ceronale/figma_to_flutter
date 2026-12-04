@@ -110,20 +110,14 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
             children: [
               const CrmPageTitle(),
               const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Negocios activos',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
+              CrmPageToolbar(
+                title: 'Negocios activos',
+                actions: [
                   AppPrimaryButton(
                     label: 'Añadir Prospecto',
                     icon: Icons.person_add_alt_1,
                     onPressed: vm.openAddProspect,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
                   AppFilterButton(
                     active: filtersOpen || !vm.filters.isEmpty,
                     activeCount: vm.filters.activeCount,
@@ -133,18 +127,15 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
                           : NegociosActivosUiState.filtersExpanded,
                     ),
                   ),
-                  if (!vm.filters.isEmpty) ...[
-                    const SizedBox(width: AppSpacing.xs),
+                  if (!vm.filters.isEmpty)
                     AppFilterClearButton(onPressed: vm.clearFilters),
-                  ],
-                  const SizedBox(width: AppSpacing.sm),
-                  AppSearchField(
-                    hint: 'Nombre, apellido o cédula/RIF',
-                    controller: _searchCtrl,
-                    width: AppBreakpoints.ofCompact(context) ? 180 : 280,
-                    onChanged: vm.onSearchChanged,
-                  ),
                 ],
+                search: AppSearchField(
+                  hint: 'Nombre, apellido o cédula/RIF',
+                  controller: _searchCtrl,
+                  width: AppBreakpoints.ofCompact(context) ? null : 280,
+                  onChanged: vm.onSearchChanged,
+                ),
               ),
               if (showBanner) ...[
                 const SizedBox(height: AppSpacing.xl),
@@ -167,23 +158,20 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            ScrollableTableHost(
-                              minWidth: 1200,
-                              child: OpportunityTable(
-                                rows: vm.pageRows,
-                                showRowMenus: showMenus,
-                                alertClientId: alertId,
-                                onViewDetail: vm.openDetail,
-                                onEditManagement: vm.openEdit,
-                                emptyTitle: vm.searchQuery.trim().isEmpty &&
-                                        vm.filters.isEmpty
-                                    ? 'Sin oportunidades'
-                                    : 'Sin resultados',
-                                emptySubtitle: vm.searchQuery.trim().isEmpty &&
-                                        vm.filters.isEmpty
-                                    ? 'Aún no hay negocios activos para mostrar.'
-                                    : 'Prueba otra búsqueda o limpia los filtros.',
-                              ),
+                            OpportunityTable(
+                              rows: vm.pageRows,
+                              showRowMenus: showMenus,
+                              alertClientId: alertId,
+                              onViewDetail: vm.openDetail,
+                              onEditManagement: vm.openEdit,
+                              emptyTitle: vm.searchQuery.trim().isEmpty &&
+                                      vm.filters.isEmpty
+                                  ? 'Sin oportunidades'
+                                  : 'Sin resultados',
+                              emptySubtitle: vm.searchQuery.trim().isEmpty &&
+                                      vm.filters.isEmpty
+                                  ? 'Aún no hay negocios activos para mostrar.'
+                                  : 'Prueba otra búsqueda o limpia los filtros.',
                             ),
                             AppPagination(
                               page: page,

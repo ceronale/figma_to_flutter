@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/opportunity.dart';
 import 'crm_page_frame.dart';
 import 'opportunity_row.dart';
+import 'responsive_scope.dart';
 
 export 'opportunity_row.dart' show OpportunityTableVariant;
 
@@ -45,7 +46,37 @@ class OpportunityTable extends StatelessWidget {
           fontWeight: FontWeight.w600,
         );
 
-    return DecoratedBox(
+    Widget headerCell(String label, {int flex = 2, bool sort = false}) {
+      return Expanded(
+        flex: flex,
+        child: sort
+            ? Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: headerStyle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.unfold_more,
+                    size: 14,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              )
+            : Text(
+                label,
+                style: headerStyle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+      );
+    }
+
+    final table = DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.border),
@@ -70,51 +101,14 @@ class OpportunityTable extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  if (!logrados)
-                    Expanded(
-                      flex: 2,
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Campaña',
-                              style: headerStyle,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const Icon(
-                            Icons.unfold_more,
-                            size: 14,
-                            color: AppColors.textMuted,
-                          ),
-                        ],
-                      ),
-                    ),
-                  Expanded(flex: 3, child: Text('Cliente', style: headerStyle)),
-                  Expanded(
-                    flex: 3,
-                    child: Text('Producto', style: headerStyle),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Text('Estatus', style: headerStyle),
-                  ),
-                  Expanded(flex: 2, child: Text('Sector', style: headerStyle)),
-                  Expanded(
-                    flex: 2,
-                    child: Text('Grupo económico', style: headerStyle),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text('Última gestión', style: headerStyle),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      logrados ? 'Monto' : 'Acción',
-                      style: headerStyle,
-                    ),
-                  ),
+                  if (!logrados) headerCell('Campaña', sort: true),
+                  headerCell('Cliente', flex: 3),
+                  headerCell('Producto', flex: 3),
+                  headerCell('Estatus', flex: 3),
+                  headerCell('Sector'),
+                  headerCell('Grupo económico'),
+                  headerCell('Última gestión'),
+                  headerCell(logrados ? 'Monto' : 'Acción'),
                 ],
               ),
             ),
@@ -135,6 +129,11 @@ class OpportunityTable extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    return ScrollableTableHost(
+      minWidth: logrados ? 1000 : 1200,
+      child: table,
     );
   }
 }

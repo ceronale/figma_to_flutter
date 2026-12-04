@@ -489,14 +489,9 @@ class _AgendaPageState extends State<AgendaPage> {
             children: [
               const CrmPageTitle(),
               const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Agenda',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
+              CrmPageToolbar(
+                title: 'Agenda',
+                actions: [
                   AppSectionTabs(
                     labels: const ['Calendario', 'Agendar masivo'],
                     selectedIndex: _mode == AgendaViewMode.semana ? 0 : 1,
@@ -581,12 +576,16 @@ class _AgendaPageState extends State<AgendaPage> {
           onEventTap: _openEdit,
         );
 
+        final weekScrollable = ScrollableTableHost(
+          minWidth: 900,
+          child: week,
+        );
         if (AppBreakpoints.isCompact(c.maxWidth) || c.maxWidth < 1000) {
           return ListView(
             children: [
               SizedBox(height: 360, child: day),
               const SizedBox(height: AppSpacing.xl),
-              SizedBox(height: 640, child: week),
+              SizedBox(height: 640, child: weekScrollable),
             ],
           );
         }
@@ -595,7 +594,7 @@ class _AgendaPageState extends State<AgendaPage> {
           children: [
             day,
             const SizedBox(width: AppSpacing.xl),
-            Expanded(child: week),
+            Expanded(child: weekScrollable),
           ],
         );
       },

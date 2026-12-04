@@ -183,22 +183,16 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
             children: [
               const CrmPageTitle(),
               const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Negocios logrados',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
+              CrmPageToolbar(
+                title: 'Negocios logrados',
+                actions: [
                   AppFilterButton(
                     active: _filtersOpen || !_filters.isEmpty,
                     activeCount: _filters.activeCount,
                     onPressed: () =>
                         setState(() => _filtersOpen = !_filtersOpen),
                   ),
-                  if (!_filters.isEmpty) ...[
-                    const SizedBox(width: AppSpacing.xs),
+                  if (!_filters.isEmpty)
                     AppFilterClearButton(
                       onPressed: () => setState(() {
                         _filters = const OpportunityFilters();
@@ -206,15 +200,13 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
                         _filtersOpen = false;
                       }),
                     ),
-                  ],
-                  const SizedBox(width: AppSpacing.sm),
-                  AppSearchField(
-                    hint: 'Nombre, apellido o cédula/RIF',
-                    controller: _searchCtrl,
-                    width: AppBreakpoints.ofCompact(context) ? 180 : 280,
-                    onChanged: _onSearchChanged,
-                  ),
                 ],
+                search: AppSearchField(
+                  hint: 'Nombre, apellido o cédula/RIF',
+                  controller: _searchCtrl,
+                  width: AppBreakpoints.ofCompact(context) ? null : 280,
+                  onChanged: _onSearchChanged,
+                ),
               ),
             ],
           ),
@@ -233,20 +225,17 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            ScrollableTableHost(
-                              minWidth: 1100,
-                              child: OpportunityTable(
-                                variant: OpportunityTableVariant.logrados,
-                                rows: _pageRows,
-                                emptyTitle: _searchQuery.trim().isEmpty &&
-                                        _filters.isEmpty
-                                    ? 'Sin negocios logrados'
-                                    : 'Sin resultados',
-                                emptySubtitle: _searchQuery.trim().isEmpty &&
-                                        _filters.isEmpty
-                                    ? 'Aquí aparecerán los negocios finiquitados.'
-                                    : 'Prueba otra búsqueda o limpia los filtros.',
-                              ),
+                            OpportunityTable(
+                              variant: OpportunityTableVariant.logrados,
+                              rows: _pageRows,
+                              emptyTitle: _searchQuery.trim().isEmpty &&
+                                      _filters.isEmpty
+                                  ? 'Sin negocios logrados'
+                                  : 'Sin resultados',
+                              emptySubtitle: _searchQuery.trim().isEmpty &&
+                                      _filters.isEmpty
+                                  ? 'Aquí aparecerán los negocios finiquitados.'
+                                  : 'Prueba otra búsqueda o limpia los filtros.',
                             ),
                             AppPagination(
                               page: page,

@@ -85,14 +85,9 @@ class _ResumenPageState extends State<ResumenPage> {
         children: [
           const CrmPageTitle(),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Resumen',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
+          CrmPageToolbar(
+            title: 'Resumen',
+            actions: [
               if (_data != null)
                 Text(
                   _data!.periodoLabel,
@@ -116,10 +111,7 @@ class _ResumenPageState extends State<ResumenPage> {
                     const SizedBox(height: AppSpacing.xxl),
                     Expanded(
                       child: SingleChildScrollView(
-                        child: ScrollableTableHost(
-                          minWidth: 900,
-                          child: FunnelTable(rows: _data!.funnel),
-                        ),
+                        child: FunnelTable(rows: _data!.funnel),
                       ),
                     ),
                   ],
