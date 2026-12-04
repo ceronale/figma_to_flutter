@@ -14,6 +14,7 @@ class AppMonthCalendar extends StatelessWidget {
     this.onPrevMonth,
     this.onNextMonth,
     this.onSelectDay,
+    this.expandToHeight = true,
   });
 
   final DateTime month;
@@ -24,6 +25,9 @@ class AppMonthCalendar extends StatelessWidget {
   final VoidCallback? onPrevMonth;
   final VoidCallback? onNextMonth;
   final ValueChanged<DateTime>? onSelectDay;
+
+  /// Si false, usa alto natural de celdas (evita calendario “chato” en paneles).
+  final bool expandToHeight;
 
   bool _marked(DateTime d) => markedDays.any((m) => AgendaDate.isSameDay(m, d));
 
@@ -130,7 +134,8 @@ class AppMonthCalendar extends StatelessWidget {
               );
             }
 
-            if (!bounded) {
+            final useNatural = !bounded || !expandToHeight;
+            if (useNatural) {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

@@ -367,6 +367,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
         borderRadius: AppRadii.borderMd,
         side: const BorderSide(color: AppColors.border),
       ),
+      clipBehavior: Clip.hardEdge,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -391,30 +392,32 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
             ),
             if (selected.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 child: Text(
                   'Selecciona clientes a la izquierda para agendar visitas.',
                   style: textTheme.bodySmall,
                 ),
               )
             else
-              // Chips con tope de alto: no empujan/aplastan el calendario.
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 88),
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      for (final p in selected)
-                        InputChip(
-                          label: Text(p.name),
-                          onDeleted: () => _toggle(p.id),
-                          backgroundColor: AppColors.statusProspecto,
-                          side: const BorderSide(color: AppColors.border),
-                        ),
-                    ],
-                  ),
+              // Una sola fila horizontal: no crece hacia abajo ni aplasta el mes.
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: selected.length,
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(width: AppSpacing.sm),
+                  itemBuilder: (context, i) {
+                    final p = selected[i];
+                    return InputChip(
+                      label: Text(p.name),
+                      onDeleted: () => _toggle(p.id),
+                      backgroundColor: AppColors.statusProspecto,
+                      side: const BorderSide(color: AppColors.border),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    );
+                  },
                 ),
               ),
             const SizedBox(height: AppSpacing.md),
@@ -428,40 +431,50 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, c) {
-                  final cal = SizedBox(
-                    width: 300,
-                    height: 340,
-                    child: AppMonthCalendar(
-                      month: _month,
-                      selectedDay: _selectedDay,
-                      today: widget.today,
-                      markedDays: _markedDays,
-                      onPrevMonth: () => setState(() {
-                        _month = DateTime(_month.year, _month.month - 1);
-                      }),
-                      onNextMonth: () => setState(() {
-                        _month = DateTime(_month.year, _month.month + 1);
-                      }),
-                      onSelectDay: (d) => setState(() {
-                        _selectedDay = d;
-                        _month = DateTime(d.year, d.month);
-                      }),
-                    ),
+                  final calendar = AppMonthCalendar(
+                    month: _month,
+                    selectedDay: _selectedDay,
+                    today: widget.today,
+                    markedDays: _markedDays,
+                    expandToHeight: false,
+                    onPrevMonth: () => setState(() {
+                      _month = DateTime(_month.year, _month.month - 1);
+                    }),
+                    onNextMonth: () => setState(() {
+                      _month = DateTime(_month.year, _month.month + 1);
+                    }),
+                    onSelectDay: (d) => setState(() {
+                      _selectedDay = d;
+                      _month = DateTime(d.year, d.month);
+                    }),
                   );
                   final dayPanel = _daySlots(context, selected);
                   if (c.maxWidth < 640) {
-                    return ListView(
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Align(alignment: Alignment.topLeft, child: cal),
-                        const SizedBox(height: AppSpacing.lg),
-                        SizedBox(height: 360, child: dayPanel),
+                        // Sin height forzada → celdas naturales (no “chato”).
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: SizedBox(width: 300, child: calendar),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Expanded(child: dayPanel),
                       ],
                     );
                   }
+                  // stretch: el panel de horas hereda altura y scrollea;
+                  // el mes queda arriba con tamaño natural.
                   return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      cal,
+                      SizedBox(
+                        width: 300,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: calendar,
+                        ),
+                      ),
                       const SizedBox(width: AppSpacing.lg),
                       Expanded(child: dayPanel),
                     ],
@@ -497,6 +510,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
               thumbVisibility: true,
               child: ListView.separated(
                 controller: _slotsScrollCtrl,
+                padding: const EdgeInsets.only(right: 10, bottom: AppSpacing.md),
                 itemCount: selected.length,
                 separatorBuilder: (_, __) =>
                     const SizedBox(height: AppSpacing.md),
