@@ -52,6 +52,11 @@ class AppSelectField<T> extends StatelessWidget {
           borderRadius: AppRadii.borderSm,
           borderSide: const BorderSide(color: AppColors.accent),
         ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: AppRadii.borderSm,
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
+        ),
+        errorMaxLines: 2,
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(

@@ -2,7 +2,11 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../utils/app_input.dart';
+
 /// Canonical text field — same type scale & padding as [AppSelectField].
+///
+/// Usa [kind] para teclado + formatters estándar del CRM.
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
@@ -23,6 +27,7 @@ class AppTextField extends StatelessWidget {
     this.prefixIcon,
     this.inputFormatters,
     this.autofocus = false,
+    this.kind,
   });
 
   final String label;
@@ -43,14 +48,29 @@ class AppTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final bool autofocus;
 
+  /// Si se setea, aplica teclado + máscaras de [AppInput] (se pueden
+  /// combinar con [inputFormatters] extra).
+  final AppInputKind? kind;
+
   static const fieldPadding = EdgeInsets.symmetric(
     horizontal: AppSpacing.md,
     vertical: AppSpacing.md,
   );
 
+  static const _errorBorder = BorderSide(color: AppColors.accent);
+  static const _focusErrorBorder =
+      BorderSide(color: AppColors.accent, width: 1.4);
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final resolvedKeyboard = keyboardType ??
+        (kind == null ? null : AppInput.keyboardType(kind!));
+    final resolvedFormatters = <TextInputFormatter>[
+      if (kind != null) ...AppInput.formatters(kind!),
+      ...?inputFormatters,
+    ];
+
     return TextField(
       controller: controller,
       onChanged: onChanged,
@@ -60,9 +80,10 @@ class AppTextField extends StatelessWidget {
       enabled: enabled,
       maxLines: maxLines,
       minLines: minLines,
-      keyboardType: keyboardType,
+      keyboardType: resolvedKeyboard,
       textInputAction: textInputAction,
-      inputFormatters: inputFormatters,
+      inputFormatters:
+          resolvedFormatters.isEmpty ? null : resolvedFormatters,
       autofocus: autofocus,
       style: textTheme.bodyMedium,
       decoration: InputDecoration(
@@ -71,6 +92,7 @@ class AppTextField extends StatelessWidget {
         hintText: hint,
         hintStyle: textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
         errorText: errorText,
+        errorMaxLines: 2,
         isDense: true,
         filled: true,
         fillColor: AppColors.surface,
@@ -88,7 +110,11 @@ class AppTextField extends StatelessWidget {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadii.borderSm,
-          borderSide: const BorderSide(color: AppColors.accent),
+          borderSide: _errorBorder,
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: AppRadii.borderSm,
+          borderSide: _focusErrorBorder,
         ),
       ),
     );

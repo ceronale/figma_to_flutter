@@ -170,6 +170,11 @@ class _AppSearchableSelectState<T> extends State<AppSearchableSelect<T>> {
             borderRadius: AppRadii.borderSm,
             borderSide: const BorderSide(color: AppColors.accent),
           ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: AppRadii.borderSm,
+            borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
+          ),
+          errorMaxLines: 2,
         ),
         child: InkWell(
           onTap: widget.enabled && widget.onChanged != null ? _toggle : null,

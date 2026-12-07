@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/agenda_models.dart';
+import '../utils/app_input.dart';
 import 'app_close_button.dart';
 import 'app_overlay_focus.dart';
 import 'app_primary_button.dart';
@@ -90,6 +91,7 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
   late final TextEditingController _notesCtrl =
       TextEditingController(text: _initialNotes);
   String? _error;
+  bool _attempted = false;
 
   @override
   void initState() {
@@ -121,9 +123,30 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
       _topicCtrl.text.trim() != _initialTopic ||
       _notesCtrl.text.trim() != _initialNotes;
 
+  String? get _clientError =>
+      _attempted ? AppInput.validateSelect(_client) : null;
+  String? get _topicError => AppInput.validate(
+        AppInputKind.text,
+        _topicCtrl.text,
+        required: _attempted,
+      );
+  String? get _notesError => AppInput.validate(
+        AppInputKind.comments,
+        _notesCtrl.text,
+      );
+
+  bool get _fieldsValid =>
+      AppInput.validateSelect(_client) == null &&
+      AppInput.validate(
+            AppInputKind.text,
+            _topicCtrl.text,
+            required: true,
+          ) ==
+          null &&
+      AppInput.validate(AppInputKind.comments, _notesCtrl.text) == null;
+
   bool get _canSubmit {
-    final hasClient = _client != null && _client!.trim().isNotEmpty;
-    if (!hasClient) return false;
+    // Errores de campo se muestran al pulsar; aquí solo bloquea editar sin cambios.
     if (widget.isEditing) return _hasChanges;
     return true;
   }
@@ -139,11 +162,12 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
   }
 
   void _submit() {
-    if (!_canSubmit) return;
-    if (_client == null || _client!.trim().isEmpty) {
-      setState(() => _error = 'Selecciona un cliente.');
-      return;
-    }
+    setState(() {
+      _attempted = true;
+      _error = null;
+    });
+    if (!_fieldsValid) return;
+    if (widget.isEditing && !_hasChanges) return;
     if (_endHour <= _startHour) {
       setState(() => _error = 'La hora fin debe ser posterior al inicio.');
       return;
@@ -155,15 +179,12 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
       );
       return;
     }
-    final topic = _topicCtrl.text.trim().isEmpty
-        ? 'Cita comercial'
-        : _topicCtrl.text.trim();
     widget.onConfirm?.call(
       AgendaEventDraft(
         start: DateTime(_day.year, _day.month, _day.day, _startHour),
         end: DateTime(_day.year, _day.month, _day.day, _endHour),
         clientName: _client!.trim(),
-        topic: topic,
+        topic: _topicCtrl.text.trim(),
         notes: _notesCtrl.text.trim(),
       ),
     );
@@ -224,6 +245,7 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                             value: _client,
                             options: widget.clients,
                             searchHint: 'Nombre, apellido o cédula/RIF',
+                            errorText: _clientError,
                             onChanged: (v) => setState(() {
                               _client = v;
                               _error = null;
@@ -308,12 +330,16 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                           const SizedBox(height: AppSpacing.md),
                           AppTextField(
                             label: 'Motivo / tema',
+                            kind: AppInputKind.text,
                             controller: _topicCtrl,
+                            errorText: _topicError,
                           ),
                           const SizedBox(height: AppSpacing.md),
                           AppTextField(
                             label: 'Notas adicionales (opcional)',
+                            kind: AppInputKind.comments,
                             controller: _notesCtrl,
+                            errorText: _notesError,
                             maxLines: 4,
                             minLines: 3,
                           ),

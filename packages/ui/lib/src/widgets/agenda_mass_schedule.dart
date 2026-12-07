@@ -2,6 +2,7 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../models/agenda_models.dart';
+import '../utils/app_input.dart';
 import '../utils/search_normalize.dart';
 import 'app_filter_bar.dart';
 import 'app_filter_select.dart';
@@ -506,6 +507,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                           AppTextField(
                             label: 'Notas (opcional)',
                             hint: 'Agregar notas…',
+                            kind: AppInputKind.comments,
                             controller: _noteCtrls[p.id],
                           ),
                         ],

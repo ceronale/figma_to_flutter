@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/opportunity.dart';
+import '../utils/app_input.dart';
 import 'app_close_button.dart';
 import 'app_inline_select.dart';
 import 'app_overlay_focus.dart';
@@ -58,6 +59,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
   ];
   OpportunityStatus? _bulkStatus;
   bool _loading = false;
+  bool _attempted = false;
 
   static OpportunityStatus _canonical(OpportunityStatus s) =>
       s == OpportunityStatus.negociacion ? OpportunityStatus.enAnalisis : s;
@@ -116,6 +118,30 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
   bool get _hasChanges =>
       _section == _GestionSection.individual ? _individualDirty : _bulkDirty;
 
+  String? get _nameError => AppInput.validate(
+        AppInputKind.personName,
+        _nameCtrl.text,
+        required: _attempted,
+      );
+  String? get _amountError => AppInput.validate(
+        AppInputKind.amount,
+        _amountCtrl.text,
+      );
+  String? get _commentsError => AppInput.validate(
+        AppInputKind.comments,
+        _commentsCtrl.text,
+      );
+
+  bool get _individualValid =>
+      AppInput.validate(
+            AppInputKind.personName,
+            _nameCtrl.text,
+            required: true,
+          ) ==
+          null &&
+      AppInput.validate(AppInputKind.amount, _amountCtrl.text) == null &&
+      AppInput.validate(AppInputKind.comments, _commentsCtrl.text) == null;
+
   void _applyBulkStatus() {
     if (_bulkStatus == null) return;
     setState(() {
@@ -127,6 +153,10 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
 
   Future<void> _submit() async {
     if (!_hasChanges) return;
+    if (_section == _GestionSection.individual) {
+      setState(() => _attempted = true);
+      if (!_individualValid) return;
+    }
     setState(() => _loading = true);
     try {
       if (_section == _GestionSection.individual) {
@@ -263,21 +293,26 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
         AppTextField(
           label: 'Nombre de contacto',
           hint: 'Contacto en la empresa',
+          kind: AppInputKind.personName,
           controller: _nameCtrl,
           enabled: !_loading,
+          errorText: _nameError,
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
           label: 'Monto logrado',
+          kind: AppInputKind.amount,
           controller: _amountCtrl,
           enabled: !_loading,
-          keyboardType: TextInputType.number,
+          errorText: _amountError,
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
           label: 'Comentarios',
+          kind: AppInputKind.comments,
           controller: _commentsCtrl,
           enabled: !_loading,
+          errorText: _commentsError,
           maxLines: 4,
           minLines: 3,
         ),

@@ -78,7 +78,8 @@ void main() {
 
     await tester.tap(find.text('Inversiones Andinas, C.A.'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Clientes seleccionados (1)'), findsOneWidget);
+    expect(find.text('Limpiar selección'), findsOneWidget);
+    expect(find.text('Hora'), findsWidgets);
 
     await tester.tap(find.text('Guardar agenda'));
     await tester.pumpAndSettle();
@@ -135,7 +136,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Reserva de cita'), findsNothing);
-    expect(find.textContaining('citas agendadas'), findsOneWidget);
+    expect(find.text('Citas del día'), findsOneWidget);
   });
 
   testWidgets('Agenda opens edit panel for existing event', (tester) async {

@@ -2,6 +2,7 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../utils/app_input.dart';
 import 'app_close_button.dart';
 import 'app_overlay_focus.dart';
 import 'app_primary_button.dart';
@@ -89,6 +90,7 @@ class _AddProspectModalState extends State<AddProspectModal> {
   bool _loading = false;
   bool _lookingUp = false;
   String? _lookupHint;
+  bool _attempted = false;
 
   @override
   void initState() {
@@ -120,17 +122,61 @@ class _AddProspectModalState extends State<AddProspectModal> {
     if (mounted) setState(() {});
   }
 
-  bool get _canSubmit =>
-      _rifCtrl.text.trim().isNotEmpty &&
-      _clientNameCtrl.text.trim().isNotEmpty &&
-      _contactType != null &&
-      _product != null &&
-      _contactNameCtrl.text.trim().isNotEmpty;
+  String? get _rifError => AppInput.validate(
+        AppInputKind.rif,
+        _rifCtrl.text,
+        required: _attempted,
+      );
+  String? get _clientNameError => AppInput.validate(
+        AppInputKind.companyName,
+        _clientNameCtrl.text,
+        required: _attempted,
+      );
+  String? get _contactNameError => AppInput.validate(
+        AppInputKind.personName,
+        _contactNameCtrl.text,
+        required: _attempted,
+      );
+  String? get _commentsError => AppInput.validate(
+        AppInputKind.comments,
+        _commentsCtrl.text,
+      );
+  String? get _contactTypeError =>
+      _attempted ? AppInput.validateSelect(_contactType) : null;
+  String? get _productError =>
+      _attempted ? AppInput.validateSelect(_product) : null;
+
+  bool get _formValid =>
+      AppInput.validate(
+            AppInputKind.rif,
+            _rifCtrl.text,
+            required: true,
+          ) ==
+          null &&
+      AppInput.validate(
+            AppInputKind.companyName,
+            _clientNameCtrl.text,
+            required: true,
+          ) ==
+          null &&
+      AppInput.validate(
+            AppInputKind.personName,
+            _contactNameCtrl.text,
+            required: true,
+          ) ==
+          null &&
+      AppInput.validate(AppInputKind.comments, _commentsCtrl.text) == null &&
+      AppInput.validateSelect(_contactType) == null &&
+      AppInput.validateSelect(_product) == null;
 
   Future<void> _lookupClient() async {
     final lookup = widget.onLookupClient;
-    final id = _rifCtrl.text.trim();
-    if (lookup == null || id.isEmpty) return;
+    final id = _rifCtrl.text.trim().toUpperCase();
+    final rifErr = AppInput.validate(AppInputKind.rif, id, required: true);
+    if (lookup == null || rifErr != null) {
+      setState(() => _attempted = true);
+      return;
+    }
     setState(() {
       _lookingUp = true;
       _lookupHint = null;
@@ -152,10 +198,12 @@ class _AddProspectModalState extends State<AddProspectModal> {
   }
 
   Future<void> _submit() async {
-    if (!_canSubmit || _loading) return;
+    if (_loading) return;
+    setState(() => _attempted = true);
+    if (!_formValid) return;
     setState(() => _loading = true);
     final draft = AddProspectDraft(
-      clientId: _rifCtrl.text.trim(),
+      clientId: _rifCtrl.text.trim().toUpperCase(),
       clientName: _clientNameCtrl.text.trim(),
       contactType: _contactType!,
       product: _product!,
@@ -220,9 +268,11 @@ class _AddProspectModalState extends State<AddProspectModal> {
                           children: [
                             AppTextField(
                               label: 'Cédula-RIF',
-                              hint: 'V1234567 (Sin caracteres especiales)',
+                              hint: 'V12345678',
+                              kind: AppInputKind.rif,
                               controller: _rifCtrl,
                               enabled: !_loading && !_lookingUp,
+                              errorText: _rifError,
                               onEditingComplete: _lookupClient,
                               onSubmitted: (_) => _lookupClient(),
                             ),
@@ -244,14 +294,17 @@ class _AddProspectModalState extends State<AddProspectModal> {
                             AppTextField(
                               label: 'Nombre del Cliente',
                               hint: 'Empresa o persona',
+                              kind: AppInputKind.companyName,
                               controller: _clientNameCtrl,
                               enabled: !_loading,
+                              errorText: _clientNameError,
                             ),
                             const SizedBox(height: AppSpacing.md),
                             AppSelectField<String>(
                               label: 'Tipo Contacto',
                               value: _contactType,
                               enabled: !_loading,
+                              errorText: _contactTypeError,
                               items: [
                                 for (final t in widget.contactTypeOptions)
                                   DropdownMenuItem(value: t, child: Text(t)),
@@ -265,6 +318,7 @@ class _AddProspectModalState extends State<AddProspectModal> {
                               label: 'Producto a Ofrecer',
                               value: _product,
                               enabled: !_loading,
+                              errorText: _productError,
                               items: [
                                 for (final p in widget.productOptions)
                                   DropdownMenuItem(value: p, child: Text(p)),
@@ -277,15 +331,19 @@ class _AddProspectModalState extends State<AddProspectModal> {
                             AppTextField(
                               label: 'Nombre de Contacto',
                               hint: 'Contacto en la empresa',
+                              kind: AppInputKind.personName,
                               controller: _contactNameCtrl,
                               enabled: !_loading,
+                              errorText: _contactNameError,
                             ),
                             const SizedBox(height: AppSpacing.md),
                             AppTextField(
                               label: 'Comentario',
                               hint: 'Notas adicionales',
+                              kind: AppInputKind.comments,
                               controller: _commentsCtrl,
                               enabled: !_loading,
+                              errorText: _commentsError,
                               maxLines: 4,
                               minLines: 3,
                             ),
@@ -315,8 +373,7 @@ class _AddProspectModalState extends State<AddProspectModal> {
                             label: 'Añadir Prospecto',
                             icon: Icons.person_add_alt_1,
                             loading: _loading,
-                            onPressed:
-                                _loading || !_canSubmit ? null : _submit,
+                            onPressed: _loading ? null : _submit,
                           ),
                         ],
                       ),

@@ -42,4 +42,5 @@ export 'src/models/agenda_models.dart';
 export 'src/models/client_bank_product.dart';
 export 'src/models/opportunity.dart';
 export 'src/models/negocios_activos_ui_state.dart';
+export 'src/utils/app_input.dart';
 export 'src/utils/search_normalize.dart';
