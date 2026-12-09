@@ -33,6 +33,7 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
   bool _loadError = false;
   String? _loadErrorMessage;
   int _page = 1;
+  AppSortState _sort = const AppSortState();
   bool _started = false;
 
   @override
@@ -137,14 +138,17 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
     }).toList();
   }
 
+  List<Opportunity> get _sortedFiltered =>
+      sortOpportunities(_filtered, _sort);
+
   int get _totalPages {
-    final n = _filtered.length;
+    final n = _sortedFiltered.length;
     if (n == 0) return 1;
     return (n / widget.pageSize).ceil();
   }
 
   List<Opportunity> get _pageRows {
-    final all = _filtered;
+    final all = _sortedFiltered;
     if (all.isEmpty) return const [];
     final page = _page.clamp(1, _totalPages);
     final start = (page - 1) * widget.pageSize;
@@ -174,7 +178,7 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
 
   @override
   Widget build(BuildContext context) {
-    final filteredCount = _filtered.length;
+    final filteredCount = _sortedFiltered.length;
     final totalPages = _totalPages;
     final page = _page.clamp(1, totalPages);
 
@@ -232,6 +236,11 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
                               child: OpportunityTable(
                                 variant: OpportunityTableVariant.logrados,
                                 rows: _pageRows,
+                                sort: _sort,
+                                onSortChanged: (s) => setState(() {
+                                  _sort = s;
+                                  _page = 1;
+                                }),
                                 emptyTitle: _searchQuery.trim().isEmpty &&
                                         _filters.isEmpty
                                     ? 'Sin negocios logrados'

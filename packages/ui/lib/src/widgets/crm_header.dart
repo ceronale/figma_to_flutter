@@ -3,16 +3,24 @@ import 'package:flutter/material.dart';
 
 import 'crm_brand_assets.dart';
 
-/// Barra superior elegante: marca Mercantil + producto + usuario.
+/// Barra superior elegante: menú + marca Mercantil + producto + usuario.
 class CrmHeader extends StatelessWidget {
   const CrmHeader({
     super.key,
     this.productName = 'Gestión de Negocios DESA',
     this.userInitials = 'AA',
+    this.navExpanded = true,
+    this.onToggleNav,
   });
 
   final String productName;
   final String userInitials;
+
+  /// Sidebar visible (desktop). Controla el ícono del hamburger.
+  final bool navExpanded;
+
+  /// Si no es null, muestra hamburger a la izquierda.
+  final VoidCallback? onToggleNav;
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +35,26 @@ class CrmHeader extends StatelessWidget {
         child: SizedBox(
           height: 56,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: Row(
               children: [
+                if (onToggleNav != null) ...[
+                  IconButton(
+                    tooltip: navExpanded
+                        ? 'Ocultar menú (pantalla completa)'
+                        : 'Mostrar menú',
+                    onPressed: onToggleNav,
+                    icon: Icon(
+                      navExpanded ? Icons.menu_open : Icons.menu,
+                      color: AppColors.surface,
+                    ),
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                      foregroundColor: AppColors.surface,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
                 Semantics(
                   label: 'Mercantil',
                   child: Row(

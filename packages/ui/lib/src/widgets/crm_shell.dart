@@ -5,8 +5,8 @@ import 'crm_header.dart';
 import 'crm_sidebar.dart';
 import 'responsive_scope.dart';
 
-/// Adaptive CRM chrome: drawer &lt; 600, rail/sidebar ≥ 600.
-class CrmShell extends StatelessWidget {
+/// Adaptive CRM chrome: drawer &lt; 600; desktop con hamburger para fullscreen.
+class CrmShell extends StatefulWidget {
   const CrmShell({
     super.key,
     required this.selected,
@@ -19,6 +19,16 @@ class CrmShell extends StatelessWidget {
   final ValueChanged<CrmNavItem>? onSelect;
 
   @override
+  State<CrmShell> createState() => _CrmShellState();
+}
+
+class _CrmShellState extends State<CrmShell> {
+  /// Desktop/tablet: sidebar visible por defecto.
+  bool _navExpanded = true;
+
+  void _toggleNav() => setState(() => _navExpanded = !_navExpanded);
+
+  @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -28,8 +38,8 @@ class CrmShell extends StatelessWidget {
         final content = ContentMaxWidth(
           child: PageFadeBody(
             child: KeyedSubtree(
-              key: ValueKey(selected),
-              child: body,
+              key: ValueKey(widget.selected),
+              child: widget.body,
             ),
           ),
         );
@@ -48,11 +58,11 @@ class CrmShell extends StatelessWidget {
             drawer: Drawer(
               child: SafeArea(
                 child: CrmSidebar(
-                  selected: selected,
+                  selected: widget.selected,
                   width: double.infinity,
                   onSelect: (item) {
                     Navigator.of(context).maybePop();
-                    onSelect?.call(item);
+                    widget.onSelect?.call(item);
                   },
                 ),
               ),
@@ -65,17 +75,21 @@ class CrmShell extends StatelessWidget {
           backgroundColor: AppColors.surfaceMuted,
           body: Column(
             children: [
-              const CrmHeader(),
+              CrmHeader(
+                navExpanded: _navExpanded,
+                onToggleNav: _toggleNav,
+              ),
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CrmSidebar(
-                      selected: selected,
-                      onSelect: onSelect,
-                      width: medium ? 72 : 220,
-                      compact: medium,
-                    ),
+                    if (_navExpanded)
+                      CrmSidebar(
+                        selected: widget.selected,
+                        onSelect: widget.onSelect,
+                        width: medium ? 72 : 220,
+                        compact: medium,
+                      ),
                     Expanded(child: content),
                   ],
                 ),

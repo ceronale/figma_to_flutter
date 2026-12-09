@@ -167,6 +167,8 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
                                 alertClientId: alertId,
                                 onViewDetail: vm.openDetail,
                                 onEditManagement: vm.openEdit,
+                                sort: vm.sort,
+                                onSortChanged: vm.setSort,
                                 emptyTitle: vm.searchQuery.trim().isEmpty &&
                                         vm.filters.isEmpty
                                     ? 'Sin oportunidades'

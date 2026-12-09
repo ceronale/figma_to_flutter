@@ -1,6 +1,7 @@
 import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 
+import '../utils/app_table_sort.dart';
 import 'responsive_scope.dart';
 
 class FunnelRow {
@@ -19,10 +20,47 @@ class FunnelRow {
   final bool isTotal;
 }
 
-class FunnelTable extends StatelessWidget {
+abstract final class FunnelSortColumns {
+  static const action = 'action';
+  static const prospecto = 'prospecto';
+  static const analisis = 'analisis';
+  static const logrado = 'logrado';
+}
+
+class FunnelTable extends StatefulWidget {
   const FunnelTable({super.key, required this.rows});
 
   final List<FunnelRow> rows;
+
+  @override
+  State<FunnelTable> createState() => _FunnelTableState();
+}
+
+class _FunnelTableState extends State<FunnelTable> {
+  AppSortState _sort = const AppSortState();
+
+  List<FunnelRow> get _displayRows {
+    final data = widget.rows.where((r) => !r.isTotal).toList();
+    final totals = widget.rows.where((r) => r.isTotal).toList();
+    final sorted = !_sort.isActive || _sort.columnId == null
+        ? data
+        : stableSorted(
+            data,
+            (a, b) => _compareFunnel(a, b, _sort.columnId!),
+            descending: _sort.direction == AppSortDirection.desc,
+          );
+    return [...sorted, ...totals];
+  }
+
+  int _compareFunnel(FunnelRow a, FunnelRow b, String columnId) {
+    return switch (columnId) {
+      FunnelSortColumns.action => compareText(a.action, b.action),
+      FunnelSortColumns.prospecto => a.prospecto.compareTo(b.prospecto),
+      FunnelSortColumns.analisis => a.analisis.compareTo(b.analisis),
+      FunnelSortColumns.logrado => a.logrado.compareTo(b.logrado),
+      _ => 0,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +68,22 @@ class FunnelTable extends StatelessWidget {
           color: AppColors.surface,
           fontWeight: FontWeight.w600,
         );
+
+    Widget sortHeader(String label, String columnId, {int flex = 1}) {
+      return Expanded(
+        flex: flex,
+        child: AppSortHeader(
+          label: label,
+          columnId: columnId,
+          sort: _sort,
+          onSort: (id) => setState(() => _sort = _sort.forColumn(id)),
+          style: headerStyle,
+          light: true,
+          textAlign: flex == 1 ? TextAlign.center : TextAlign.start,
+        ),
+      );
+    }
+
     final table = DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -55,46 +109,18 @@ class FunnelTable extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Expanded(
+                  sortHeader(
+                    'Acción Comercial',
+                    FunnelSortColumns.action,
                     flex: 3,
-                    child: Text(
-                      'Acción Comercial',
-                      style: headerStyle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ),
-                  Expanded(
-                    child: Text(
-                      'Por Contactar',
-                      style: headerStyle,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'En Proceso',
-                      style: headerStyle,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Negocio logrado',
-                      style: headerStyle,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+                  sortHeader('Por Contactar', FunnelSortColumns.prospecto),
+                  sortHeader('En Proceso', FunnelSortColumns.analisis),
+                  sortHeader('Negocio logrado', FunnelSortColumns.logrado),
                 ],
               ),
             ),
-            for (final r in rows) _FunnelDataRow(row: r),
+            for (final r in _displayRows) _FunnelDataRow(row: r),
           ],
         ),
       ),

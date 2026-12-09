@@ -47,6 +47,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   String? _prospectError;
   String? _editError;
   int _page = 1;
+  AppSortState _sort = const AppSortState();
   List<DimItemDto> _accionesDim = const [];
   List<DimItemDto> _tiposContactoDim = const [];
 
@@ -64,6 +65,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   String? get prospectError => _prospectError;
   String? get editError => _editError;
   int get page => _page;
+  AppSortState get sort => _sort;
   List<DimItemDto> get accionesDim => _accionesDim;
   List<DimItemDto> get tiposContactoDim => _tiposContactoDim;
 
@@ -100,20 +102,28 @@ class NegociosActivosViewModel extends ChangeNotifier {
     }).toList();
   }
 
+  List<Opportunity> get sortedFiltered => sortOpportunities(filtered, _sort);
+
   int get totalPages {
-    final n = filtered.length;
+    final n = sortedFiltered.length;
     if (n == 0) return 1;
     return (n / pageSize).ceil();
   }
 
   List<Opportunity> get pageRows {
-    final all = filtered;
+    final all = sortedFiltered;
     if (all.isEmpty) return const [];
     final page = _page.clamp(1, totalPages);
     final start = (page - 1) * pageSize;
     final end = (start + pageSize).clamp(0, all.length);
     if (start >= all.length) return const [];
     return all.sublist(start, end);
+  }
+
+  void setSort(AppSortState next) {
+    _sort = next;
+    _page = 1;
+    notifyListeners();
   }
 
   Opportunity? get selected {
