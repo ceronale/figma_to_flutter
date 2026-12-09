@@ -31,13 +31,7 @@ Opportunity opportunityFromSeguimiento(SeguimientoClienteDto dto) {
 }
 
 /// UI → `idStatus` (1–4).
-int statusIdFromUi(OpportunityStatus status) => switch (status) {
-      OpportunityStatus.prospecto => 1,
-      OpportunityStatus.enAnalisis => 2,
-      OpportunityStatus.negociacion => 2, // legacy → En Proceso
-      OpportunityStatus.logrado => 3,
-      OpportunityStatus.noLogrado => 4,
-    };
+int statusIdFromUi(OpportunityStatus status) => status.apiId;
 
 /// Esp por status (sin acción). Preferir [resolveIdStatusEsp] con idAccion.
 int statusEspIdFromUi(OpportunityStatus status, {int? idAccionComerc}) =>
@@ -48,10 +42,10 @@ int statusEspIdFromUi(OpportunityStatus status, {int? idAccionComerc}) =>
 
 /// Body PATCH.
 ///
-/// - Si el estatus **no** cambió: no manda `idStatus`/`idStatusEsp` (solo
-///   coment / contacto / monto) para no forzar un esp inventado.
-/// - Si cambió: manda terna válida `(idAccionComerc, idStatus) → idStatusEsp`
-///   según `dim-status-accion-comercial` (no usamos statusEsp en UI).
+/// - Si estatus **y** status esp no cambian: solo meta (coment / contacto /
+///   monto) — no fuerza un esp inventado.
+/// - Si cambia status o esp: manda terna `idStatus` + `idStatusEsp` (elige el
+///   esp de UI si viene; si no, resuelve por `dim-status-accion-comercial`).
 FormularioPatchRequest patchFromOpportunity(
   Opportunity o, {
   Opportunity? before,
@@ -60,7 +54,10 @@ FormularioPatchRequest patchFromOpportunity(
   final beforeStatusId = before != null
       ? (before.idStatus ?? statusIdFromUi(before.status))
       : o.idStatus;
+  final beforeEsp = before?.idStatusEsp;
   final statusUnchanged = beforeStatusId != null && beforeStatusId == idStatus;
+  final espUnchanged =
+      beforeEsp != null && o.idStatusEsp != null && beforeEsp == o.idStatusEsp;
 
   final nomContacto =
       o.companyContact.trim().isEmpty ? null : o.companyContact.trim();
@@ -68,7 +65,7 @@ FormularioPatchRequest patchFromOpportunity(
   final mtoOport =
       o.amountAchieved.trim().isEmpty ? null : o.amountAchieved.trim();
 
-  if (statusUnchanged) {
+  if (statusUnchanged && (o.idStatusEsp == null || espUnchanged)) {
     return FormularioPatchRequest(
       nomContacto: nomContacto,
       coment: coment,
@@ -76,12 +73,19 @@ FormularioPatchRequest patchFromOpportunity(
     );
   }
 
+  // Esp de UI solo si el usuario lo cambió, o si solo cambió el esp.
+  // Si cambió el status y el esp sigue siendo el anterior, resolver terna.
+  final useUiEsp = o.idStatusEsp != null &&
+      (statusUnchanged || o.idStatusEsp != beforeEsp);
+
   return FormularioPatchRequest(
     idStatus: idStatus,
-    idStatusEsp: resolveIdStatusEsp(
-      idStatus: idStatus,
-      idAccionComerc: o.idAccionComerc,
-    ),
+    idStatusEsp: useUiEsp
+        ? o.idStatusEsp
+        : resolveIdStatusEsp(
+            idStatus: idStatus,
+            idAccionComerc: o.idAccionComerc,
+          ),
     nomContacto: nomContacto,
     coment: coment,
     mtoOport: mtoOport,

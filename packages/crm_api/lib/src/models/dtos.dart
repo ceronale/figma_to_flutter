@@ -45,6 +45,36 @@ class DimItemDto {
             '',
         raw: json,
       );
+
+  factory DimItemDto.fromStatusEsp(Map<String, dynamic> json) => DimItemDto(
+        id: '${json['idStatusEsp'] ?? json['id'] ?? ''}',
+        label: (json['descripStatusEsp'] as String?) ??
+            (json['descripcion'] as String?) ??
+            '',
+        raw: json,
+      );
+
+  int? get idStatusParent => (raw['idStatus'] as num?)?.toInt();
+}
+
+/// Fila de `GET /dim-status-accion-comercial` (terna válida).
+class StatusAccionTernaDto {
+  const StatusAccionTernaDto({
+    required this.idAccionComerc,
+    required this.idStatus,
+    required this.idStatusEsp,
+  });
+
+  final int idAccionComerc;
+  final int idStatus;
+  final int idStatusEsp;
+
+  factory StatusAccionTernaDto.fromJson(Map<String, dynamic> json) =>
+      StatusAccionTernaDto(
+        idAccionComerc: (json['idAccionComerc'] as num?)?.toInt() ?? 0,
+        idStatus: (json['idStatus'] as num?)?.toInt() ?? 0,
+        idStatusEsp: (json['idStatusEsp'] as num?)?.toInt() ?? 0,
+      );
 }
 
 class SeguimientoClienteDto {

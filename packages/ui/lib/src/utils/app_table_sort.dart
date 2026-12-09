@@ -137,24 +137,40 @@ class AppSortHeader extends StatelessWidget {
       AppSortDirection.none => Icons.unfold_more,
     };
 
-    return InkWell(
-      onTap: () => onSort(columnId),
-      borderRadius: AppRadii.borderSm,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: style,
-                textAlign: textAlign,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+    return Tooltip(
+      message: active
+          ? (sort.direction == AppSortDirection.asc
+              ? 'Orden ascendente — clic para invertir'
+              : 'Orden descendente — clic para quitar')
+          : 'Ordenar por $label',
+      child: InkWell(
+        onTap: () => onSort(columnId),
+        borderRadius: AppRadii.borderSm,
+        mouseCursor: SystemMouseCursors.click,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            children: [
+              // Flexible (no Expanded): el ícono no se recorta en columnas estrechas
+              // como Campaña.
+              Flexible(
+                child: Text(
+                  label,
+                  style: style?.copyWith(
+                    color: active
+                        ? (light ? AppColors.surface : AppColors.primaryDeep)
+                        : style?.color,
+                    fontWeight: active ? FontWeight.w700 : style?.fontWeight,
+                  ),
+                  textAlign: textAlign,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            Icon(icon, size: 14, color: iconColor),
-          ],
+              const SizedBox(width: 2),
+              Icon(icon, size: 16, color: iconColor),
+            ],
+          ),
         ),
       ),
     );

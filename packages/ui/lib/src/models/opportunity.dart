@@ -25,6 +25,15 @@ extension OpportunityStatusLabel on OpportunityStatus {
         OpportunityStatus.logrado => 'Negocio Logrado',
       };
 
+  /// `idStatus` de producto (1–3; 4 legado Completado).
+  int get apiId => switch (this) {
+        OpportunityStatus.prospecto => 1,
+        OpportunityStatus.enAnalisis => 2,
+        OpportunityStatus.negociacion => 2,
+        OpportunityStatus.logrado => 3,
+        OpportunityStatus.noLogrado => 4,
+      };
+
   /// Estados seleccionables en UI (sin Completado ni Negociación Figma).
   static const apiStatuses = <OpportunityStatus>[
     OpportunityStatus.prospecto,
@@ -98,13 +107,29 @@ class Opportunity {
   final int? idAccionComerc;
   /// `idStatus` crudo de la API (para no inventar `idStatusEsp` al editar).
   final int? idStatus;
-  /// Específico de status que ya trae el registro; la UI no lo edita.
+  /// Específico de status (`dim-status-especificos` / terna PATCH).
   final int? idStatusEsp;
   /// `idTipoContacto` crudo de la gestión (gestiones a veces no manda label).
   final int? idTipoContacto;
 
   String get clientLabel => '$clientName $clientId';
+}
 
+/// Opción de `dim-status-especificos` para selects (ui ⊀ crm_api).
+class StatusEspChoice {
+  const StatusEspChoice({
+    required this.id,
+    required this.label,
+    required this.idStatus,
+  });
+
+  final int id;
+  final String label;
+  /// Padre en `dim-status` (filtro por estatus seleccionado).
+  final int idStatus;
+}
+
+extension OpportunityCopy on Opportunity {
   Opportunity copyWith({
     String? campaignDate,
     String? clientName,

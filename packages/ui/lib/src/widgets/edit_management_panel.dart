@@ -28,6 +28,8 @@ class EditManagementPanel extends StatefulWidget {
     this.onSaveIndividual,
     this.onSaveBulk,
     this.submitError,
+    this.statusEspOptions = const [],
+    this.accionStatusTernas = const [],
   });
 
   final Opportunity opportunity;
@@ -38,6 +40,11 @@ class EditManagementPanel extends StatefulWidget {
   final Future<void> Function(List<Opportunity> updated)? onSaveBulk;
   /// Error de guardado (ej. 403 API); se muestra dentro del modal.
   final String? submitError;
+  /// Catálogo `dim-status-especificos` (labels).
+  final List<StatusEspChoice> statusEspOptions;
+  /// Filas de `dim-status-accion-comercial` para la acción del registro:
+  /// `(idStatus, idStatusEsp)`. Si hay datos, solo se ofrecen esas ternas.
+  final List<(int idStatus, int idStatusEsp)> accionStatusTernas;
 
   @override
   State<EditManagementPanel> createState() => _EditManagementPanelState();
@@ -47,6 +54,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
   _GestionSection _section = _GestionSection.individual;
 
   late OpportunityStatus _status = _canonical(widget.opportunity.status);
+  late int? _statusEspId = widget.opportunity.idStatusEsp;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _amountCtrl;
   late final TextEditingController _commentsCtrl;
@@ -69,6 +77,44 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
           DropdownMenuItem(value: s, child: Text(s.label)),
       ];
 
+  List<StatusEspChoice> get _espChoices {
+    final sid = _status.apiId;
+    final ternas = widget.accionStatusTernas;
+    if (ternas.isNotEmpty) {
+      final allowedEsp = {
+        for (final t in ternas)
+          if (t.$1 == sid) t.$2,
+      };
+      return [
+        for (final e in widget.statusEspOptions)
+          if (e.idStatus == sid && allowedEsp.contains(e.id)) e,
+      ];
+    }
+    // Sin tabla intermedia cargada: solo por padre idStatus.
+    return [
+      for (final e in widget.statusEspOptions)
+        if (e.idStatus == sid) e,
+    ];
+  }
+
+  List<DropdownMenuItem<int>> get _espItems => [
+        for (final e in _espChoices)
+          DropdownMenuItem(value: e.id, child: Text(e.label)),
+      ];
+
+  void _syncEspForStatus() {
+    final choices = _espChoices;
+    if (choices.isEmpty) {
+      _statusEspId = null;
+      return;
+    }
+    if (_statusEspId != null &&
+        choices.any((e) => e.id == _statusEspId)) {
+      return;
+    }
+    _statusEspId = choices.first.id;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -78,6 +124,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
     _nameCtrl.addListener(_onFieldChanged);
     _amountCtrl.addListener(_onFieldChanged);
     _commentsCtrl.addListener(_onFieldChanged);
+    _syncEspForStatus();
   }
 
   @override
@@ -101,6 +148,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
   bool get _individualDirty {
     final o = widget.opportunity;
     return _status != _canonical(o.status) ||
+        _statusEspId != o.idStatusEsp ||
         _nameCtrl.text.trim() != o.companyContact ||
         _amountCtrl.text.trim() != o.amountAchieved ||
         _commentsCtrl.text.trim() != o.comments;
@@ -162,6 +210,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
       if (_section == _GestionSection.individual) {
         final updated = widget.opportunity.copyWith(
           status: _status,
+          idStatusEsp: _statusEspId,
           companyContact: _nameCtrl.text.trim(),
           amountAchieved: _amountCtrl.text.trim(),
           comments: _commentsCtrl.text.trim(),
@@ -286,7 +335,28 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
           onChanged: _loading
               ? null
               : (v) {
-                  if (v != null) setState(() => _status = v);
+                  if (v == null) return;
+                  setState(() {
+                    _status = v;
+                    _syncEspForStatus();
+                  });
+                },
+        ),
+        const SizedBox(height: AppSpacing.md),
+        AppSelectField<int>(
+          label: 'Estatus esp',
+          value: _statusEspId != null &&
+                  _espChoices.any((e) => e.id == _statusEspId)
+              ? _statusEspId
+              : null,
+          items: _espItems,
+          hint: _espItems.isEmpty
+              ? 'Sin opciones para este estatus'
+              : 'Selecciona...',
+          onChanged: _loading || _espItems.isEmpty
+              ? null
+              : (v) {
+                  if (v != null) setState(() => _statusEspId = v);
                 },
         ),
         const SizedBox(height: AppSpacing.md),

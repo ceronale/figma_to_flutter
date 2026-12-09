@@ -85,6 +85,33 @@ void main() {
       expect(body['coment'], 'nuevo comentario');
     });
 
+    test('solo cambia Status Esp → PATCH manda idStatus + idStatusEsp', () {
+      final before = row(
+        status: OpportunityStatus.prospecto,
+        idStatus: 1,
+        idStatusEsp: 101,
+      );
+      final after = before.copyWith(idStatusEsp: 102);
+      final body = patchFromOpportunity(after, before: before).toJson();
+      expect(body['idStatus'], 1);
+      expect(body['idStatusEsp'], 102);
+    });
+
+    test('cambio de status usa esp elegido en UI si viene', () {
+      final before = row(
+        status: OpportunityStatus.prospecto,
+        idStatus: 1,
+        idStatusEsp: 101,
+      );
+      final after = before.copyWith(
+        status: OpportunityStatus.enAnalisis,
+        idStatusEsp: 202,
+      );
+      final body = patchFromOpportunity(after, before: before).toJson();
+      expect(body['idStatus'], 2);
+      expect(body['idStatusEsp'], 202);
+    });
+
     test('resolveIdStatusEsp respects acción 2 → 202', () {
       expect(
         resolveIdStatusEsp(idStatus: 2, idAccionComerc: 2),

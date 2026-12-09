@@ -236,6 +236,8 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
             child: EditManagementPanel(
               opportunity: selected,
               clientOpportunities: clientOpportunities,
+              statusEspOptions: vm.statusEspChoices,
+              accionStatusTernas: vm.accionStatusTernasFor(selected),
               submitError: vm.editError,
               onClose: () => vm.setUi(NegociosActivosUiState.listDefault),
               onSaveIndividual: vm.applyManagement,

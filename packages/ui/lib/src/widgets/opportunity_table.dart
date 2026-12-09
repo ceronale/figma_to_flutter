@@ -153,6 +153,7 @@ class OpportunityTable extends StatelessWidget {
                     headerCell(
                       'Campaña',
                       OpportunitySortColumns.campaign,
+                      flex: 3,
                     ),
                   headerCell(
                     'Cliente',

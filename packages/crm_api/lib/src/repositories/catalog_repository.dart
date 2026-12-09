@@ -13,6 +13,8 @@ class CatalogRepository {
   List<DimItemDto>? _status;
   List<DimItemDto>? _tiposContacto;
   List<DimItemDto>? _grupos;
+  List<DimItemDto>? _statusEsp;
+  List<StatusAccionTernaDto>? _statusTernas;
 
   Future<Result<List<DimItemDto>>> getAcciones({bool force = false}) async {
     if (!force && _acciones != null) return Ok(_acciones!);
@@ -64,10 +66,43 @@ class CatalogRepository {
     );
   }
 
+  Future<Result<List<DimItemDto>>> getStatusEspecificos({
+    bool force = false,
+  }) async {
+    if (!force && _statusEsp != null) return Ok(_statusEsp!);
+    final r =
+        await _api.listStatusEspecificos(page: const PageQuery(limit: 100));
+    return r.when(
+      ok: (page) {
+        _statusEsp = page.items;
+        return Ok(page.items);
+      },
+      err: Err.new,
+    );
+  }
+
+  Future<Result<List<StatusAccionTernaDto>>> getStatusAccionComercial({
+    bool force = false,
+  }) async {
+    if (!force && _statusTernas != null) return Ok(_statusTernas!);
+    final r = await _api.listStatusAccionComercial(
+      page: const PageQuery(limit: 100),
+    );
+    return r.when(
+      ok: (page) {
+        _statusTernas = page.items;
+        return Ok(page.items);
+      },
+      err: Err.new,
+    );
+  }
+
   void clearCache() {
     _acciones = null;
     _status = null;
     _tiposContacto = null;
     _grupos = null;
+    _statusEsp = null;
+    _statusTernas = null;
   }
 }

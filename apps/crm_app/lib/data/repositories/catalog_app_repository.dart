@@ -17,4 +17,10 @@ class CatalogAppRepository {
 
   Future<Result<List<DimItemDto>>> status() =>
       container.catalogRepository.getStatus();
+
+  Future<Result<List<DimItemDto>>> statusEspecificos() =>
+      container.catalogRepository.getStatusEspecificos();
+
+  Future<Result<List<StatusAccionTernaDto>>> statusAccionComercial() =>
+      container.catalogRepository.getStatusAccionComercial();
 }

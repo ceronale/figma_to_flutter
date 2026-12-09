@@ -50,6 +50,8 @@ class NegociosActivosViewModel extends ChangeNotifier {
   AppSortState _sort = const AppSortState();
   List<DimItemDto> _accionesDim = const [];
   List<DimItemDto> _tiposContactoDim = const [];
+  List<DimItemDto> _statusEspDim = const [];
+  List<StatusAccionTernaDto> _statusTernas = const [];
 
   NegociosActivosUiState get state => _state;
   List<Opportunity> get rows => _rows;
@@ -68,6 +70,29 @@ class NegociosActivosViewModel extends ChangeNotifier {
   AppSortState get sort => _sort;
   List<DimItemDto> get accionesDim => _accionesDim;
   List<DimItemDto> get tiposContactoDim => _tiposContactoDim;
+  List<DimItemDto> get statusEspDim => _statusEspDim;
+  List<StatusAccionTernaDto> get statusTernas => _statusTernas;
+
+  List<StatusEspChoice> get statusEspChoices => [
+        for (final d in _statusEspDim)
+          if (int.tryParse(d.id) != null && d.idStatusParent != null)
+            StatusEspChoice(
+              id: int.parse(d.id),
+              label: d.label,
+              idStatus: d.idStatusParent!,
+            ),
+      ];
+
+  /// Ternás `(idStatus, idStatusEsp)` de `dim-status-accion-comercial`
+  /// para la acción de [o].
+  List<(int idStatus, int idStatusEsp)> accionStatusTernasFor(Opportunity o) {
+    final accion = o.idAccionComerc;
+    if (accion == null || _statusTernas.isEmpty) return const [];
+    return [
+      for (final t in _statusTernas)
+        if (t.idAccionComerc == accion) (t.idStatus, t.idStatusEsp),
+    ];
+  }
 
   List<String> get groupOptions => OpportunityFilters.economicGroupOptions(
         _rows.map((e) => e.economicGroup),
@@ -211,8 +236,12 @@ class NegociosActivosViewModel extends ChangeNotifier {
     if (catalog == null) return;
     final acciones = await catalog.acciones();
     final tipos = await catalog.tiposContacto();
+    final esp = await catalog.statusEspecificos();
+    final ternas = await catalog.statusAccionComercial();
     acciones.when(ok: (items) => _accionesDim = items, err: (_) {});
     tipos.when(ok: (items) => _tiposContactoDim = items, err: (_) {});
+    esp.when(ok: (items) => _statusEspDim = items, err: (_) {});
+    ternas.when(ok: (items) => _statusTernas = items, err: (_) {});
     notifyListeners();
   }
 
@@ -523,7 +552,8 @@ class NegociosActivosViewModel extends ChangeNotifier {
     final c = container ?? CrmApiContainer(const ApiConfig());
     return NegociosActivosViewModel(
       oportunidades: OportunidadesAppRepository(container: c),
-      catalog: container != null ? CatalogAppRepository(c) : null,
+      // Siempre cargar dims (estatus esp / ternas) para Editar gestión.
+      catalog: CatalogAppRepository(c),
       injectedRows: opportunities,
       initialState: initialState,
       pageSize: pageSize,
