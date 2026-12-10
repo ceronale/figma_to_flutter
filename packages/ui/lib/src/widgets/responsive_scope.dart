@@ -103,7 +103,7 @@ class StickyEndCell extends StatelessWidget {
 
 /// Horizontal scroll host for dense tables. When the viewport is narrower than
 /// [minWidth] it scrolls horizontally with an always-visible scrollbar placed
-/// **above** the table (so it is seen without scrolling the page down).
+/// at the bottom of the available area (visible without scrolling the page).
 class ScrollableTableHost extends StatefulWidget {
   const ScrollableTableHost({
     super.key,
@@ -141,7 +141,11 @@ class _ScrollableTableHostState extends State<ScrollableTableHost> {
         final tableWidth = math.max(width, widget.minWidth);
         final needsScroll = tableWidth > width + 0.5;
 
-        final table = SizedBox(width: tableWidth, child: widget.child);
+        // Align: suelta la altura tight del padre para que la tabla no se estire.
+        final table = Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(width: tableWidth, child: widget.child),
+        );
 
         if (!needsScroll) return table;
 

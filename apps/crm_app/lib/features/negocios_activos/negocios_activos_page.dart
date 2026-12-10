@@ -151,7 +151,7 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
-                            child: SingleChildScrollView(
+                            child: SizedBox.expand(
                               child: OpportunityTable(
                                 rows: vm.pageRows,
                                 showRowMenus: showMenus,

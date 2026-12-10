@@ -138,7 +138,22 @@ class OpportunityTable extends StatelessWidget {
       );
     }
 
-    final table = DecoratedBox(
+    final rowWidgets = [
+      for (final o in rows)
+        OpportunityRow(
+          opportunity: o,
+          variant: variant,
+          showMenu: showRowMenus,
+          showAlert: alertClientId != null && o.clientId == alertClientId,
+          onViewDetail: onViewDetail == null ? null : () => onViewDetail!(o),
+          onEditManagement:
+              onEditManagement == null ? null : () => onEditManagement!(o),
+        ),
+    ];
+
+    // Con altura acotada (páginas), las filas scrollean dentro de la tabla y el
+    // scroll horizontal queda siempre a la vista, al pie del área.
+    Widget buildTable(bool bounded) => DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.border),
@@ -154,6 +169,7 @@ class OpportunityTable extends StatelessWidget {
       child: ClipRRect(
         borderRadius: AppRadii.borderSm,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               color: AppColors.surfaceAlt,
@@ -226,20 +242,17 @@ class OpportunityTable extends StatelessWidget {
               ),
               ),
             ),
-            ...rows.map(
-              (o) => OpportunityRow(
-                opportunity: o,
-                variant: variant,
-                showMenu: showRowMenus,
-                showAlert:
-                    alertClientId != null && o.clientId == alertClientId,
-                onViewDetail:
-                    onViewDetail == null ? null : () => onViewDetail!(o),
-                onEditManagement: onEditManagement == null
-                    ? null
-                    : () => onEditManagement!(o),
-              ),
-            ),
+            if (bounded)
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  primary: false,
+                  padding: EdgeInsets.zero,
+                  children: rowWidgets,
+                ),
+              )
+            else
+              ...rowWidgets,
           ],
         ),
       ),
@@ -247,7 +260,9 @@ class OpportunityTable extends StatelessWidget {
 
     return ScrollableTableHost(
       minWidth: logrados ? 1160 : 1360,
-      child: table,
+      child: LayoutBuilder(
+        builder: (context, c) => buildTable(c.hasBoundedHeight),
+      ),
     );
   }
 }

@@ -38,7 +38,12 @@ void main() {
     await pumpApp(tester);
 
     expect(find.textContaining('Gestión de Negocios'), findsOneWidget);
-    expect(find.text('Mercantil'), findsOneWidget);
+    expect(
+      find.image(
+        const AssetImage('assets/logo_mercantil_full.png', package: 'ui'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Negocios activos'), findsWidgets);
     expect(find.text('Añadir Prospecto'), findsOneWidget);
     expect(find.text('Estatus esp'), findsOneWidget);

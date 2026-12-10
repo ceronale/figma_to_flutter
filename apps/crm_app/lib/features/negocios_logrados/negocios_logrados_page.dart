@@ -100,7 +100,7 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
-                            child: SingleChildScrollView(
+                            child: SizedBox.expand(
                               child: OpportunityTable(
                                 variant: OpportunityTableVariant.logrados,
                                 rows: vm.pageRows,

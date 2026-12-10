@@ -21,5 +21,6 @@ dev_dependencies:
 flutter:
   assets:
     - assets/logo_mercantil.png
+    - assets/logo_mercantil_full.png
     - assets/logo_mercantil_mark.png
 

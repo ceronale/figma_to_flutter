@@ -57,27 +57,13 @@ class CrmHeader extends StatelessWidget {
                 ],
                 Semantics(
                   label: 'Mercantil',
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Image.asset(
-                        CrmBrandAssets.logoMercantilMark,
-                        package: 'ui',
-                        height: 28,
-                        filterQuality: FilterQuality.high,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        'Mercantil',
-                        style: textTheme.titleMedium?.copyWith(
-                          color: AppColors.surface,
-                          fontWeight: FontWeight.w600,
-                          fontStyle: FontStyle.italic,
-                          letterSpacing: 0.15,
-                        ),
-                      ),
-                    ],
+                  excludeSemantics: true,
+                  child: Image.asset(
+                    CrmBrandAssets.logoMercantilFull,
+                    package: 'ui',
+                    height: 30,
+                    filterQuality: FilterQuality.high,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 ),
                 Padding(
