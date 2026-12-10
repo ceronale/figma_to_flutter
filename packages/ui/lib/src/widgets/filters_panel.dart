@@ -87,7 +87,7 @@ class FiltersPanel extends StatefulWidget {
     this.onClose,
     this.onSearch,
     this.showStatusFilter = true,
-    this.statusOptions,
+    this.statusOptions = const [],
     this.productLabel = 'Acción comercial',
   });
 
@@ -97,7 +97,8 @@ class FiltersPanel extends StatefulWidget {
   final VoidCallback? onClose;
   final ValueChanged<OpportunityFilters>? onSearch;
   final bool showStatusFilter;
-  final List<OpportunityStatus>? statusOptions;
+  /// Catálogo `dim-status` (nunca fijo en código).
+  final List<OpportunityStatus> statusOptions;
   final String productLabel;
 
   @override
@@ -232,9 +233,7 @@ class _FiltersPanelState extends State<FiltersPanel> {
                               value: _status,
                               enabled: !_loading,
                               items: [
-                                for (final s
-                                    in widget.statusOptions ??
-                                        OpportunityStatusLabel.apiStatuses)
+                                for (final s in widget.statusOptions)
                                   DropdownMenuItem(
                                     value: s,
                                     child: Text(s.label),

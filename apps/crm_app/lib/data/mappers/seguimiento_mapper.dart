@@ -3,8 +3,7 @@ import 'package:ui/ui.dart';
 
 /// Maps sistematica DTOs → UI [Opportunity].
 ///
-/// IDs de producto: 1 Por Contactar, 2 En Proceso, 3 Negocio Logrado.
-/// idStatus 4 (Completado/Cancelado) se muestra como Por Contactar.
+/// Estatus: siempre de la base de datos (`idStatus` + `descripStatus`).
 Opportunity opportunityFromSeguimiento(SeguimientoClienteDto dto) {
   return Opportunity(
     campaignDate: _dateLabel(dto.fchProc) ?? _dateLabel(dto.fchCita) ?? '',
@@ -30,30 +29,18 @@ Opportunity opportunityFromSeguimiento(SeguimientoClienteDto dto) {
   );
 }
 
-/// UI → `idStatus` (1–4).
-int statusIdFromUi(OpportunityStatus status) => status.apiId;
-
-/// Esp por status (sin acción). Preferir [resolveIdStatusEsp] con idAccion.
-int statusEspIdFromUi(OpportunityStatus status, {int? idAccionComerc}) =>
-    resolveIdStatusEsp(
-      idStatus: statusIdFromUi(status),
-      idAccionComerc: idAccionComerc,
-    );
-
 /// Body PATCH.
 ///
 /// - Si estatus **y** status esp no cambian: solo meta (coment / contacto /
-///   monto) — no fuerza un esp inventado.
-/// - Si cambia status o esp: manda terna `idStatus` + `idStatusEsp` (elige el
-///   esp de UI si viene; si no, resuelve por `dim-status-accion-comercial`).
+///   monto).
+/// - Si cambia status o esp: manda `idStatus` + `idStatusEsp` tal como los
+///   eligió la UI (desde `dim-status-especificos`); la API valida la terna.
 FormularioPatchRequest patchFromOpportunity(
   Opportunity o, {
   Opportunity? before,
 }) {
-  final idStatus = statusIdFromUi(o.status);
-  final beforeStatusId = before != null
-      ? (before.idStatus ?? statusIdFromUi(before.status))
-      : o.idStatus;
+  final idStatus = o.status.id;
+  final beforeStatusId = before != null ? before.status.id : o.idStatus;
   final beforeEsp = before?.idStatusEsp;
   final statusUnchanged = beforeStatusId != null && beforeStatusId == idStatus;
   final espUnchanged =
@@ -65,7 +52,9 @@ FormularioPatchRequest patchFromOpportunity(
   final mtoOport =
       o.amountAchieved.trim().isEmpty ? null : o.amountAchieved.trim();
 
-  if (statusUnchanged && (o.idStatusEsp == null || espUnchanged)) {
+  // Sin [before], o si status+esp no cambiaron: solo meta.
+  if (statusUnchanged &&
+      (before == null || o.idStatusEsp == null || espUnchanged)) {
     return FormularioPatchRequest(
       nomContacto: nomContacto,
       coment: coment,
@@ -73,62 +62,21 @@ FormularioPatchRequest patchFromOpportunity(
     );
   }
 
-  // Esp de UI solo si el usuario lo cambió, o si solo cambió el esp.
-  // Si cambió el status y el esp sigue siendo el anterior, resolver terna.
-  final useUiEsp = o.idStatusEsp != null &&
-      (statusUnchanged || o.idStatusEsp != beforeEsp);
-
   return FormularioPatchRequest(
     idStatus: idStatus,
-    idStatusEsp: useUiEsp
-        ? o.idStatusEsp
-        : resolveIdStatusEsp(
-            idStatus: idStatus,
-            idAccionComerc: o.idAccionComerc,
-          ),
+    idStatusEsp: o.idStatusEsp,
     nomContacto: nomContacto,
     coment: coment,
     mtoOport: mtoOport,
   );
 }
 
+/// Estatus de la gestión: id + label que manda la API (sin tabla local).
 OpportunityStatus statusFromApi({int? idStatus, String? label}) {
-  switch (idStatus) {
-    case 1:
-      return OpportunityStatus.prospecto; // Por Contactar / Abierto
-    case 2:
-      return OpportunityStatus.enAnalisis; // En Proceso
-    case 3:
-      return OpportunityStatus.logrado; // Negocio Logrado / Cerrado
-    case 4:
-      // Completado o Cancelado → tratar como Por Contactar (pedido producto).
-      return OpportunityStatus.prospecto;
-  }
-  return statusFromDescrip(label);
-}
-
-OpportunityStatus statusFromDescrip(String? label) {
-  final s = (label ?? '').toLowerCase();
-  if (s.contains('complet') || s.contains('cancel')) {
-    return OpportunityStatus.prospecto;
-  }
-  if (s.contains('negocio logrado') ||
-      (s.contains('logrado') && !s.contains('no')) ||
-      s.contains('cerrado')) {
-    return OpportunityStatus.logrado;
-  }
-  if (s.contains('proceso') ||
-      s.contains('anális') ||
-      s.contains('analisis')) {
-    return OpportunityStatus.enAnalisis;
-  }
-  if (s.contains('contactar') ||
-      s.contains('prospect') ||
-      s.contains('abierto') ||
-      s.contains('captac')) {
-    return OpportunityStatus.prospecto;
-  }
-  return OpportunityStatus.prospecto;
+  return OpportunityStatus(
+    id: idStatus ?? 0,
+    label: (label ?? '').trim(),
+  );
 }
 
 String? _dateLabel(String? raw) {

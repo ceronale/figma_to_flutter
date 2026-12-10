@@ -2,6 +2,7 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../models/opportunity.dart';
+import '../models/status_rules.dart';
 
 /// Status **badge** (read-only). Never looks like a select — no chevron.
 class StatusChip extends StatelessWidget {
@@ -14,15 +15,15 @@ class StatusChip extends StatelessWidget {
   final OpportunityStatus status;
   final bool dense;
 
-  Color _bg(AppTokens tokens) => switch (status) {
-        OpportunityStatus.enAnalisis ||
-        OpportunityStatus.negociacion =>
-          tokens.statusAnalisis,
-        OpportunityStatus.prospecto => tokens.statusProspecto,
-        OpportunityStatus.noLogrado => tokens.statusNoLogrado,
-        OpportunityStatus.logrado => tokens.statusLogrado,
+  /// El color se configura en [StatusRules]; el nombre viene de la BD.
+  Color _bg(AppTokens tokens) => switch (StatusRules.toneOf(status.id)) {
+        StatusTone.prospecto => tokens.statusProspecto,
+        StatusTone.analisis => tokens.statusAnalisis,
+        StatusTone.negociacion => tokens.statusNegociacion,
+        StatusTone.noLogrado => tokens.statusNoLogrado,
+        StatusTone.logrado => tokens.statusLogrado,
+        StatusTone.predeterminado => AppColors.surfaceAlt,
       };
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;

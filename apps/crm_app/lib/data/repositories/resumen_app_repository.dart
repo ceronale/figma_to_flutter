@@ -1,17 +1,19 @@
 import 'package:crm_api/crm_api.dart';
 import 'package:ui/ui.dart';
 
-import '../mappers/seguimiento_mapper.dart';
-
 class ResumenSnapshot {
   const ResumenSnapshot({
     required this.kpis,
     required this.funnel,
+    required this.columns,
     this.periodoLabel = 'Todas las gestiones',
   });
 
   final List<(String, String)> kpis;
   final List<FunnelRow> funnel;
+
+  /// Una columna por estatus de `dim-status`.
+  final List<FunnelColumn> columns;
 
   /// Texto UI (ya no es un mes fijo).
   final String periodoLabel;
@@ -36,45 +38,47 @@ class ResumenAppRepository {
     );
     if (pivote.isError) return Err(pivote.errorOrNull!);
 
-    final gestiones = await container.oportunidadesRepository.listAllGestiones();
+    final gestiones =
+        await container.oportunidadesRepository.listAllGestiones();
     if (gestiones.isError) return Err(gestiones.errorOrNull!);
 
     final piv = pivote.valueOrNull!;
-    final total = piv
-        .where((e) => e.esTotal)
-        .cast<PivoteAccionStatusDto?>()
-        .firstWhere(
-          (e) => e != null,
-          orElse: () => null,
-        );
+    final total =
+        piv.where((e) => e.esTotal).cast<PivoteAccionStatusDto?>().firstWhere(
+              (e) => e != null,
+              orElse: () => null,
+            );
 
     final rows = gestiones.valueOrNull!;
-    final byAccion = <String, List<int>>{};
-    var logradoCount = 0;
-    // Gestiones realizadas = solo En Proceso (excluye Por Contactar y Negocio Logrado).
-    var gestionesRealizadas = 0;
+
+    // Columnas = etapas (`StatusRules`) sobre los estatus de la BD.
+    const stages = [
+      StatusStage.apertura,
+      StatusStage.gestion,
+      StatusStage.logrado,
+    ];
+    final columns = <FunnelColumn>[
+      for (final s in stages) FunnelColumn(id: s.index, label: s.label),
+    ];
+
+    final byAccion = <String, Map<int, int>>{};
+    final totals = <int, int>{};
     final clientIds = <String>{};
+    var gestionesRealizadas = 0;
+    var logradoCount = 0;
 
     for (final dto in rows) {
       final accion = (dto.accionComerc ?? 'Acción').trim().isEmpty
           ? 'Acción'
           : (dto.accionComerc ?? 'Acción');
-      final status = statusFromApi(
-        idStatus: dto.idStatus,
-        label: dto.descripStatus,
-      );
-      final bucket = byAccion.putIfAbsent(accion, () => [0, 0, 0]);
-      if (status == OpportunityStatus.prospecto ||
-          status == OpportunityStatus.noLogrado) {
-        // Completado/Cancelado (id 4) se muestra como Por Contactar.
-        bucket[0]++;
-      } else if (status == OpportunityStatus.enAnalisis ||
-          status == OpportunityStatus.negociacion) {
-        bucket[1]++;
-        gestionesRealizadas++;
-      } else if (status == OpportunityStatus.logrado) {
-        bucket[2]++;
-        logradoCount++;
+      final bucket = byAccion.putIfAbsent(accion, () => <int, int>{});
+      final idStatus = dto.idStatus;
+      final stage = idStatus == null ? null : StatusRules.stageOf(idStatus);
+      if (stage != null && stages.contains(stage)) {
+        bucket[stage.index] = (bucket[stage.index] ?? 0) + 1;
+        totals[stage.index] = (totals[stage.index] ?? 0) + 1;
+        if (stage == StatusStage.gestion) gestionesRealizadas++;
+        if (stage == StatusStage.logrado) logradoCount++;
       }
       final id = dto.idClte ?? dto.documento;
       if (id != null && id.trim().isNotEmpty) clientIds.add(id.trim());
@@ -82,21 +86,9 @@ class ResumenAppRepository {
 
     final funnel = <FunnelRow>[
       for (final e in byAccion.entries)
-        FunnelRow(
-          action: e.key,
-          prospecto: e.value[0],
-          analisis: e.value[1],
-          logrado: e.value[2],
-        ),
-      FunnelRow(
-        action: 'Total',
-        prospecto: byAccion.values.fold(0, (a, b) => a + b[0]),
-        analisis: byAccion.values.fold(0, (a, b) => a + b[1]),
-        logrado: byAccion.values.fold(0, (a, b) => a + b[2]),
-        isTotal: true,
-      ),
+        FunnelRow(action: e.key, counts: e.value),
+      FunnelRow(action: 'Total', counts: totals, isTotal: true),
     ];
-
     final monto = total?.totalMontoOportunidad ?? _sumMtoOport(rows);
     final totalClientes =
         total?.totalClientes ?? (clientIds.isEmpty ? 0 : clientIds.length);
@@ -111,6 +103,7 @@ class ResumenAppRepository {
       ResumenSnapshot(
         kpis: kpis,
         funnel: funnel,
+        columns: columns,
         periodoLabel: (periodo != null && periodo.trim().isNotEmpty)
             ? periodo.trim()
             : 'Todas las gestiones',

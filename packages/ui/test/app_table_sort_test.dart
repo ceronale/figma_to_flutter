@@ -2,6 +2,7 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ui/ui.dart';
+import 'support/status_samples.dart';
 
 void main() {
   group('AppSortState.forColumn', () {
@@ -44,7 +45,8 @@ void main() {
     });
   });
 
-  testWidgets('OpportunityTable: tap Cliente cicla sort y reordena vía callback',
+  testWidgets(
+      'OpportunityTable: tap Cliente cicla sort y reordena vía callback',
       (tester) async {
     var sort = const AppSortState();
     final base = [
@@ -53,7 +55,7 @@ void main() {
         clientName: 'Zeta',
         clientId: '1',
         product: 'P',
-        status: OpportunityStatus.prospecto,
+        status: TestStatus.porContactar,
         sector: 'S',
         economicGroup: 'G',
         lastManagementDate: '01/01/2026',
@@ -63,7 +65,7 @@ void main() {
         clientName: 'Alpha',
         clientId: '2',
         product: 'P',
-        status: OpportunityStatus.prospecto,
+        status: TestStatus.porContactar,
         sector: 'S',
         economicGroup: 'G',
         lastManagementDate: '01/01/2026',
@@ -130,14 +132,16 @@ void main() {
         theme: AppTheme.light(),
         home: const Scaffold(
           body: FunnelTable(
+            columns: [
+              FunnelColumn(id: 1, label: 'Estatus A'),
+              FunnelColumn(id: 2, label: 'Estatus B'),
+            ],
             rows: [
-              FunnelRow(action: 'Zebra', prospecto: 1, analisis: 2, logrado: 3),
-              FunnelRow(action: 'Alpha', prospecto: 9, analisis: 8, logrado: 7),
+              FunnelRow(action: 'Zebra', counts: {1: 1, 2: 2}),
+              FunnelRow(action: 'Alpha', counts: {1: 9, 2: 8}),
               FunnelRow(
                 action: 'Total',
-                prospecto: 10,
-                analisis: 10,
-                logrado: 10,
+                counts: {1: 10, 2: 10},
                 isTotal: true,
               ),
             ],

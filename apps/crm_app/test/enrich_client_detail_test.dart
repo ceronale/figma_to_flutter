@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ui/ui.dart';
+import 'support/status_samples.dart';
 
 void main() {
-  test('enrichClientDetail fills Información from contactos + dim tipo', () async {
+  test('enrichClientDetail fills Información from contactos + dim tipo',
+      () async {
     final mock = MockClient((request) async {
       final path = request.url.path;
       Map<String, dynamic> envelope(List<Map<String, dynamic>> data) => {
@@ -141,7 +143,7 @@ void main() {
       clientName: 'Alimentos',
       clientId: 'J301112223',
       product: 'Incrementar saldo',
-      status: OpportunityStatus.enAnalisis,
+      status: TestStatus.analisis,
       sector: '',
       economicGroup: '',
       lastManagementDate: '18/11/2026',

@@ -1,54 +1,37 @@
 import 'client_bank_product.dart';
+import 'status_rules.dart';
 
-/// Estados de gestión. `negociacion` / `noLogrado` son legacy (no se ofrecen
-/// en selects). UI activa: Por Contactar, En Proceso, Negocio Logrado.
-enum OpportunityStatus {
-  /// idStatus 2 — En Proceso
-  enAnalisis,
-  /// @Deprecated Figma-only; mismo idStatus 2 que [enAnalisis].
-  negociacion,
-  /// idStatus 1 — Por Contactar
-  prospecto,
-  /// @Deprecated idStatus 4 Completado — fuera de producto; solo decode legado.
-  noLogrado,
-  /// idStatus 3 — Negocio Logrado
-  logrado,
-}
+/// Estatus de gestión. Viene siempre de la base de datos
+/// (`GET /dim-status` o `descripStatus` de la gestión): ni ids ni labels
+/// están fijos en el código.
+class OpportunityStatus {
+  const OpportunityStatus({required this.id, required this.label});
 
-extension OpportunityStatusLabel on OpportunityStatus {
-  /// Labels = `descripStatus` de la API.
-  String get label => switch (this) {
-        OpportunityStatus.enAnalisis => 'En Proceso',
-        OpportunityStatus.negociacion => 'En Proceso',
-        OpportunityStatus.prospecto => 'Por Contactar',
-        OpportunityStatus.noLogrado => 'Completado',
-        OpportunityStatus.logrado => 'Negocio Logrado',
-      };
+  /// `idStatus` de `dim-status`.
+  final int id;
 
-  /// `idStatus` de producto (1–3; 4 legado Completado).
-  int get apiId => switch (this) {
-        OpportunityStatus.prospecto => 1,
-        OpportunityStatus.enAnalisis => 2,
-        OpportunityStatus.negociacion => 2,
-        OpportunityStatus.logrado => 3,
-        OpportunityStatus.noLogrado => 4,
-      };
+  /// `descripStatus` de `dim-status`.
+  final String label;
 
-  /// Estados seleccionables en UI (sin Completado ni Negociación Figma).
-  static const apiStatuses = <OpportunityStatus>[
-    OpportunityStatus.prospecto,
-    OpportunityStatus.enAnalisis,
-    OpportunityStatus.logrado,
-  ];
+  /// Etapa de negocio (configuración local, ver [StatusRules]).
+  StatusStage? get stage => StatusRules.stageOf(id);
 
-  /// Negocios activos: Por Contactar + En Proceso.
-  bool get isActive =>
-      this == OpportunityStatus.prospecto ||
-      this == OpportunityStatus.enAnalisis ||
-      this == OpportunityStatus.negociacion;
+  /// Pipeline abierto: todo lo que no es logrado ni perdido.
+  bool get isActive => !isWon && !isLost;
 
-  /// Negocios logrados.
-  bool get isWon => this == OpportunityStatus.logrado;
+  bool get isWon => stage == StatusStage.logrado;
+
+  bool get isLost => stage == StatusStage.perdido;
+
+  @override
+  bool operator ==(Object other) =>
+      other is OpportunityStatus && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() => 'OpportunityStatus($id, $label)';
 }
 
 /// One row = one **acción comercial** for a client (same clientId may repeat).
@@ -82,6 +65,7 @@ class Opportunity {
   final String campaignDate;
   final String clientName;
   final String clientId;
+
   /// Acción comercial (no cuenta bancaria).
   final String product;
   final OpportunityStatus status;
@@ -91,24 +75,33 @@ class Opportunity {
   final String amountAchieved;
   final String comments;
   final String companyContact;
+
   /// Tipo de contacto de la gestión (`dim-tipos-contacto` / `tipoContacto`).
   final String contactType;
+
   /// Categoría del contacto (satélite `cliente-contactos.categContacto`).
   final String contactCategory;
   final String categoryDetail;
+
   /// Tipo de relación (satélite `cliente-contactos.tipoRel`).
   final String relationshipType;
+
   /// Cuentas / productos bancarios del cliente.
   final List<ClientBankProduct> bankProducts;
   final bool expandable;
+
   /// ID gestión API (`formularios-accion-comercial/{idReg}`). Null en mock.
   final int? idReg;
+
   /// Dim acción comercial (para terna PATCH status/statusEsp).
   final int? idAccionComerc;
+
   /// `idStatus` crudo de la API (para no inventar `idStatusEsp` al editar).
   final int? idStatus;
+
   /// Específico de status (`dim-status-especificos` / terna PATCH).
   final int? idStatusEsp;
+
   /// `idTipoContacto` crudo de la gestión (gestiones a veces no manda label).
   final int? idTipoContacto;
 
@@ -116,6 +109,19 @@ class Opportunity {
 }
 
 /// Opción de `dim-status-especificos` para selects (ui ⊀ crm_api).
+/// Fila de `dim-status-accion-comercial`: combinación válida para una acción.
+class StatusTerna {
+  const StatusTerna({
+    required this.idAccionComerc,
+    required this.idStatus,
+    required this.idStatusEsp,
+  });
+
+  final int idAccionComerc;
+  final int idStatus;
+  final int idStatusEsp;
+}
+
 class StatusEspChoice {
   const StatusEspChoice({
     required this.id,
@@ -125,6 +131,7 @@ class StatusEspChoice {
 
   final int id;
   final String label;
+
   /// Padre en `dim-status` (filtro por estatus seleccionado).
   final int idStatus;
 }
@@ -152,6 +159,7 @@ extension OpportunityCopy on Opportunity {
     int? idAccionComerc,
     int? idStatus,
     int? idStatusEsp,
+    bool clearIdStatusEsp = false,
     int? idTipoContacto,
   }) {
     return Opportunity(
@@ -175,7 +183,7 @@ extension OpportunityCopy on Opportunity {
       idReg: idReg ?? this.idReg,
       idAccionComerc: idAccionComerc ?? this.idAccionComerc,
       idStatus: idStatus ?? this.idStatus,
-      idStatusEsp: idStatusEsp ?? this.idStatusEsp,
+      idStatusEsp: clearIdStatusEsp ? null : (idStatusEsp ?? this.idStatusEsp),
       idTipoContacto: idTipoContacto ?? this.idTipoContacto,
     );
   }

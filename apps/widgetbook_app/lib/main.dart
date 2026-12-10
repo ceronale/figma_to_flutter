@@ -3,6 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:ui/ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
+/// Ejemplos solo para Widgetbook (en la app vienen de `GET /dim-status`).
+const _sampleStatuses = [
+  OpportunityStatus(id: 1, label: 'Estatus 1'),
+  OpportunityStatus(id: 2, label: 'Estatus 2'),
+  OpportunityStatus(id: 3, label: 'Estatus 3'),
+  OpportunityStatus(id: 4, label: 'Análisis'),
+  OpportunityStatus(id: 5, label: 'Estatus 5'),
+];
+
 void main() {
   runApp(const CrmWidgetbook());
 }
@@ -31,9 +40,9 @@ class CrmWidgetbook extends StatelessWidget {
             WidgetbookComponent(
               name: 'StatusChip',
               useCases: [
-                for (final s in OpportunityStatus.values)
+                for (final s in _sampleStatuses)
                   WidgetbookUseCase(
-                    name: s.name,
+                    name: s.label,
                     builder: (context) => _themed(
                       Padding(
                         padding: const EdgeInsets.all(16),
@@ -243,7 +252,7 @@ class CrmWidgetbook extends StatelessWidget {
                           clientName: 'Valeria Gómez',
                           clientId: 'V-19.884.556',
                           product: 'Crédito hipotecario',
-                          status: OpportunityStatus.enAnalisis,
+                          status: OpportunityStatus(id: 4, label: 'Análisis'),
                           sector: 'Banca personal',
                           economicGroup: 'Grupo Mercantil',
                           lastManagementDate: '25/09/2026',

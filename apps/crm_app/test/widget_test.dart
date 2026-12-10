@@ -7,6 +7,7 @@ import 'package:ui/ui.dart';
 
 import 'fixtures/agenda_fixture.dart';
 import 'support/fixture_app.dart';
+import 'support/status_samples.dart';
 
 void main() {
   Future<void> pumpApp(WidgetTester tester) async {
@@ -313,7 +314,7 @@ void main() {
               clientName: 'Valeria Gómez',
               clientId: 'V-19.884.556',
               product: 'Crédito hipotecario',
-              status: OpportunityStatus.enAnalisis,
+              status: TestStatus.analisis,
               sector: 'Banca personal',
               economicGroup: 'Grupo Mercantil',
               lastManagementDate: '25/09/2026',

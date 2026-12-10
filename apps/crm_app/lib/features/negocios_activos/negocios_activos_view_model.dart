@@ -50,8 +50,11 @@ class NegociosActivosViewModel extends ChangeNotifier {
   AppSortState _sort = const AppSortState();
   List<DimItemDto> _accionesDim = const [];
   List<DimItemDto> _tiposContactoDim = const [];
-  List<DimItemDto> _statusEspDim = const [];
-  List<StatusAccionTernaDto> _statusTernas = const [];
+  List<DimItemDto> _gruposDim = const [];
+  // Catálogos de estatus ya convertidos (se arman una sola vez al cargar).
+  List<OpportunityStatus> _statusChoices = const [];
+  List<StatusEspChoice> _statusEspChoices = const [];
+  List<StatusTerna> _statusTernaChoices = const [];
 
   NegociosActivosUiState get state => _state;
   List<Opportunity> get rows => _rows;
@@ -70,37 +73,30 @@ class NegociosActivosViewModel extends ChangeNotifier {
   AppSortState get sort => _sort;
   List<DimItemDto> get accionesDim => _accionesDim;
   List<DimItemDto> get tiposContactoDim => _tiposContactoDim;
-  List<DimItemDto> get statusEspDim => _statusEspDim;
-  List<StatusAccionTernaDto> get statusTernas => _statusTernas;
 
-  List<StatusEspChoice> get statusEspChoices => [
-        for (final d in _statusEspDim)
-          if (int.tryParse(d.id) != null && d.idStatusParent != null)
-            StatusEspChoice(
-              id: int.parse(d.id),
-              label: d.label,
-              idStatus: d.idStatusParent!,
-            ),
-      ];
+  /// `dim-status` (selects y filtros).
+  List<OpportunityStatus> get statusChoices => _statusChoices;
 
-  /// Ternás `(idStatus, idStatusEsp)` de `dim-status-accion-comercial`
-  /// para la acción de [o].
-  List<(int idStatus, int idStatusEsp)> accionStatusTernasFor(Opportunity o) {
-    final accion = o.idAccionComerc;
-    if (accion == null || _statusTernas.isEmpty) return const [];
-    return [
-      for (final t in _statusTernas)
-        if (t.idAccionComerc == accion) (t.idStatus, t.idStatusEsp),
-    ];
-  }
+  /// `dim-status-especificos` (grupo de esp por estatus).
+  List<StatusEspChoice> get statusEspChoices => _statusEspChoices;
 
+  /// `dim-status-accion-comercial` completo (el panel filtra por acción).
+  List<StatusTerna> get statusTernaChoices => _statusTernaChoices;
+
+  /// Filtro Grupo económico: `dim-grupos-economicos` (si no cargó, los de las filas).
   List<String> get groupOptions => OpportunityFilters.economicGroupOptions(
-        _rows.map((e) => e.economicGroup),
+        _gruposDim.isNotEmpty
+            ? _gruposDim.map((e) => e.label)
+            : _rows.map((e) => e.economicGroup),
       );
 
-  List<String> get productOptions =>
-      _rows.map((e) => e.product).toSet().toList()..sort();
-
+  /// Filtro Acción comercial: `dim-acciones-comerciales` (si no cargó, las de las filas).
+  List<String> get productOptions => (_accionesDim.isNotEmpty
+          ? _accionesDim.map((e) => e.label)
+          : _rows.map((e) => e.product))
+      .toSet()
+      .toList()
+    ..sort();
   List<Opportunity> get filtered {
     return _rows.where((o) {
       if (!o.status.isActive) return false;
@@ -236,12 +232,44 @@ class NegociosActivosViewModel extends ChangeNotifier {
     if (catalog == null) return;
     final acciones = await catalog.acciones();
     final tipos = await catalog.tiposContacto();
+    final grupos = await catalog.grupos();
+    final status = await catalog.status();
     final esp = await catalog.statusEspecificos();
     final ternas = await catalog.statusAccionComercial();
     acciones.when(ok: (items) => _accionesDim = items, err: (_) {});
     tipos.when(ok: (items) => _tiposContactoDim = items, err: (_) {});
-    esp.when(ok: (items) => _statusEspDim = items, err: (_) {});
-    ternas.when(ok: (items) => _statusTernas = items, err: (_) {});
+    grupos.when(ok: (items) => _gruposDim = items, err: (_) {});
+    status.when(
+      ok: (items) => _statusChoices = [
+        for (final d in items)
+          if (int.tryParse(d.id) != null)
+            OpportunityStatus(id: int.parse(d.id), label: d.label),
+      ],
+      err: (_) {},
+    );
+    esp.when(
+      ok: (items) => _statusEspChoices = [
+        for (final d in items)
+          if (int.tryParse(d.id) != null && d.idStatusParent != null)
+            StatusEspChoice(
+              id: int.parse(d.id),
+              label: d.label,
+              idStatus: d.idStatusParent!,
+            ),
+      ],
+      err: (_) {},
+    );
+    ternas.when(
+      ok: (items) => _statusTernaChoices = [
+        for (final t in items)
+          StatusTerna(
+            idAccionComerc: t.idAccionComerc,
+            idStatus: t.idStatus,
+            idStatusEsp: t.idStatusEsp,
+          ),
+      ],
+      err: (_) {},
+    );
     notifyListeners();
   }
 
@@ -359,7 +387,9 @@ class NegociosActivosViewModel extends ChangeNotifier {
           clientName: draft.clientName,
           clientId: normalizeIdClteForApi(draft.clientId),
           product: draft.product,
-          status: OpportunityStatus.prospecto,
+          status: statusChoices.isNotEmpty
+              ? statusChoices.first
+              : const OpportunityStatus(id: 0, label: ''),
           sector: 'Prospecto',
           economicGroup: '',
           lastManagementDate: date,
@@ -376,26 +406,15 @@ class NegociosActivosViewModel extends ChangeNotifier {
       return;
     }
 
-    DimItemDto? accion;
-    for (final d in _accionesDim) {
-      if (d.label == draft.product) {
-        accion = d;
-        break;
-      }
+    final accion = _accionesDim.where((d) => d.label == draft.product);
+    final idAccion = accion.isEmpty ? null : int.tryParse(accion.first.id);
+    if (idAccion == null) {
+      _prospectError = 'La acción comercial no existe en el catálogo.';
+      notifyListeners();
+      return;
     }
-    accion ??= _accionesDim.isEmpty ? null : _accionesDim.first;
-
-    DimItemDto? tipo;
-    for (final d in _tiposContactoDim) {
-      if (d.label == draft.contactType) {
-        tipo = d;
-        break;
-      }
-    }
-    tipo ??= _tiposContactoDim.isEmpty ? null : _tiposContactoDim.first;
-
-    final idAccion = int.tryParse(accion?.id ?? '') ?? 1;
-    final idTipo = int.tryParse(tipo?.id ?? '');
+    final tipo = _tiposContactoDim.where((d) => d.label == draft.contactType);
+    final idTipo = tipo.isEmpty ? null : int.tryParse(tipo.first.id);
 
     _prospectError = null;
     _tableBusy = true;
@@ -497,8 +516,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
         for (final o in bulk) '${o.clientId}|${o.product}': o,
       };
       _rows = [
-        for (final o in _rows)
-          byKey['${o.clientId}|${o.product}'] ?? o,
+        for (final o in _rows) byKey['${o.clientId}|${o.product}'] ?? o,
       ];
       _selectedIndex = null;
       _state = NegociosActivosUiState.listDefault;

@@ -1,6 +1,7 @@
 import 'package:crm_app/data/mappers/seguimiento_mapper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ui/ui.dart';
+import 'support/status_samples.dart';
 
 void main() {
   Opportunity row({
@@ -25,53 +26,43 @@ void main() {
         idStatusEsp: idStatusEsp,
       );
 
-  test('UI labels match dim-status', () {
-    expect(OpportunityStatus.prospecto.label, 'Por Contactar');
-    expect(OpportunityStatus.enAnalisis.label, 'En Proceso');
-    expect(OpportunityStatus.logrado.label, 'Negocio Logrado');
+  test('statusFromApi usa id y label que manda la API (sin tabla local)', () {
+    final s = statusFromApi(idStatus: 42, label: 'Estatus nuevo de la BD');
+    expect(s.id, 42);
+    expect(s.label, 'Estatus nuevo de la BD');
   });
 
-  test('apiStatuses son los 3 estados de producto (sin Completado)', () {
-    expect(OpportunityStatusLabel.apiStatuses, [
-      OpportunityStatus.prospecto,
-      OpportunityStatus.enAnalisis,
-      OpportunityStatus.logrado,
-    ]);
-  });
-
-  test('idStatus 1–3 map a UI; 4 Completado/Cancelado → Por Contactar', () {
-    expect(statusFromApi(idStatus: 1), OpportunityStatus.prospecto);
-    expect(statusFromApi(idStatus: 2), OpportunityStatus.enAnalisis);
-    expect(statusFromApi(idStatus: 3), OpportunityStatus.logrado);
-    expect(statusFromApi(idStatus: 4), OpportunityStatus.prospecto);
+  test('igualdad de estatus por id', () {
     expect(
-      statusFromApi(label: 'Completado'),
-      OpportunityStatus.prospecto,
+      statusFromApi(idStatus: 4, label: 'Análisis'),
+      statusFromApi(idStatus: 4, label: 'Otro nombre'),
     );
   });
-
-  test('estatus igual → no manda idStatus/idStatusEsp (solo por debajo si cambia)',
-      () {
+  test('estatus igual → no manda idStatus/idStatusEsp', () {
     final body = patchFromOpportunity(
       row(
-        status: OpportunityStatus.enAnalisis,
-        idStatus: 2,
-        idStatusEsp: 3,
+        status: TestStatus.analisis,
+        idStatus: 4,
+        idStatusEsp: 401,
       ),
     ).toJson();
     expect(body.containsKey('idStatus'), isFalse);
     expect(body.containsKey('idStatusEsp'), isFalse);
   });
 
-  test('cambio de estatus → cablea esp válido por debajo (201)', () {
+  test('cambio de estatus → manda idStatus + esp elegido en UI', () {
     final before = row(
-      status: OpportunityStatus.prospecto,
-      idStatus: 1,
-      idStatusEsp: 101,
+      status: TestStatus.porContactar,
+      idStatus: 2,
+      idStatusEsp: 201,
     );
-    final after = before.copyWith(status: OpportunityStatus.enAnalisis);
+    final after = before.copyWith(
+      status: TestStatus.analisis,
+      idAccionComerc: 1,
+      idStatusEsp: 401,
+    );
     final body = patchFromOpportunity(after, before: before).toJson();
-    expect(body['idStatus'], 2);
-    expect(body['idStatusEsp'], 201);
+    expect(body['idStatus'], 4);
+    expect(body['idStatusEsp'], 401);
   });
 }

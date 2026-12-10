@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ui/ui.dart';
+import 'support/status_samples.dart';
 
 Opportunity row({
   required OpportunityStatus status,
@@ -35,48 +36,40 @@ Opportunity row({
 
 void main() {
   group('status change → PATCH body', () {
-    test('Por Contactar → En Proceso (acción 1) → esp 201', () {
+    test('cambio de status manda el esp elegido en la UI', () {
       final before = row(
-        status: OpportunityStatus.prospecto,
-        idStatus: 1,
-        idStatusEsp: 101,
+        status: TestStatus.porContactar,
+        idStatus: 2,
+        idStatusEsp: 201,
       );
-      final after = before.copyWith(status: OpportunityStatus.enAnalisis);
+      final after = before.copyWith(
+        status: TestStatus.analisis,
+        idStatusEsp: 401,
+      );
+      final body = patchFromOpportunity(after, before: before).toJson();
+      expect(body['idStatus'], 4);
+      expect(body['idStatusEsp'], 401);
+    });
+
+    test('cambio de status sin esp (grupo vacío) no inventa idStatusEsp', () {
+      final before = row(
+        status: TestStatus.analisis,
+        idStatus: 4,
+        idStatusEsp: 401,
+      );
+      final after = before.copyWith(
+        status: TestStatus.porContactar,
+        clearIdStatusEsp: true,
+      );
       final body = patchFromOpportunity(after, before: before).toJson();
       expect(body['idStatus'], 2);
-      expect(body['idStatusEsp'], 201);
+      expect(body.containsKey('idStatusEsp'), isFalse);
     });
-
-    test('En Proceso → Por Contactar (acción 1) → esp 101', () {
-      final before = row(
-        status: OpportunityStatus.enAnalisis,
-        idStatus: 2,
-        idStatusEsp: 201,
-      );
-      final after = before.copyWith(status: OpportunityStatus.prospecto);
-      final body = patchFromOpportunity(after, before: before).toJson();
-      expect(body['idStatus'], 1);
-      expect(body['idStatusEsp'], 101);
-    });
-
-    test('acción 3 → Negocio Logrado usa esp 301', () {
-      final before = row(
-        status: OpportunityStatus.prospecto,
-        idStatus: 1,
-        idStatusEsp: 101,
-        idAccionComerc: 3,
-      );
-      final after = before.copyWith(status: OpportunityStatus.logrado);
-      final body = patchFromOpportunity(after, before: before).toJson();
-      expect(body['idStatus'], 3);
-      expect(body['idStatusEsp'], 301);
-    });
-
     test('unchanged status omits idStatus/idStatusEsp (solo meta)', () {
       final before = row(
-        status: OpportunityStatus.enAnalisis,
-        idStatus: 2,
-        idStatusEsp: 201,
+        status: TestStatus.analisis,
+        idStatus: 4,
+        idStatusEsp: 401,
       );
       final after = before.copyWith(comments: 'nuevo comentario');
       final body = patchFromOpportunity(after, before: before).toJson();
@@ -87,48 +80,31 @@ void main() {
 
     test('solo cambia Status Esp → PATCH manda idStatus + idStatusEsp', () {
       final before = row(
-        status: OpportunityStatus.prospecto,
-        idStatus: 1,
-        idStatusEsp: 101,
+        status: TestStatus.analisis,
+        idStatus: 4,
+        idStatusEsp: 401,
       );
-      final after = before.copyWith(idStatusEsp: 102);
+      final after = before.copyWith(idStatusEsp: 405);
       final body = patchFromOpportunity(after, before: before).toJson();
-      expect(body['idStatus'], 1);
-      expect(body['idStatusEsp'], 102);
+      expect(body['idStatus'], 4);
+      expect(body['idStatusEsp'], 405);
     });
 
-    test('cambio de status usa esp elegido en UI si viene', () {
+    test('cambio de status usa esp elegido en UI', () {
       final before = row(
-        status: OpportunityStatus.prospecto,
-        idStatus: 1,
-        idStatusEsp: 101,
+        status: TestStatus.porContactar,
+        idStatus: 2,
+        idStatusEsp: 201,
       );
       final after = before.copyWith(
-        status: OpportunityStatus.enAnalisis,
-        idStatusEsp: 202,
+        status: TestStatus.negociacion,
+        idStatusEsp: 506,
       );
       final body = patchFromOpportunity(after, before: before).toJson();
-      expect(body['idStatus'], 2);
-      expect(body['idStatusEsp'], 202);
-    });
-
-    test('resolveIdStatusEsp respects acción 2 → 202', () {
-      expect(
-        resolveIdStatusEsp(idStatus: 2, idAccionComerc: 2),
-        202,
-      );
-    });
-
-    test('default esp pairs match dim-status-especificos (1-101,2-201,3-301)',
-        () {
-      const allowed = {'1-101', '2-201', '3-301'};
-      for (final s in OpportunityStatusLabel.apiStatuses) {
-        final pair = '${statusIdFromUi(s)}-${statusEspIdFromUi(s)}';
-        expect(allowed.contains(pair), isTrue, reason: '$s → $pair');
-      }
+      expect(body['idStatus'], 5);
+      expect(body['idStatusEsp'], 506);
     });
   });
-
   test('FormularioApi PATCH envelope has idStatusEsp when status changes',
       () async {
     Map<String, dynamic>? sent;
@@ -143,11 +119,8 @@ void main() {
           'message': 'ok',
           'data': {
             'idReg': 5,
-            'idStatus': 2,
-            'idStatusEsp': 201,
-            'nomContacto': 'Luis',
-            'coment': 'c',
-            'mtoOport': '1',
+            'idStatus': 4,
+            'idStatusEsp': 401,
           },
         }),
         200,
@@ -155,35 +128,44 @@ void main() {
       );
     });
 
-    final client = ApiClient(
-      config: const ApiConfig(),
-      httpClient: mock,
+    final api = FormularioApi(
+      ApiClient(
+        config: const ApiConfig(
+          baseUrl: 'http://test',
+          authorization: 'Bearer t',
+          userId: 'ana@test',
+          carnetOficial: 'OF-1',
+        ),
+        httpClient: mock,
+      ),
     );
-    final api = FormularioApi(client);
-    final before = row(
-      status: OpportunityStatus.prospecto,
-      idStatus: 1,
-      idStatusEsp: 101,
-    );
-    final after = before.copyWith(status: OpportunityStatus.enAnalisis);
 
-    final result =
-        await api.patch(5, patchFromOpportunity(after, before: before));
+    final before = row(
+      status: TestStatus.porContactar,
+      idStatus: 2,
+      idStatusEsp: 201,
+    );
+    final after = before.copyWith(
+      status: TestStatus.analisis,
+      idStatusEsp: 401,
+    );
+    final body = patchFromOpportunity(after, before: before);
+    final result = await api.patch(5, body);
     expect(result.isOk, isTrue);
     final data = sent!['data'] as Map<String, dynamic>;
-    expect(data['idStatus'], 2);
-    expect(data['idStatusEsp'], 201);
-    client.close();
+    expect(data['idStatus'], 4);
+    expect(data['idStatusEsp'], 401);
   });
 
   test('updateGestion without idReg returns Err (no silent OK)', () async {
     final repo = OportunidadesAppRepository(
-      container: CrmApiContainer(const ApiConfig()),
+      container: CrmApiContainer(
+        const ApiConfig(baseUrl: 'http://test'),
+      ),
     );
     final r = await repo.updateGestion(
-      row(status: OpportunityStatus.enAnalisis, idReg: null),
+      row(status: TestStatus.analisis, idReg: null),
     );
     expect(r.isError, isTrue);
-    expect(r.errorOrNull.toString(), contains('idReg'));
   });
 }

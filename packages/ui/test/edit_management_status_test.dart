@@ -2,13 +2,14 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ui/ui.dart';
+import 'support/status_samples.dart';
 
 const _espOptions = [
-  StatusEspChoice(id: 101, label: 'Sin gestionar', idStatus: 1),
-  StatusEspChoice(id: 102, label: 'Contactado', idStatus: 1),
-  StatusEspChoice(id: 201, label: 'En análisis', idStatus: 2),
-  StatusEspChoice(id: 202, label: 'Propuesta', idStatus: 2),
-  StatusEspChoice(id: 301, label: 'Cerrado ganado', idStatus: 3),
+  StatusEspChoice(id: 201, label: 'No aplica', idStatus: 2),
+  StatusEspChoice(id: 401, label: 'Agendado por visitar', idStatus: 4),
+  StatusEspChoice(id: 405, label: 'Contactado', idStatus: 4),
+  StatusEspChoice(id: 507, label: 'En proceso', idStatus: 5),
+  StatusEspChoice(id: 701, label: 'No aplica', idStatus: 7),
 ];
 
 void main() {
@@ -20,7 +21,7 @@ void main() {
       clientName: 'Luis Mercal',
       clientId: 'J-31000111-2',
       product: 'Linea de credito',
-      status: OpportunityStatus.prospecto,
+      status: TestStatus.porContactar,
       sector: 'Comercio',
       economicGroup: 'G1',
       lastManagementDate: '01/11/2026',
@@ -29,8 +30,8 @@ void main() {
       amountAchieved: '100',
       idReg: 5,
       idAccionComerc: 1,
-      idStatus: 1,
-      idStatusEsp: 101,
+      idStatus: 2,
+      idStatusEsp: 201,
     );
 
     await tester.binding.setSurfaceSize(const Size(1280, 900));
@@ -42,7 +43,11 @@ void main() {
             opportunity: original,
             clientOpportunities: [original],
             statusEspOptions: _espOptions,
-            accionStatusTernas: const [(1, 101), (2, 201)],
+            statusOptions: TestStatus.all,
+            statusTernas: const [
+              StatusTerna(idAccionComerc: 1, idStatus: 4, idStatusEsp: 401),
+              StatusTerna(idAccionComerc: 1, idStatus: 5, idStatusEsp: 507),
+            ],
             onSaveIndividual: (o) async {
               saved = o;
             },
@@ -53,12 +58,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Editar gestión'), findsOneWidget);
-    expect(find.text('Por Contactar'), findsWidgets);
+    expect(find.text('Por contactar'), findsWidgets);
     expect(find.text('Estatus esp'), findsOneWidget);
 
     await tester.tap(find.byType(DropdownButton<OpportunityStatus>));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('En Proceso').last);
+    await tester.tap(find.text('Análisis').last);
     await tester.pumpAndSettle();
 
     final guardar = find.widgetWithText(AppPrimaryButton, 'Guardar');
@@ -69,31 +74,27 @@ void main() {
 
     expect(saved, isNotNull);
     expect(saved!.idReg, 5);
-    expect(saved!.idStatus, 1); // raw fields preserved until API responds
-    expect(saved!.idStatusEsp, 201); // auto-sync al cambiar estatus
-    expect(saved!.status, OpportunityStatus.enAnalisis);
-    expect(statusIdFromUiProxy(saved!.status), 2);
+    expect(saved!.idStatus, 2); // raw fields preserved until API responds
+    expect(saved!.idStatusEsp, 401); // auto-sync al cambiar estatus
+    expect(saved!.status, TestStatus.analisis);
+    expect(saved!.status.id, 4);
   });
 
-  testWidgets('changing only Estatus esp marks dirty and saves esp',
+  testWidgets('Estatus y esp se limitan a lo que permite la acción (ternas)',
       (tester) async {
-    Opportunity? saved;
     final original = Opportunity(
       campaignDate: '01/11/2026',
       clientName: 'Luis Mercal',
       clientId: 'J-31000111-2',
       product: 'Linea de credito',
-      status: OpportunityStatus.prospecto,
+      status: TestStatus.analisis,
       sector: 'Comercio',
       economicGroup: 'G1',
       lastManagementDate: '01/11/2026',
-      companyContact: 'Luis',
-      comments: 'hi',
-      amountAchieved: '100',
       idReg: 5,
       idAccionComerc: 1,
-      idStatus: 1,
-      idStatusEsp: 101,
+      idStatus: 4,
+      idStatusEsp: 401,
     );
 
     await tester.binding.setSurfaceSize(const Size(1280, 900));
@@ -104,6 +105,65 @@ void main() {
           body: EditManagementPanel(
             opportunity: original,
             clientOpportunities: [original],
+            statusEspOptions: _espOptions,
+            // La acción solo permite Análisis/401 aunque el grupo tenga 401 y 405.
+            statusOptions: TestStatus.all,
+            statusTernas: const [
+              StatusTerna(idAccionComerc: 1, idStatus: 4, idStatusEsp: 401),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pumpAndSettle();
+    expect(find.text('Agendado por visitar'), findsWidgets);
+    // 405 existe en el grupo pero la acción no lo permite.
+    expect(find.text('Contactado'), findsNothing);
+    // Esp de otros estatus tampoco aparecen.
+    expect(find.text('En proceso'), findsNothing);
+
+    // Estatus: solo los que la acción permite (Análisis), no los 7.
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<OpportunityStatus>));
+    await tester.pumpAndSettle();
+    expect(find.text('Por asignar'), findsNothing);
+    expect(find.text('Negocio logrado'), findsNothing);
+  });
+
+  testWidgets('changing only Estatus esp marks dirty and saves esp',
+      (tester) async {
+    Opportunity? saved;
+    final original = Opportunity(
+      campaignDate: '01/11/2026',
+      clientName: 'Luis Mercal',
+      clientId: 'J-31000111-2',
+      product: 'Linea de credito',
+      status: TestStatus.analisis,
+      sector: 'Comercio',
+      economicGroup: 'G1',
+      lastManagementDate: '01/11/2026',
+      companyContact: 'Luis',
+      comments: 'hi',
+      amountAchieved: '100',
+      idReg: 5,
+      idAccionComerc: 1,
+      idStatus: 4,
+      idStatusEsp: 401,
+    );
+
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: EditManagementPanel(
+            opportunity: original,
+            clientOpportunities: [original],
+            statusOptions: TestStatus.all,
             statusEspOptions: _espOptions,
             onSaveIndividual: (o) async {
               saved = o;
@@ -122,15 +182,101 @@ void main() {
     await tester.tap(find.widgetWithText(AppPrimaryButton, 'Guardar'));
     await tester.pumpAndSettle();
 
-    expect(saved?.idStatusEsp, 102);
-    expect(saved?.status, OpportunityStatus.prospecto);
+    expect(saved?.idStatusEsp, 405);
+    expect(saved?.status, TestStatus.analisis);
   });
-}
+  testWidgets('estatus y esp salen solo del catálogo recibido (BD)',
+      (tester) async {
+    const nuevo = OpportunityStatus(id: 99, label: 'Estatus inventado en BD');
+    final original = Opportunity(
+      campaignDate: '01/11/2026',
+      clientName: 'Luis Mercal',
+      clientId: 'J-31000111-2',
+      product: 'Linea de credito',
+      status: nuevo,
+      sector: 'Comercio',
+      economicGroup: 'G1',
+      lastManagementDate: '01/11/2026',
+      idReg: 5,
+      idAccionComerc: 1,
+      idStatus: 99,
+      idStatusEsp: 9901,
+    );
 
-/// Avoid importing app mapper in ui package — mirror expectation.
-int statusIdFromUiProxy(OpportunityStatus s) => switch (s) {
-      OpportunityStatus.prospecto => 1,
-      OpportunityStatus.enAnalisis || OpportunityStatus.negociacion => 2,
-      OpportunityStatus.logrado => 3,
-      OpportunityStatus.noLogrado => 4,
-    };
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: EditManagementPanel(
+            opportunity: original,
+            clientOpportunities: [original],
+            statusOptions: const [nuevo, TestStatus.analisis],
+            statusEspOptions: const [
+              StatusEspChoice(id: 9901, label: 'Esp de BD', idStatus: 99),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Estatus inventado en BD'), findsWidgets);
+    expect(find.text('Esp de BD'), findsWidgets);
+    // Ningún estatus fuera del catálogo recibido.
+    await tester.tap(find.byType(DropdownButton<OpportunityStatus>));
+    await tester.pumpAndSettle();
+    expect(find.text('Por asignar'), findsNothing);
+    expect(find.text('Negocio logrado'), findsNothing);
+  });
+
+  testWidgets('gestión sin esp en BD: guardar un comentario no inventa esp',
+      (tester) async {
+    Opportunity? saved;
+    final original = Opportunity(
+      campaignDate: '01/11/2026',
+      clientName: 'Luis Mercal',
+      clientId: 'J-31000111-2',
+      product: 'Linea de credito',
+      status: TestStatus.porAsignar,
+      sector: 'Comercio',
+      economicGroup: 'G1',
+      lastManagementDate: '01/11/2026',
+      companyContact: 'Luis',
+      comments: 'hi',
+      amountAchieved: '100',
+      idReg: 5,
+      idAccionComerc: 1,
+      idStatus: 1,
+    );
+
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: EditManagementPanel(
+            opportunity: original,
+            clientOpportunities: [original],
+            statusOptions: TestStatus.all,
+            statusEspOptions: const [
+              StatusEspChoice(id: 101, label: 'No aplica', idStatus: 1),
+            ],
+            onSaveIndividual: (o) async {
+              saved = o;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final comentarios = find.widgetWithText(TextField, 'hi');
+    await tester.enterText(comentarios, 'nuevo comentario');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppPrimaryButton, 'Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(saved?.comments, 'nuevo comentario');
+    expect(saved?.idStatusEsp, isNull);
+  });}

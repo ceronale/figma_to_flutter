@@ -11,7 +11,7 @@ class OportunidadesAppRepository {
 
   ApiConfig get config => container.config;
 
-  /// Negocios activos: Por Contactar / En Proceso (idStatus 4 → Por Contactar).
+  /// Negocios activos: pipeline abierto (ver `StatusRules`).
   Future<Result<List<Opportunity>>> listActivos() async {
     final all = await _listAll();
     return all.when(
@@ -23,7 +23,7 @@ class OportunidadesAppRepository {
     );
   }
 
-  /// Negocios logrados (idStatus 3).
+  /// Negocios logrados (ver `StatusRules`).
   Future<Result<List<Opportunity>>> listLogrados() async {
     final all = await _listAll();
     return all.when(
@@ -93,12 +93,12 @@ class OportunidadesAppRepository {
     for (final o in rows) {
       final c = byId[o.clientId] ?? byId[normalizeIdClteForApi(o.clientId)];
       final cod = c?.codGrupo ?? '';
-      final groupFromCliente = cod.isEmpty
-          ? ''
-          : (grupoNom[cod] ?? cod);
+      final groupFromCliente = cod.isEmpty ? '' : (grupoNom[cod] ?? cod);
       final contactType = o.contactType.trim().isNotEmpty
           ? o.contactType
-          : (o.idTipoContacto != null ? (tipoNom[o.idTipoContacto!] ?? '') : '');
+          : (o.idTipoContacto != null
+              ? (tipoNom[o.idTipoContacto!] ?? '')
+              : '');
 
       if (c == null && contactType == o.contactType) {
         out.add(o);
@@ -117,7 +117,8 @@ class OportunidadesAppRepository {
                   : o.economicGroup),
           sector: o.sector.trim().isNotEmpty
               ? o.sector
-              : ((c?.descripCodSeg != null && c!.descripCodSeg!.trim().isNotEmpty)
+              : ((c?.descripCodSeg != null &&
+                      c!.descripCodSeg!.trim().isNotEmpty)
                   ? c.descripCodSeg!
                   : o.sector),
           contactType: contactType,
@@ -159,12 +160,8 @@ class OportunidadesAppRepository {
     );
     return patch.when(
       ok: (dto) {
-        final status = statusFromApi(
-          idStatus: dto.idStatus ?? request.idStatus,
-        );
         return Ok(
           updated.copyWith(
-            status: status,
             companyContact: dto.nomContacto ?? updated.companyContact,
             comments: dto.coment ?? updated.comments,
             amountAchieved: dto.mtoOport ?? updated.amountAchieved,
@@ -286,11 +283,13 @@ class OportunidadesAppRepository {
     var enriched = base.copyWith(bankProducts: bank);
 
     // Tipo de contacto de la GESTIÓN (dim), no el canal del satélite contactos.
-    if (enriched.contactType.trim().isEmpty && enriched.idTipoContacto != null) {
+    if (enriched.contactType.trim().isEmpty &&
+        enriched.idTipoContacto != null) {
       tipos.when(
         ok: (items) {
           for (final t in items) {
-            if (t.id == '${enriched.idTipoContacto}' && t.label.trim().isNotEmpty) {
+            if (t.id == '${enriched.idTipoContacto}' &&
+                t.label.trim().isNotEmpty) {
               enriched = enriched.copyWith(contactType: t.label.trim());
               break;
             }
@@ -368,16 +367,11 @@ String _preferText(String? primary, String fallback) {
   return fallback;
 }
 
+/// Nombre del producto: el de la API (`cliente-productos.nomProduc`); si no
+/// viene, el código tal cual (sin tabla local de nombres).
 String _posicionProductLabel(String codTipoProduc) {
-  final cod = codTipoProduc.trim().toUpperCase();
-  return switch (cod) {
-    'CTA' => 'Cuenta',
-    'CRED' || 'CDTO' => 'Crédito',
-    'TDC' => 'Tarjeta de crédito',
-    'AHOR' || 'AHO' => 'Cuenta de ahorro',
-    '' => 'Producto',
-    _ => cod,
-  };
+  final cod = codTipoProduc.trim();
+  return cod.isEmpty ? 'Producto' : cod;
 }
 
 String _formatPosicionDate(String? raw) {

@@ -28,8 +28,9 @@ class EditManagementPanel extends StatefulWidget {
     this.onSaveIndividual,
     this.onSaveBulk,
     this.submitError,
+    this.statusOptions = const [],
     this.statusEspOptions = const [],
-    this.accionStatusTernas = const [],
+    this.statusTernas = const [],
   });
 
   final Opportunity opportunity;
@@ -40,11 +41,13 @@ class EditManagementPanel extends StatefulWidget {
   final Future<void> Function(List<Opportunity> updated)? onSaveBulk;
   /// Error de guardado (ej. 403 API); se muestra dentro del modal.
   final String? submitError;
-  /// Catálogo `dim-status-especificos` (labels).
+  /// Catálogo `dim-status` (estatus seleccionables).
+  final List<OpportunityStatus> statusOptions;
+  /// Catálogo `dim-status-especificos` (grupo de esp por estatus).
   final List<StatusEspChoice> statusEspOptions;
-  /// Filas de `dim-status-accion-comercial` para la acción del registro:
-  /// `(idStatus, idStatusEsp)`. Si hay datos, solo se ofrecen esas ternas.
-  final List<(int idStatus, int idStatusEsp)> accionStatusTernas;
+  /// `dim-status-accion-comercial`: combinaciones válidas por acción.
+  /// Se usan para preseleccionar un esp que la API acepte.
+  final List<StatusTerna> statusTernas;
 
   @override
   State<EditManagementPanel> createState() => _EditManagementPanelState();
@@ -53,68 +56,105 @@ class EditManagementPanel extends StatefulWidget {
 class _EditManagementPanelState extends State<EditManagementPanel> {
   _GestionSection _section = _GestionSection.individual;
 
-  late OpportunityStatus _status = _canonical(widget.opportunity.status);
+  late OpportunityStatus _status = widget.opportunity.status;
   late int? _statusEspId = widget.opportunity.idStatusEsp;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _amountCtrl;
   late final TextEditingController _commentsCtrl;
 
-  late List<Opportunity> _bulkRows = [
-    for (final r in widget.clientOpportunities)
-      r.status == OpportunityStatus.negociacion
-          ? r.copyWith(status: OpportunityStatus.enAnalisis)
-          : r,
-  ];
+  late List<Opportunity> _bulkRows =
+      List<Opportunity>.of(widget.clientOpportunities);
   OpportunityStatus? _bulkStatus;
   bool _loading = false;
   bool _attempted = false;
 
-  static OpportunityStatus _canonical(OpportunityStatus s) =>
-      s == OpportunityStatus.negociacion ? OpportunityStatus.enAnalisis : s;
+  /// Combinaciones válidas de la acción (`dim-status-accion-comercial`).
+  /// Vacío = no hay datos para esa acción: no se restringe y la API decide.
+  Iterable<StatusTerna> _ternasOf(int? idAccion) =>
+      widget.statusTernas.where((t) => t.idAccionComerc == idAccion);
 
-  List<DropdownMenuItem<OpportunityStatus>> get _statusItems => [
-        for (final s in OpportunityStatusLabel.apiStatuses)
+  /// Estatus que se pueden elegir para [row]: los de `dim-status` que su acción
+  /// permite, más el estatus actual de la fila.
+  List<OpportunityStatus> _statusFor(Opportunity row) {
+    final allowed = {for (final t in _ternasOf(row.idAccionComerc)) t.idStatus};
+    final list = [
+      for (final s in widget.statusOptions)
+        if (allowed.isEmpty || allowed.contains(s.id)) s,
+    ];
+    if (!list.contains(row.status)) list.add(row.status);
+    return list;
+  }
+
+  List<DropdownMenuItem<OpportunityStatus>> _itemsOf(
+    Iterable<OpportunityStatus> statuses,
+  ) =>
+      [
+        for (final s in statuses)
           DropdownMenuItem(value: s, child: Text(s.label)),
       ];
 
-  List<StatusEspChoice> get _espChoices {
-    final sid = _status.apiId;
-    final ternas = widget.accionStatusTernas;
-    if (ternas.isNotEmpty) {
-      final allowedEsp = {
-        for (final t in ternas)
-          if (t.$1 == sid) t.$2,
-      };
-      return [
-        for (final e in widget.statusEspOptions)
-          if (e.idStatus == sid && allowedEsp.contains(e.id)) e,
-      ];
+  /// Estatus aceptados por todas las acciones del cliente (aplicar a todas).
+  List<OpportunityStatus> get _bulkCommonStatuses {
+    var common = _statusFor(_bulkRows.first);
+    for (final r in _bulkRows.skip(1)) {
+      final next = _statusFor(r);
+      common = [for (final s in common) if (next.contains(s)) s];
     }
-    // Sin tabla intermedia cargada: solo por padre idStatus.
-    return [
+    return common;
+  }
+
+  /// Grupo de esp del estatus (`dim-status-especificos.idStatus`), limitado a
+  /// lo que la acción permite para ese estatus cuando hay datos.
+  List<StatusEspChoice> _espGroup(int statusId, int? idAccion) {
+    final group = [
       for (final e in widget.statusEspOptions)
-        if (e.idStatus == sid) e,
+        if (e.idStatus == statusId) e,
+    ];
+    final allowed = {
+      for (final t in _ternasOf(idAccion))
+        if (t.idStatus == statusId) t.idStatusEsp,
+    };
+    if (allowed.isEmpty) return group;
+    return [
+      for (final e in group)
+        if (allowed.contains(e.id)) e,
     ];
   }
+
+  List<StatusEspChoice> get _espChoices =>
+      _espGroup(_status.id, widget.opportunity.idAccionComerc);
 
   List<DropdownMenuItem<int>> get _espItems => [
         for (final e in _espChoices)
           DropdownMenuItem(value: e.id, child: Text(e.label)),
       ];
 
-  void _syncEspForStatus() {
-    final choices = _espChoices;
-    if (choices.isEmpty) {
-      _statusEspId = null;
-      return;
-    }
-    if (_statusEspId != null &&
-        choices.any((e) => e.id == _statusEspId)) {
-      return;
-    }
-    _statusEspId = choices.first.id;
+  /// Esp para [statusId]: conserva [current] si sigue siendo válido; si no, el
+  /// primero permitido. `null` si el estatus no tiene opciones.
+  int? _pickEsp(int statusId, int? idAccion, int? current) {
+    final group = _espGroup(statusId, idAccion);
+    if (group.isEmpty) return null;
+    if (current != null && group.any((e) => e.id == current)) return current;
+    return group.first.id;
   }
 
+  void _syncEspForStatus() {
+    _statusEspId = _pickEsp(
+      _status.id,
+      widget.opportunity.idAccionComerc,
+      _statusEspId,
+    );
+  }
+
+  /// Fila masiva con nuevo estatus y un esp válido de su grupo.
+  Opportunity _bulkWithStatus(Opportunity row, OpportunityStatus s) {
+    final esp = _pickEsp(s.id, row.idAccionComerc, null);
+    return row.copyWith(
+      status: s,
+      idStatusEsp: esp,
+      clearIdStatusEsp: esp == null,
+    );
+  }
   @override
   void initState() {
     super.initState();
@@ -124,7 +164,8 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
     _nameCtrl.addListener(_onFieldChanged);
     _amountCtrl.addListener(_onFieldChanged);
     _commentsCtrl.addListener(_onFieldChanged);
-    _syncEspForStatus();
+    // No se preselecciona esp al abrir: si la gestión no tiene esp en la BD,
+    // guardar solo un comentario no debe mandar un esp que nadie eligió.
   }
 
   @override
@@ -147,7 +188,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
 
   bool get _individualDirty {
     final o = widget.opportunity;
-    return _status != _canonical(o.status) ||
+    return _status != o.status ||
         _statusEspId != o.idStatusEsp ||
         _nameCtrl.text.trim() != o.companyContact ||
         _amountCtrl.text.trim() != o.amountAchieved ||
@@ -158,7 +199,10 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
     final original = widget.clientOpportunities;
     if (_bulkRows.length != original.length) return true;
     for (var i = 0; i < _bulkRows.length; i++) {
-      if (_bulkRows[i].status != _canonical(original[i].status)) return true;
+      if (_bulkRows[i].status != original[i].status ||
+          _bulkRows[i].idStatusEsp != original[i].idStatusEsp) {
+        return true;
+      }
     }
     return false;
   }
@@ -194,7 +238,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
     if (_bulkStatus == null) return;
     setState(() {
       _bulkRows = [
-        for (final r in _bulkRows) r.copyWith(status: _bulkStatus!),
+        for (final r in _bulkRows) _bulkWithStatus(r, _bulkStatus!),
       ];
     });
   }
@@ -211,6 +255,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
         final updated = widget.opportunity.copyWith(
           status: _status,
           idStatusEsp: _statusEspId,
+          clearIdStatusEsp: _statusEspId == null,
           companyContact: _nameCtrl.text.trim(),
           amountAchieved: _amountCtrl.text.trim(),
           comments: _commentsCtrl.text.trim(),
@@ -331,7 +376,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
         AppSelectField<OpportunityStatus>(
           label: 'Estatus',
           value: _status,
-          items: _statusItems,
+          items: _itemsOf(_statusFor(widget.opportunity)),
           onChanged: _loading
               ? null
               : (v) {
@@ -414,7 +459,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
                 value: _bulkStatus,
                 hint: 'Estatus para todas',
                 enabled: !_loading,
-                items: _statusItems,
+                items: _itemsOf(_bulkCommonStatuses),
                 onChanged: (v) => setState(() => _bulkStatus = v),
               ),
             ),
@@ -455,11 +500,11 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
                       value: row.status,
                       width: 188,
                       enabled: !_loading,
-                      items: _statusItems,
+                      items: _itemsOf(_statusFor(row)),
                       onChanged: (v) {
                         if (v == null) return;
                         setState(() {
-                          _bulkRows[i] = row.copyWith(status: v);
+                          _bulkRows[i] = _bulkWithStatus(row, v);
                         });
                       },
                     ),

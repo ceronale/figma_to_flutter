@@ -111,7 +111,7 @@ class _ResumenPageState extends State<ResumenPage> {
                     const SizedBox(height: AppSpacing.xxl),
                     Expanded(
                       child: SingleChildScrollView(
-                        child: FunnelTable(rows: _data!.funnel),
+                        child: FunnelTable(rows: _data!.funnel, columns: _data!.columns),
                       ),
                     ),
                   ],

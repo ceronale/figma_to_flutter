@@ -1,15 +1,15 @@
 ---
-description: Prevent Status-class bugs — UI catalogs must follow sistematica dims/PATCH ternas
+description: Estatus/esp vienen de la base de datos; la configuración local (etapas, colores) vive en un solo lugar
 globs: apps/crm_app/**/*.dart, packages/ui/**/*.dart, packages/crm_api/**/*.dart
 alwaysApply: false
 ---
 
 # API status / dims contract
 
-- Source of truth for statuses: `GET /dim-status` (exactly 4). Labels in UI = `descripStatus`.
-- Do **not** invent a 5th pipeline status (e.g. Figma “Negociación”) as `idStatus`.
-- Select/filter options: `OpportunityStatusLabel.apiStatuses` only (never raw `OpportunityStatus.values` for API mode).
-- Any `PATCH /formularios-accion-comercial/{idReg}` that sends `idStatus` **must** also send a valid `idStatusEsp` (terna with `idAccionComerc`). Prefer preserving the row’s esp when status id unchanged; otherwise use mapper defaults (1→1, 2→2, 3→4, 4→5).
-- Never return success for edit/save if `idReg` is null (no silent local-only OK when `useMockData=false`).
+- **Datos de la BD, siempre:** estatus = `GET /dim-status` (`idStatus` + `descripStatus`); esp = `GET /dim-status-especificos` (padre `idStatus`); combinaciones por acción = `GET /dim-status-accion-comercial`. Los selects "Estatus" y "Estatus esp" se arman solo con eso. El esp mostrado es el grupo del estatus elegido.
+- `OpportunityStatus(id, label)` se construye con datos de la API. Prohibido enums, listas literales de estatus o labels fijos.
+- **Configuración local permitida, en un solo archivo:** `packages/ui/lib/src/models/status_rules.dart` (`StatusRules`): etapa (apertura / gestión / logrado / perdido) y color por `idStatus`. De ahí salen `isActive`/`isWon`/`isLost`, el embudo del Resumen y el color del chip. Un estatus nuevo sin config sigue apareciendo con su nombre de la BD, cuenta como activo y toma un color de la paleta.
+- Prohibido hardcodear defaults de esp (101, 201, …) o ternas. Si el estatus no tiene grupo de esp, no se manda `idStatusEsp`. El PATCH manda lo que eligió la UI; la API valida (422).
+- Never return success for edit/save if `idReg` is null (no silent local-only OK when API mode).
 - Prefer `…/gestiones` over `…/seguimiento-clientes` for negocios lists (RN-051 MANUAL filter).
-- After status mutations, reload from API (or map response `idStatus`) so Activos/Logrados filters stay honest.
+- After status mutations, reload from API so la tabla refleja lo guardado.

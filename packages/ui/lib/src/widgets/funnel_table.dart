@@ -4,33 +4,43 @@ import 'package:flutter/material.dart';
 import '../utils/app_table_sort.dart';
 import 'responsive_scope.dart';
 
+/// Columna del embudo = un estatus de `dim-status`.
+class FunnelColumn {
+  const FunnelColumn({required this.id, required this.label});
+
+  final int id;
+  final String label;
+}
+
 class FunnelRow {
   const FunnelRow({
     required this.action,
-    required this.prospecto,
-    required this.analisis,
-    required this.logrado,
+    required this.counts,
     this.isTotal = false,
   });
 
   final String action;
-  final int prospecto;
-  final int analisis;
-  final int logrado;
+
+  /// Conteo por `idStatus`.
+  final Map<int, int> counts;
   final bool isTotal;
+
+  int countFor(int idStatus) => counts[idStatus] ?? 0;
 }
 
 abstract final class FunnelSortColumns {
   static const action = 'action';
-  static const prospecto = 'prospecto';
-  static const analisis = 'analisis';
-  static const logrado = 'logrado';
+
+  static String status(int idStatus) => 'status_$idStatus';
 }
 
 class FunnelTable extends StatefulWidget {
-  const FunnelTable({super.key, required this.rows});
+  const FunnelTable({super.key, required this.rows, required this.columns});
 
   final List<FunnelRow> rows;
+
+  /// Estatus de la base de datos (una columna por cada uno).
+  final List<FunnelColumn> columns;
 
   @override
   State<FunnelTable> createState() => _FunnelTableState();
@@ -53,13 +63,15 @@ class _FunnelTableState extends State<FunnelTable> {
   }
 
   int _compareFunnel(FunnelRow a, FunnelRow b, String columnId) {
-    return switch (columnId) {
-      FunnelSortColumns.action => compareText(a.action, b.action),
-      FunnelSortColumns.prospecto => a.prospecto.compareTo(b.prospecto),
-      FunnelSortColumns.analisis => a.analisis.compareTo(b.analisis),
-      FunnelSortColumns.logrado => a.logrado.compareTo(b.logrado),
-      _ => 0,
-    };
+    if (columnId == FunnelSortColumns.action) {
+      return compareText(a.action, b.action);
+    }
+    for (final c in widget.columns) {
+      if (FunnelSortColumns.status(c.id) == columnId) {
+        return a.countFor(c.id).compareTo(b.countFor(c.id));
+      }
+    }
+    return 0;
   }
 
   @override
@@ -114,29 +126,30 @@ class _FunnelTableState extends State<FunnelTable> {
                     FunnelSortColumns.action,
                     flex: 3,
                   ),
-                  sortHeader('Por Contactar', FunnelSortColumns.prospecto),
-                  sortHeader('En Proceso', FunnelSortColumns.analisis),
-                  sortHeader('Negocio logrado', FunnelSortColumns.logrado),
+                  for (final c in widget.columns)
+                    sortHeader(c.label, FunnelSortColumns.status(c.id)),
                 ],
               ),
             ),
-            for (final r in _displayRows) _FunnelDataRow(row: r),
+            for (final r in _displayRows)
+              _FunnelDataRow(row: r, columns: widget.columns),
           ],
         ),
       ),
     );
 
     return ScrollableTableHost(
-      minWidth: 720,
+      minWidth: 360.0 + 120.0 * widget.columns.length,
       child: table,
     );
   }
 }
 
 class _FunnelDataRow extends StatefulWidget {
-  const _FunnelDataRow({required this.row});
+  const _FunnelDataRow({required this.row, required this.columns});
 
   final FunnelRow row;
+  final List<FunnelColumn> columns;
 
   @override
   State<_FunnelDataRow> createState() => _FunnelDataRowState();
@@ -177,15 +190,13 @@ class _FunnelDataRowState extends State<_FunnelDataRow> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Expanded(
-              child: Text('${r.prospecto}', textAlign: TextAlign.center),
-            ),
-            Expanded(
-              child: Text('${r.analisis}', textAlign: TextAlign.center),
-            ),
-            Expanded(
-              child: Text('${r.logrado}', textAlign: TextAlign.center),
-            ),
+            for (final c in widget.columns)
+              Expanded(
+                child: Text(
+                  '${r.countFor(c.id)}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
           ],
         ),
       ),

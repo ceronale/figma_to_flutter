@@ -86,10 +86,10 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
     final filtersOpen = vm.state == NegociosActivosUiState.filtersExpanded;
     final showBanner = vm.state == NegociosActivosUiState.bannerRecommend;
     final showMenus = vm.state == NegociosActivosUiState.rowMenuOpen;
-    final alertId = vm.state == NegociosActivosUiState.alertOnRow &&
-            vm.rows.isNotEmpty
-        ? vm.rows.first.clientId
-        : null;
+    final alertId =
+        vm.state == NegociosActivosUiState.alertOnRow && vm.rows.isNotEmpty
+            ? vm.rows.first.clientId
+            : null;
     final showEdit = vm.state == NegociosActivosUiState.editClient;
     final showDetail = vm.state == NegociosActivosUiState.detailDrawer ||
         vm.state == NegociosActivosUiState.detailTabPosicion ||
@@ -195,23 +195,10 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
         if (vm.showAddProspect)
           Positioned.fill(
             child: AddProspectModal(
-              productOptions: vm.accionesDim.isNotEmpty
-                  ? [for (final a in vm.accionesDim) a.label]
-                  : (vm.productOptions.isEmpty
-                      ? const [
-                          'Linea de credito comercial',
-                          'Nomina empresarial',
-                          'Operacion de mesa de cambio',
-                        ]
-                      : vm.productOptions),
-              contactTypeOptions: vm.tiposContactoDim.isNotEmpty
-                  ? [for (final t in vm.tiposContactoDim) t.label]
-                  : const [
-                      'Visita presencial',
-                      'Llamada',
-                      'Videollamada',
-                      'Correo',
-                    ],
+              productOptions: [for (final a in vm.accionesDim) a.label],
+              contactTypeOptions: [
+                for (final t in vm.tiposContactoDim) t.label
+              ],
               submitError: vm.prospectError,
               onLookupClient: vm.lookupProspectClient,
               onClose: vm.closeAddProspect,
@@ -224,9 +211,10 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
               groupOptions: vm.groupOptions,
               productOptions: vm.productOptions,
               initial: vm.filters,
-              statusOptions: OpportunityStatusLabel.apiStatuses
-                  .where((s) => s.isActive)
-                  .toList(),
+              statusOptions: [
+                for (final s in vm.statusChoices)
+                  if (s.isActive) s,
+              ],
               onClose: () => vm.setUi(NegociosActivosUiState.listDefault),
               onSearch: vm.afterFilterSearch,
             ),
@@ -236,8 +224,9 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
             child: EditManagementPanel(
               opportunity: selected,
               clientOpportunities: clientOpportunities,
+              statusOptions: vm.statusChoices,
               statusEspOptions: vm.statusEspChoices,
-              accionStatusTernas: vm.accionStatusTernasFor(selected),
+              statusTernas: vm.statusTernaChoices,
               submitError: vm.editError,
               onClose: () => vm.setUi(NegociosActivosUiState.listDefault),
               onSaveIndividual: vm.applyManagement,

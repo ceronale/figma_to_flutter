@@ -29,18 +29,18 @@ class _FixtureAppState extends State<FixtureApp> {
       ('Negocio logrado', '7'),
       ('Oportunidad (\$)', '\$134.000'),
     ],
+    columns: const [
+      FunnelColumn(id: 1, label: 'Estatus A'),
+      FunnelColumn(id: 2, label: 'Estatus B'),
+    ],
     funnel: const [
       FunnelRow(
         action: 'Afiliaciones de Servicio',
-        prospecto: 1,
-        analisis: 0,
-        logrado: 4,
+        counts: {1: 1, 2: 4},
       ),
       FunnelRow(
         action: 'Total',
-        prospecto: 1,
-        analisis: 2,
-        logrado: 7,
+        counts: {1: 1, 2: 7},
         isTotal: true,
       ),
     ],

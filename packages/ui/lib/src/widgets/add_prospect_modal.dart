@@ -52,20 +52,8 @@ class AddProspectModal extends StatefulWidget {
     this.onSubmit,
     this.onLookupClient,
     this.submitError,
-    this.productOptions = const [
-      'Crédito hipotecario',
-      'Crédito personal',
-      'Crédito de Vehículo',
-      'C2P',
-      'Afiliaciones de Servicio',
-      'Crédito comercial',
-    ],
-    this.contactTypeOptions = const [
-      'Visita presencial',
-      'Llamada',
-      'Videollamada',
-      'Correo',
-    ],
+    this.productOptions = const [],
+    this.contactTypeOptions = const [],
   });
 
   final VoidCallback? onClose;

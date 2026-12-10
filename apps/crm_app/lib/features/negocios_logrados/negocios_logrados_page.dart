@@ -1,3 +1,4 @@
+import 'package:crm_api/crm_api.dart';
 import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:ui/ui.dart';
@@ -5,7 +6,7 @@ import 'package:ui/ui.dart';
 import '../../data/crm_api_scope.dart';
 import '../../data/repositories/oportunidades_app_repository.dart';
 
-/// Solo negocios finiquitados (estatus Logrado / Cerrado API). Lectura.
+/// Solo negocios logrados (ver `StatusRules`). Lectura.
 class NegociosLogradosPage extends StatefulWidget {
   const NegociosLogradosPage({
     super.key,
@@ -24,6 +25,8 @@ class NegociosLogradosPage extends StatefulWidget {
 
 class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
   List<Opportunity> _rows = const [];
+  List<String> _groupCatalog = const [];
+  List<String> _productCatalog = const [];
   OpportunityFilters _filters = const OpportunityFilters();
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
@@ -92,7 +95,16 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
     }
 
     final result = await repo.listLogrados();
+    final catalog = repo.container.catalogRepository;
+    final grupos = await catalog.getGruposEconomicos();
+    final acciones = await catalog.getAcciones();
     if (!mounted) return;
+    _groupCatalog = [
+      for (final d in grupos.valueOrNull ?? <DimItemDto>[]) d.label
+    ];
+    _productCatalog = [
+      for (final d in acciones.valueOrNull ?? <DimItemDto>[]) d.label
+    ];
     result.when(
       ok: (rows) => setState(() {
         _rows = rows;
@@ -109,13 +121,20 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
     );
   }
 
+  /// Filtros desde `dim-grupos-economicos` / `dim-acciones-comerciales`
+  /// (si no cargaron, los valores de las filas).
   List<String> get _groupOptions => OpportunityFilters.economicGroupOptions(
-        _rows.map((e) => e.economicGroup),
+        _groupCatalog.isNotEmpty
+            ? _groupCatalog
+            : _rows.map((e) => e.economicGroup),
       );
 
-  List<String> get _productOptions =>
-      _rows.map((e) => e.product).toSet().toList()..sort();
-
+  List<String> get _productOptions => (_productCatalog.isNotEmpty
+          ? _productCatalog
+          : _rows.map((e) => e.product))
+      .toSet()
+      .toList()
+    ..sort();
   List<Opportunity> get _filtered {
     return _rows.where((o) {
       if (!matchesClientSearch(
@@ -138,8 +157,7 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
     }).toList();
   }
 
-  List<Opportunity> get _sortedFiltered =>
-      sortOpportunities(_filtered, _sort);
+  List<Opportunity> get _sortedFiltered => sortOpportunities(_filtered, _sort);
 
   int get _totalPages {
     final n = _sortedFiltered.length;
