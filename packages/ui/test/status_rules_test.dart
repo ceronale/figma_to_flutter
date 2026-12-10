@@ -4,7 +4,7 @@ import 'support/status_samples.dart';
 
 void main() {
   test('etapas configuradas sobre los ids de la BD', () {
-    expect(TestStatus.porContactar.isActive, isTrue);
+    expect(TestStatus.captacion.isActive, isTrue);
     expect(TestStatus.negociacion.isActive, isTrue);
     expect(TestStatus.logrado.isWon, isTrue);
     expect(TestStatus.logrado.isActive, isFalse);

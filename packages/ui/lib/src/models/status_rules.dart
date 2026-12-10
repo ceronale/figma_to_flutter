@@ -1,6 +1,6 @@
 /// Etapas de negocio sobre los estatus de la base de datos.
 enum StatusStage {
-  apertura('Apertura'),
+  apertura('Captación'),
   gestion('En gestión'),
   logrado('Negocio logrado'),
   perdido('No logrado');
@@ -39,8 +39,6 @@ class StatusRule {
 abstract final class StatusRules {
   static const _rules = <int, StatusRule>{
     1: StatusRule(StatusStage.apertura, StatusTone.prospecto),
-    2: StatusRule(StatusStage.apertura, StatusTone.prospecto),
-    3: StatusRule(StatusStage.apertura, StatusTone.prospecto),
     4: StatusRule(StatusStage.gestion, StatusTone.analisis),
     5: StatusRule(StatusStage.gestion, StatusTone.negociacion),
     6: StatusRule(StatusStage.perdido, StatusTone.noLogrado),

@@ -29,7 +29,7 @@ void main() {
             'totalPages': 1,
           },
           'data': [
-            {'idStatus': 1, 'descripStatus': 'Prospecto / En captación'},
+            {'idStatus': 1, 'descripStatus': 'Captación'},
           ],
         }),
         200,
@@ -50,7 +50,7 @@ void main() {
     expect(result.isOk, isTrue);
     final page = result.valueOrNull!;
     expect(page.items, hasLength(1));
-    expect(page.items.first.label, 'Prospecto / En captación');
+    expect(page.items.first.label, 'Captación');
     expect(page.totalRecords, 1);
     client.close();
   });
@@ -71,7 +71,7 @@ void main() {
             'nomClte': 'Valeria Gómez',
             'idStatus': 1,
             'idStatusEsp': 1,
-            'descripStatus': 'Prospecto / En captación',
+            'descripStatus': 'Captación',
           },
         }),
         200,

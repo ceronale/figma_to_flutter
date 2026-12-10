@@ -52,9 +52,9 @@ void main() {
 
   test('cambio de estatus → manda idStatus + esp elegido en UI', () {
     final before = row(
-      status: TestStatus.porContactar,
-      idStatus: 2,
-      idStatusEsp: 201,
+      status: TestStatus.captacion,
+      idStatus: 1,
+      idStatusEsp: 101,
     );
     final after = before.copyWith(
       status: TestStatus.analisis,

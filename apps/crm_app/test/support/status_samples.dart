@@ -2,9 +2,7 @@ import 'package:ui/ui.dart';
 
 /// Datos de ejemplo solo para tests (en la app todo viene de `dim-status`).
 abstract final class TestStatus {
-  static const porAsignar = OpportunityStatus(id: 1, label: 'Por asignar');
-  static const porContactar = OpportunityStatus(id: 2, label: 'Por contactar');
-  static const referido = OpportunityStatus(id: 3, label: 'Referido');
+  static const captacion = OpportunityStatus(id: 1, label: 'Captación');
   static const analisis = OpportunityStatus(id: 4, label: 'Análisis');
   static const negociacion = OpportunityStatus(id: 5, label: 'Negociación');
   static const noLogrado =
@@ -12,9 +10,7 @@ abstract final class TestStatus {
   static const logrado = OpportunityStatus(id: 7, label: 'Negocio logrado');
 
   static const all = [
-    porAsignar,
-    porContactar,
-    referido,
+    captacion,
     analisis,
     negociacion,
     noLogrado,

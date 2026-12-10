@@ -151,7 +151,7 @@ void main() {
       contactType: '',
       idReg: 1,
       idTipoContacto: 1,
-      idStatus: 2,
+      idStatus: 1,
     );
 
     final result = await repo.enrichClientDetail(base);

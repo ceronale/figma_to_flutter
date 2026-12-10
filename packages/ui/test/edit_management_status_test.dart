@@ -5,7 +5,7 @@ import 'package:ui/ui.dart';
 import 'support/status_samples.dart';
 
 const _espOptions = [
-  StatusEspChoice(id: 201, label: 'No aplica', idStatus: 2),
+  StatusEspChoice(id: 101, label: 'No aplica', idStatus: 1),
   StatusEspChoice(id: 401, label: 'Agendado por visitar', idStatus: 4),
   StatusEspChoice(id: 405, label: 'Contactado', idStatus: 4),
   StatusEspChoice(id: 507, label: 'En proceso', idStatus: 5),
@@ -21,7 +21,7 @@ void main() {
       clientName: 'Luis Mercal',
       clientId: 'J-31000111-2',
       product: 'Linea de credito',
-      status: TestStatus.porContactar,
+      status: TestStatus.captacion,
       sector: 'Comercio',
       economicGroup: 'G1',
       lastManagementDate: '01/11/2026',
@@ -30,8 +30,8 @@ void main() {
       amountAchieved: '100',
       idReg: 5,
       idAccionComerc: 1,
-      idStatus: 2,
-      idStatusEsp: 201,
+      idStatus: 1,
+      idStatusEsp: 101,
     );
 
     await tester.binding.setSurfaceSize(const Size(1280, 900));
@@ -58,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Editar gestión'), findsOneWidget);
-    expect(find.text('Por contactar'), findsWidgets);
+    expect(find.text('Captación'), findsWidgets);
     expect(find.text('Estatus esp'), findsOneWidget);
 
     await tester.tap(find.byType(DropdownButton<OpportunityStatus>));
@@ -74,7 +74,7 @@ void main() {
 
     expect(saved, isNotNull);
     expect(saved!.idReg, 5);
-    expect(saved!.idStatus, 2); // raw fields preserved until API responds
+    expect(saved!.idStatus, 1); // raw fields preserved until API responds
     expect(saved!.idStatusEsp, 401); // auto-sync al cambiar estatus
     expect(saved!.status, TestStatus.analisis);
     expect(saved!.status.id, 4);
@@ -130,7 +130,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButton<OpportunityStatus>));
     await tester.pumpAndSettle();
-    expect(find.text('Por asignar'), findsNothing);
+    expect(find.text('Captación'), findsNothing);
     expect(find.text('Negocio logrado'), findsNothing);
   });
 
@@ -226,7 +226,7 @@ void main() {
     // Ningún estatus fuera del catálogo recibido.
     await tester.tap(find.byType(DropdownButton<OpportunityStatus>));
     await tester.pumpAndSettle();
-    expect(find.text('Por asignar'), findsNothing);
+    expect(find.text('Captación'), findsNothing);
     expect(find.text('Negocio logrado'), findsNothing);
   });
 
@@ -238,7 +238,7 @@ void main() {
       clientName: 'Luis Mercal',
       clientId: 'J-31000111-2',
       product: 'Linea de credito',
-      status: TestStatus.porAsignar,
+      status: TestStatus.captacion,
       sector: 'Comercio',
       economicGroup: 'G1',
       lastManagementDate: '01/11/2026',

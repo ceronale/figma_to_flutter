@@ -38,9 +38,9 @@ void main() {
   group('status change → PATCH body', () {
     test('cambio de status manda el esp elegido en la UI', () {
       final before = row(
-        status: TestStatus.porContactar,
-        idStatus: 2,
-        idStatusEsp: 201,
+        status: TestStatus.captacion,
+        idStatus: 1,
+        idStatusEsp: 101,
       );
       final after = before.copyWith(
         status: TestStatus.analisis,
@@ -58,11 +58,11 @@ void main() {
         idStatusEsp: 401,
       );
       final after = before.copyWith(
-        status: TestStatus.porContactar,
+        status: TestStatus.captacion,
         clearIdStatusEsp: true,
       );
       final body = patchFromOpportunity(after, before: before).toJson();
-      expect(body['idStatus'], 2);
+      expect(body['idStatus'], 1);
       expect(body.containsKey('idStatusEsp'), isFalse);
     });
     test('unchanged status omits idStatus/idStatusEsp (solo meta)', () {
@@ -92,9 +92,9 @@ void main() {
 
     test('cambio de status usa esp elegido en UI', () {
       final before = row(
-        status: TestStatus.porContactar,
-        idStatus: 2,
-        idStatusEsp: 201,
+        status: TestStatus.captacion,
+        idStatus: 1,
+        idStatusEsp: 101,
       );
       final after = before.copyWith(
         status: TestStatus.negociacion,
@@ -141,9 +141,9 @@ void main() {
     );
 
     final before = row(
-      status: TestStatus.porContactar,
-      idStatus: 2,
-      idStatusEsp: 201,
+      status: TestStatus.captacion,
+      idStatus: 1,
+      idStatusEsp: 101,
     );
     final after = before.copyWith(
       status: TestStatus.analisis,
