@@ -18,13 +18,14 @@ Opportunity opportunityFromSeguimiento(SeguimientoClienteDto dto) {
     economicGroup: dto.nomGrupo ?? dto.codGrupo ?? '',
     lastManagementDate: _dateLabel(dto.fchProc) ?? '',
     amountAchieved: dto.mtoOport ?? '',
-    comments: dto.coment ?? dto.descripStatusEsp ?? '',
+    comments: dto.coment ?? '',
     companyContact: dto.nomContacto ?? '',
     contactType: dto.tipoContacto ?? '',
     idReg: dto.idReg,
     idAccionComerc: dto.idAccionComerc,
     idStatus: dto.idStatus,
     idStatusEsp: dto.idStatusEsp,
+    statusEspLabel: (dto.descripStatusEsp ?? '').trim(),
     idTipoContacto: dto.idTipoContacto,
   );
 }

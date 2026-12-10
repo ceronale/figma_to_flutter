@@ -15,6 +15,7 @@ abstract final class OpportunitySortColumns {
   static const client = 'client';
   static const product = 'product';
   static const status = 'status';
+  static const statusEsp = 'statusEsp';
   static const sector = 'sector';
   static const group = 'group';
   static const lastManagement = 'lastManagement';
@@ -31,6 +32,8 @@ int compareOpportunityColumn(Opportunity a, Opportunity b, String columnId) {
       ),
     OpportunitySortColumns.product => compareText(a.product, b.product),
     OpportunitySortColumns.status => compareText(a.status.label, b.status.label),
+    OpportunitySortColumns.statusEsp =>
+      compareText(a.statusEspLabel, b.statusEspLabel),
     OpportunitySortColumns.sector => compareText(a.sector, b.sector),
     OpportunitySortColumns.group =>
       compareText(a.economicGroup, b.economicGroup),
@@ -170,6 +173,11 @@ class OpportunityTable extends StatelessWidget {
                     OpportunitySortColumns.status,
                     flex: 3,
                   ),
+                  headerCell(
+                    'Estatus esp',
+                    OpportunitySortColumns.statusEsp,
+                    flex: 3,
+                  ),
                   headerCell('Sector', OpportunitySortColumns.sector),
                   headerCell(
                     'Grupo económico',
@@ -206,7 +214,7 @@ class OpportunityTable extends StatelessWidget {
     );
 
     return ScrollableTableHost(
-      minWidth: logrados ? 1000 : 1200,
+      minWidth: logrados ? 1160 : 1360,
       child: table,
     );
   }

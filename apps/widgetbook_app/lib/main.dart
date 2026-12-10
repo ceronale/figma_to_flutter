@@ -223,16 +223,20 @@ class CrmWidgetbook extends StatelessWidget {
                     const Padding(
                       padding: EdgeInsets.all(16),
                       child: FiltersPanel(
-                        groupOptions: [
-                          'Grupo Mercantil',
-                          'Grupo Andino',
-                          'Grupo Caribe',
-                        ],
-                        productOptions: [
-                          'Crédito hipotecario',
-                          'Crédito personal',
-                          'Crédito automotriz',
-                        ],
+                        options: OpportunityFilterOptions(
+                          groups: [
+                            'Grupo Mercantil',
+                            'Grupo Andino',
+                            'Grupo Caribe',
+                          ],
+                          products: [
+                            'Crédito hipotecario',
+                            'Crédito personal',
+                            'Crédito automotriz',
+                          ],
+                          sectors: ['Banca personal', 'Comercio'],
+                          contactTypes: ['Presencial', 'Telefónico'],
+                        ),
                       ),
                     ),
                   ),

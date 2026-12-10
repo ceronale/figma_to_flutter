@@ -199,13 +199,8 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
         if (filtersOpen)
           Positioned.fill(
             child: FiltersPanel(
-              groupOptions: vm.groupOptions,
-              productOptions: vm.productOptions,
+              options: vm.filterOptions,
               initial: vm.filters,
-              statusOptions: [
-                for (final s in vm.statusChoices)
-                  if (s.isActive) s,
-              ],
               onClose: () => vm.setUi(NegociosActivosUiState.listDefault),
               onSearch: vm.afterFilterSearch,
             ),

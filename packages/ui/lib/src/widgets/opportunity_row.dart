@@ -34,6 +34,38 @@ class OpportunityRow extends StatefulWidget {
   State<OpportunityRow> createState() => _OpportunityRowState();
 }
 
+/// Estatus específico: texto secundario (el chip de color es solo del estatus).
+class _StatusEspCell extends StatelessWidget {
+  const _StatusEspCell({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    if (label.isEmpty) {
+      return Semantics(
+        label: 'Sin estatus esp',
+        excludeSemantics: true,
+        child: Text(
+          '—',
+          style: textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
+        ),
+      );
+    }
+    return Tooltip(
+      message: label,
+      waitDuration: const Duration(milliseconds: 400),
+      child: Text(
+        label,
+        style: textTheme.bodyMedium,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
 class _OpportunityRowState extends State<OpportunityRow> {
   bool _hover = false;
 
@@ -120,6 +152,7 @@ class _OpportunityRowState extends State<OpportunityRow> {
               ),
             ),
             Expanded(flex: 3, child: StatusChip(status: o.status)),
+            Expanded(flex: 3, child: _StatusEspCell(label: o.statusEspLabel)),
             Expanded(
               flex: 2,
               child: Text(

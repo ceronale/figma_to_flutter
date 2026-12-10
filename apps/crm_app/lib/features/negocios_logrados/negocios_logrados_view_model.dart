@@ -1,25 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:ui/ui.dart';
 
-import '../../data/repositories/catalog_app_repository.dart';
 import '../../data/repositories/oportunidades_app_repository.dart';
 
 /// Estado y comandos de Negocios logrados (MVVM, solo lectura).
 class NegociosLogradosViewModel extends ChangeNotifier {
   NegociosLogradosViewModel({
     required OportunidadesDataSource oportunidades,
-    required CatalogDataSource catalog,
     this.pageSize = 7,
-  })  : _oportunidades = oportunidades,
-        _catalog = catalog;
+  }) : _oportunidades = oportunidades;
 
   final OportunidadesDataSource _oportunidades;
-  final CatalogDataSource _catalog;
   final int pageSize;
 
   List<Opportunity> _rows = const [];
-  List<String> _groupCatalog = const [];
-  List<String> _productCatalog = const [];
   OpportunityFilters _filters = const OpportunityFilters();
   String _searchQuery = '';
   bool _filtersOpen = false;
@@ -41,20 +35,9 @@ class NegociosLogradosViewModel extends ChangeNotifier {
   int get page => _page;
   AppSortState get sort => _sort;
 
-  /// Filtros desde `dim-grupos-economicos` / `dim-acciones-comerciales`
-  /// (si no cargaron, los valores de las filas).
-  List<String> get groupOptions => OpportunityFilters.economicGroupOptions(
-        _groupCatalog.isNotEmpty
-            ? _groupCatalog
-            : _rows.map((e) => e.economicGroup),
-      );
-
-  List<String> get productOptions => (_productCatalog.isNotEmpty
-          ? _productCatalog
-          : _rows.map((e) => e.product))
-      .toSet()
-      .toList()
-    ..sort();
+  /// Opciones de filtro: solo lo que hay en las filas cargadas.
+  OpportunityFilterOptions get filterOptions =>
+      OpportunityFilterOptions.fromRows(_rows);
 
   List<Opportunity> get filtered {
     return _rows.where((o) {
@@ -65,16 +48,7 @@ class NegociosLogradosViewModel extends ChangeNotifier {
       )) {
         return false;
       }
-      if (!OpportunityFilters.matchesEconomicGroup(
-        _filters.economicGroup,
-        o.economicGroup,
-      )) {
-        return false;
-      }
-      if (_filters.product != null && o.product != _filters.product) {
-        return false;
-      }
-      return true;
+      return _filters.matches(o);
     }).toList();
   }
 
@@ -104,11 +78,7 @@ class NegociosLogradosViewModel extends ChangeNotifier {
     notifyListeners();
 
     final result = await _oportunidades.listLogrados();
-    final grupos = await _catalog.grupos();
-    final acciones = await _catalog.acciones();
 
-    _groupCatalog = [for (final d in grupos.valueOrNull ?? []) d.label];
-    _productCatalog = [for (final d in acciones.valueOrNull ?? []) d.label];
     result.when(
       ok: (rows) {
         _rows = rows;

@@ -36,22 +36,18 @@ void main() {
     ]);
     vm = NegociosLogradosViewModel(
       oportunidades: source,
-      catalog: const FakeCatalog(
-        accionLabels: ['Captar', 'Otra', 'Sin uso'],
-        grupoLabels: ['G1', 'G2', 'G3'],
-      ),
       pageSize: 1,
     );
     addTearDown(vm.dispose);
   });
 
-  test('reload carga solo logrados y los filtros salen de los catálogos',
+  test('reload carga solo logrados y los filtros salen de las filas',
       () async {
     await vm.reload();
     expect(vm.initialLoading, isFalse);
     expect(vm.rows.map((o) => o.idReg), [1, 2]);
-    expect(vm.productOptions, ['Captar', 'Otra', 'Sin uso']);
-    expect(vm.groupOptions, containsAll(['G1', 'G2', 'G3']));
+    expect(vm.filterOptions.products, ['Captar', 'Otra']);
+    expect(vm.filterOptions.groups, ['G1', 'G2']);
   });
 
   test('error de carga y reintento', () async {

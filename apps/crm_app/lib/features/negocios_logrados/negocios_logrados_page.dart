@@ -31,7 +31,6 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
     final deps = AppScope.of(context);
     _vm = NegociosLogradosViewModel(
       oportunidades: deps.oportunidades,
-      catalog: deps.catalog,
       pageSize: widget.pageSize,
     )
       ..addListener(_onVm)
@@ -131,8 +130,7 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
         if (vm.filtersOpen)
           Positioned.fill(
             child: FiltersPanel(
-              groupOptions: vm.groupOptions,
-              productOptions: vm.productOptions,
+              options: vm.filterOptions,
               initial: vm.filters,
               showStatusFilter: false,
               onClose: vm.closeFilters,

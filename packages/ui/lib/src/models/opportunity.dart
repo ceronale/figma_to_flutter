@@ -59,6 +59,7 @@ class Opportunity {
     this.idAccionComerc,
     this.idStatus,
     this.idStatusEsp,
+    this.statusEspLabel = '',
     this.idTipoContacto,
   });
 
@@ -101,6 +102,9 @@ class Opportunity {
 
   /// Específico de status (`dim-status-especificos` / terna PATCH).
   final int? idStatusEsp;
+
+  /// `descripStatusEsp` del estatus específico (vacío si la gestión no tiene).
+  final String statusEspLabel;
 
   /// `idTipoContacto` crudo de la gestión (gestiones a veces no manda label).
   final int? idTipoContacto;
@@ -160,6 +164,7 @@ extension OpportunityCopy on Opportunity {
     int? idStatus,
     int? idStatusEsp,
     bool clearIdStatusEsp = false,
+    String? statusEspLabel,
     int? idTipoContacto,
   }) {
     return Opportunity(
@@ -184,6 +189,9 @@ extension OpportunityCopy on Opportunity {
       idAccionComerc: idAccionComerc ?? this.idAccionComerc,
       idStatus: idStatus ?? this.idStatus,
       idStatusEsp: clearIdStatusEsp ? null : (idStatusEsp ?? this.idStatusEsp),
+      statusEspLabel: clearIdStatusEsp
+          ? ''
+          : (statusEspLabel ?? this.statusEspLabel),
       idTipoContacto: idTipoContacto ?? this.idTipoContacto,
     );
   }

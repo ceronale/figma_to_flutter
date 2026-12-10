@@ -41,6 +41,8 @@ void main() {
     expect(find.text('Mercantil'), findsOneWidget);
     expect(find.text('Negocios activos'), findsWidgets);
     expect(find.text('Añadir Prospecto'), findsOneWidget);
+    expect(find.text('Estatus esp'), findsOneWidget);
+    expect(find.text('Agendado por visitar'), findsWidgets);
     expect(find.text('Sector'), findsOneWidget);
     expect(find.text('Grupo económico'), findsOneWidget);
     expect(find.text('Última gestión'), findsOneWidget);
@@ -184,9 +186,11 @@ void main() {
     await tester.tap(find.text('Gestión masiva'));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Ajusta el estatus de cada acción'),
+      find.textContaining('Ajusta el estatus y el estatus esp de cada acción'),
       findsOneWidget,
     );
+    expect(find.text('Estatus para todas'), findsOneWidget);
+    expect(find.text('Estatus esp para todas'), findsOneWidget);
     expect(find.text('Aplicar'), findsOneWidget);
     expect(find.text('Crédito hipotecario'), findsWidgets);
   });

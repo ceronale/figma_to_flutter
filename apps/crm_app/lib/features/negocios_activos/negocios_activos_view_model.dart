@@ -38,7 +38,6 @@ class NegociosActivosViewModel extends ChangeNotifier {
   AppSortState _sort = const AppSortState();
   List<DimItemDto> _accionesDim = const [];
   List<DimItemDto> _tiposContactoDim = const [];
-  List<DimItemDto> _gruposDim = const [];
   // Catálogos de estatus ya convertidos (se arman una sola vez al cargar).
   List<OpportunityStatus> _statusChoices = const [];
   List<StatusEspChoice> _statusEspChoices = const [];
@@ -71,20 +70,12 @@ class NegociosActivosViewModel extends ChangeNotifier {
   /// `dim-status-accion-comercial` completo (el panel filtra por acción).
   List<StatusTerna> get statusTernaChoices => _statusTernaChoices;
 
-  /// Filtro Grupo económico: `dim-grupos-economicos` (si no cargó, los de las filas).
-  List<String> get groupOptions => OpportunityFilters.economicGroupOptions(
-        _gruposDim.isNotEmpty
-            ? _gruposDim.map((e) => e.label)
-            : _rows.map((e) => e.economicGroup),
+  /// Opciones de filtro: solo lo que hay en las filas activas cargadas
+  /// (un catálogo completo ofrecería valores que nunca darían resultados).
+  OpportunityFilterOptions get filterOptions => OpportunityFilterOptions.fromRows(
+        _rows.where((o) => o.status.isActive),
       );
 
-  /// Filtro Acción comercial: `dim-acciones-comerciales` (si no cargó, las de las filas).
-  List<String> get productOptions => (_accionesDim.isNotEmpty
-          ? _accionesDim.map((e) => e.label)
-          : _rows.map((e) => e.product))
-      .toSet()
-      .toList()
-    ..sort();
   List<Opportunity> get filtered {
     return _rows.where((o) {
       if (!o.status.isActive) return false;
@@ -95,19 +86,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
       )) {
         return false;
       }
-      if (!OpportunityFilters.matchesEconomicGroup(
-        _filters.economicGroup,
-        o.economicGroup,
-      )) {
-        return false;
-      }
-      if (_filters.product != null && o.product != _filters.product) {
-        return false;
-      }
-      if (_filters.status != null && o.status != _filters.status) {
-        return false;
-      }
-      return true;
+      return _filters.matches(o);
     }).toList();
   }
 
@@ -218,13 +197,11 @@ class NegociosActivosViewModel extends ChangeNotifier {
     final catalog = _catalog;
     final acciones = await catalog.acciones();
     final tipos = await catalog.tiposContacto();
-    final grupos = await catalog.grupos();
     final status = await catalog.status();
     final esp = await catalog.statusEspecificos();
     final ternas = await catalog.statusAccionComercial();
     acciones.when(ok: (items) => _accionesDim = items, err: (_) {});
     tipos.when(ok: (items) => _tiposContactoDim = items, err: (_) {});
-    grupos.when(ok: (items) => _gruposDim = items, err: (_) {});
     status.when(
       ok: (items) => _statusChoices = [
         for (final d in items)

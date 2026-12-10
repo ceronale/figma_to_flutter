@@ -43,7 +43,9 @@ void main() {
     expect(vm.initialLoading, isFalse);
     expect(vm.loadError, isFalse);
     expect(vm.rows.map((o) => o.idReg), [1, 2]);
-    expect(vm.productOptions, ['Captar', 'Otra']);
+    // Filtros: solo lo que existe en las filas (no el catálogo completo).
+    expect(vm.filterOptions.products, ['Captar']);
+    expect(vm.filterOptions.statuses, [TestStatus.captacion, TestStatus.analisis]);
     expect(vm.statusChoices, TestStatus.all);
   });
 

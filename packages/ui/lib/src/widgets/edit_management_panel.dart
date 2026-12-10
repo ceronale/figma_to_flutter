@@ -65,6 +65,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
   late List<Opportunity> _bulkRows =
       List<Opportunity>.of(widget.clientOpportunities);
   OpportunityStatus? _bulkStatus;
+  int? _bulkEspId;
   bool _loading = false;
   bool _attempted = false;
 
@@ -146,13 +147,42 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
     );
   }
 
-  /// Fila masiva con nuevo estatus y un esp válido de su grupo.
-  Opportunity _bulkWithStatus(Opportunity row, OpportunityStatus s) {
-    final esp = _pickEsp(s.id, row.idAccionComerc, null);
+  /// Esp aceptados por todas las acciones del cliente para [statusId]
+  /// (aplicar a todas).
+  List<StatusEspChoice> _bulkCommonEsp(int statusId) {
+    var common = _espGroup(statusId, _bulkRows.first.idAccionComerc);
+    for (final r in _bulkRows.skip(1)) {
+      final ids = {for (final e in _espGroup(statusId, r.idAccionComerc)) e.id};
+      common = [for (final e in common) if (ids.contains(e.id)) e];
+    }
+    return common;
+  }
+
+  /// Label del esp [id]: catálogo recibido; si no está, el que ya traía [row].
+  String _espLabelOf(int? id, Opportunity row) {
+    if (id == null) return '';
+    for (final e in widget.statusEspOptions) {
+      if (e.id == id) return e.label;
+    }
+    return id == row.idStatusEsp ? row.statusEspLabel : '';
+  }
+
+  /// Fila masiva con nuevo estatus y un esp válido de su grupo: [espId] si la
+  /// acción lo permite; si no, el primero permitido.
+  Opportunity _bulkWithStatus(
+    Opportunity row,
+    OpportunityStatus s, {
+    int? espId,
+  }) {
+    final group = _espGroup(s.id, row.idAccionComerc);
+    final esp = espId != null && group.any((e) => e.id == espId)
+        ? espId
+        : _pickEsp(s.id, row.idAccionComerc, null);
     return row.copyWith(
       status: s,
       idStatusEsp: esp,
       clearIdStatusEsp: esp == null,
+      statusEspLabel: _espLabelOf(esp, row),
     );
   }
   @override
@@ -236,9 +266,11 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
 
   void _applyBulkStatus() {
     if (_bulkStatus == null) return;
+    final status = _bulkStatus!;
+    final esp = _bulkEspId;
     setState(() {
       _bulkRows = [
-        for (final r in _bulkRows) _bulkWithStatus(r, _bulkStatus!),
+        for (final r in _bulkRows) _bulkWithStatus(r, status, espId: esp),
       ];
     });
   }
@@ -256,6 +288,8 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
           status: _status,
           idStatusEsp: _statusEspId,
           clearIdStatusEsp: _statusEspId == null,
+          statusEspLabel:
+              _espLabelOf(_statusEspId, widget.opportunity),
           companyContact: _nameCtrl.text.trim(),
           amountAchieved: _amountCtrl.text.trim(),
           comments: _commentsCtrl.text.trim(),
@@ -435,6 +469,37 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
     );
   }
 
+  /// Campo de selección compacto con etiqueta fija encima (la etiqueta se
+  /// repite por fila para que cada select sea inequívoco al leerlo o al
+  /// navegar con lector de pantalla).
+  Widget _labeledSelect(
+    BuildContext context, {
+    required String label,
+    required Widget select,
+    String? semanticLabel,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      label: semanticLabel ?? label,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Text(
+              label,
+              style: textTheme.labelMedium?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          select,
+        ],
+      ),
+    );
+  }
+
   Widget _masivaForm(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     if (_bulkRows.isEmpty) {
@@ -444,78 +509,153 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
       );
     }
 
+    final bulkEsp = _bulkStatus == null
+        ? const <StatusEspChoice>[]
+        : _bulkCommonEsp(_bulkStatus!.id);
+    final bulkEspValue = bulkEsp.any((e) => e.id == _bulkEspId)
+        ? _bulkEspId
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Ajusta el estatus de cada acción, o elige uno y aplícalo a todas.',
+          'Ajusta el estatus y el estatus esp de cada acción, o elige uno y '
+          'aplícalo a todas.',
           style: textTheme.bodySmall,
         ),
         const SizedBox(height: AppSpacing.lg),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: AppInlineSelect<OpportunityStatus>(
-                value: _bulkStatus,
-                hint: 'Estatus para todas',
-                enabled: !_loading,
-                items: _itemsOf(_bulkCommonStatuses),
-                onChanged: (v) => setState(() => _bulkStatus = v),
+              child: _labeledSelect(
+                context,
+                label: 'Estatus para todas',
+                select: AppInlineSelect<OpportunityStatus>(
+                  value: _bulkStatus,
+                  hint: 'Selecciona…',
+                  enabled: !_loading,
+                  items: _itemsOf(_bulkCommonStatuses),
+                  onChanged: (v) => setState(() {
+                    _bulkStatus = v;
+                    _bulkEspId = null;
+                  }),
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            AppTextButton(
-              label: 'Aplicar',
-              onPressed:
-                  _loading || _bulkStatus == null ? null : _applyBulkStatus,
+            Expanded(
+              child: _labeledSelect(
+                context,
+                label: 'Estatus esp para todas',
+                select: AppInlineSelect<int>(
+                  value: bulkEspValue,
+                  hint: _bulkStatus == null
+                      ? 'Elige un estatus'
+                      : (bulkEsp.isEmpty ? 'Sin opción común' : 'Selecciona…'),
+                  enabled: !_loading && bulkEsp.isNotEmpty,
+                  items: [
+                    for (final e in bulkEsp)
+                      DropdownMenuItem(value: e.id, child: Text(e.label)),
+                  ],
+                  onChanged: (v) => setState(() => _bulkEspId = v),
+                ),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
+        Align(
+          alignment: Alignment.centerRight,
+          child: AppTextButton(
+            label: 'Aplicar',
+            onPressed:
+                _loading || _bulkStatus == null ? null : _applyBulkStatus,
+          ),
+        ),
         const Divider(height: 1),
         Expanded(
           child: ModalScrollbar(
             builder: (controller, padding) => ListView.separated(
-            controller: controller,
-            padding: padding,
-            itemCount: _bulkRows.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              final row = _bulkRows[i];
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        row.product,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    AppInlineSelect<OpportunityStatus>(
-                      value: row.status,
-                      width: 188,
-                      enabled: !_loading,
-                      items: _itemsOf(_statusFor(row)),
-                      onChanged: (v) {
-                        if (v == null) return;
-                        setState(() {
-                          _bulkRows[i] = _bulkWithStatus(row, v);
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              );
-            },
+              controller: controller,
+              padding: padding,
+              itemCount: _bulkRows.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, i) => _bulkRowTile(context, i),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _bulkRowTile(BuildContext context, int i) {
+    final textTheme = Theme.of(context).textTheme;
+    final row = _bulkRows[i];
+    final espGroup = _espGroup(row.status.id, row.idAccionComerc);
+    final espValue = espGroup.any((e) => e.id == row.idStatusEsp)
+        ? row.idStatusEsp
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            row.product,
+            style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _labeledSelect(
+                  context,
+                  label: 'Estatus',
+                  semanticLabel: 'Estatus · ${row.product}',
+                  select: AppInlineSelect<OpportunityStatus>(
+                    value: row.status,
+                    enabled: !_loading,
+                    items: _itemsOf(_statusFor(row)),
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setState(() => _bulkRows[i] = _bulkWithStatus(row, v));
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: _labeledSelect(
+                  context,
+                  label: 'Estatus esp',
+                  semanticLabel: 'Estatus esp · ${row.product}',
+                  select: AppInlineSelect<int>(
+                    value: espValue,
+                    hint: espGroup.isEmpty ? 'Sin opciones' : 'Selecciona…',
+                    enabled: !_loading && espGroup.isNotEmpty,
+                    items: [
+                      for (final e in espGroup)
+                        DropdownMenuItem(value: e.id, child: Text(e.label)),
+                    ],
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setState(() {
+                        _bulkRows[i] = row.copyWith(
+                          idStatusEsp: v,
+                          statusEspLabel: _espLabelOf(v, row),
+                        );
+                      });
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

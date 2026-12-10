@@ -62,8 +62,8 @@ int compareText(String a, String b) =>
 
 /// Fechas `dd/MM/yyyy` o ISO sueltas; falla → 0.
 int compareDateLabel(String a, String b) {
-  final da = _parseDateLabel(a);
-  final db = _parseDateLabel(b);
+  final da = parseDateLabel(a);
+  final db = parseDateLabel(b);
   if (da == null && db == null) return compareText(a, b);
   if (da == null) return 1;
   if (db == null) return -1;
@@ -76,7 +76,8 @@ int compareAmount(String a, String b) {
   return na.compareTo(nb);
 }
 
-DateTime? _parseDateLabel(String raw) {
+/// Fecha de una etiqueta `dd/MM/yyyy` (o ISO). `null` si no se puede leer.
+DateTime? parseDateLabel(String raw) {
   final s = raw.trim();
   if (s.isEmpty) return null;
   final m = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})$').firstMatch(s);

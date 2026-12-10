@@ -3,103 +3,43 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/opportunity.dart';
+import '../models/opportunity_filters.dart';
 import 'app_close_button.dart';
-import 'app_filter_bar.dart';
 import 'app_filter_select.dart';
 import 'app_overlay_focus.dart';
 import 'app_primary_button.dart';
+import 'app_searchable_select.dart';
 import 'app_secondary_button.dart';
 import 'app_text_button.dart';
+import 'modal_scroll_view.dart';
 import 'responsive_scope.dart';
 
-class OpportunityFilters {
-  const OpportunityFilters({
-    this.economicGroup,
-    this.product,
-    this.status,
-  });
-
-  /// Sentinel in the grupo filter for rows with blank / missing group.
-  static const unassignedEconomicGroup = 'Sin grupo asignado';
-
-  final String? economicGroup;
-  final String? product;
-  final OpportunityStatus? status;
-
-  bool get isEmpty =>
-      economicGroup == null && product == null && status == null;
-
-  int get activeCount =>
-      (economicGroup != null ? 1 : 0) +
-      (product != null ? 1 : 0) +
-      (status != null ? 1 : 0);
-
-  /// True when [value] should match the current grupo filter selection.
-  static bool matchesEconomicGroup(String? filter, String value) {
-    if (filter == null) return true;
-    if (filter == unassignedEconomicGroup) {
-      return isUnassignedEconomicGroup(value);
-    }
-    return value.trim() == filter.trim();
-  }
-
-  static bool isUnassignedEconomicGroup(String value) {
-    final g = value.trim();
-    return g.isEmpty ||
-        g == unassignedEconomicGroup ||
-        g.toLowerCase() == 'sin grupo';
-  }
-
-  /// Dropdown options with [unassignedEconomicGroup] first; blanks removed.
-  static List<String> economicGroupOptions(Iterable<String> raw) {
-    final named = raw
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty && !isUnassignedEconomicGroup(e))
-        .toSet()
-        .toList()
-      ..sort();
-    return [unassignedEconomicGroup, ...named];
-  }
-
-  OpportunityFilters copyWith({
-    String? economicGroup,
-    String? product,
-    OpportunityStatus? status,
-    bool clearGroup = false,
-    bool clearProduct = false,
-    bool clearStatus = false,
-  }) {
-    return OpportunityFilters(
-      economicGroup: clearGroup ? null : (economicGroup ?? this.economicGroup),
-      product: clearProduct ? null : (product ?? this.product),
-      status: clearStatus ? null : (status ?? this.status),
-    );
-  }
-}
-
-/// Modal mínimo “Criterios de búsqueda” — mismos campos que Agendar masivo.
+/// Modal “Criterios de búsqueda” de Negocios activos / logrados.
+///
+/// Solo ofrece opciones que existen en las filas cargadas
+/// ([OpportunityFilterOptions.fromRows]) y oculta los campos sin opciones.
 class FiltersPanel extends StatefulWidget {
   const FiltersPanel({
     super.key,
-    required this.groupOptions,
-    required this.productOptions,
+    required this.options,
     this.initial,
     this.onClose,
     this.onSearch,
     this.showStatusFilter = true,
-    this.statusOptions = const [],
     this.productLabel = 'Acción comercial',
   });
 
-  final List<String> groupOptions;
-  final List<String> productOptions;
+  final OpportunityFilterOptions options;
   final OpportunityFilters? initial;
   final VoidCallback? onClose;
   final ValueChanged<OpportunityFilters>? onSearch;
+
+  /// Estatus y Estatus esp (Negocios logrados: todos comparten estatus).
   final bool showStatusFilter;
-  /// Catálogo `dim-status` (nunca fijo en código).
-  final List<OpportunityStatus> statusOptions;
   final String productLabel;
+
+  /// Con más opciones que esto, el select pasa a ser buscable.
+  static const searchableThreshold = 8;
 
   @override
   State<FiltersPanel> createState() => _FiltersPanelState();
@@ -109,21 +49,37 @@ class _FiltersPanelState extends State<FiltersPanel> {
   late String? _group = widget.initial?.economicGroup;
   late String? _product = widget.initial?.product;
   late OpportunityStatus? _status = widget.initial?.status;
+  late int? _statusEsp = widget.initial?.idStatusEsp;
+  late String? _sector = widget.initial?.sector;
+  late String? _contactType = widget.initial?.contactType;
+  late LastManagementPeriod? _period = widget.initial?.lastManagement;
   bool _loading = false;
 
-  int get _activeCount =>
-      (_group != null ? 1 : 0) +
-      (_product != null ? 1 : 0) +
-      (widget.showStatusFilter && _status != null ? 1 : 0);
+  OpportunityFilters get _current => OpportunityFilters(
+        economicGroup: _group,
+        product: _product,
+        status: widget.showStatusFilter ? _status : null,
+        idStatusEsp: widget.showStatusFilter ? _statusEsp : null,
+        sector: _sector,
+        contactType: _contactType,
+        lastManagement: _period,
+      );
 
-  bool get _hasChanges {
-    final initial = widget.initial;
-    final initialStatus =
-        widget.showStatusFilter ? initial?.status : null;
-    return _group != initial?.economicGroup ||
-        _product != initial?.product ||
-        (widget.showStatusFilter ? _status : null) != initialStatus;
+  OpportunityFilters get _initial {
+    final i = widget.initial ?? const OpportunityFilters();
+    return widget.showStatusFilter
+        ? i
+        : i.copyWith(clearStatus: true, clearStatusEsp: true);
   }
+
+  int get _activeCount => _current.activeCount;
+  bool get _hasChanges => _current != _initial;
+
+  /// Esp ofrecidos: los del estatus elegido, o todos si no hay estatus.
+  List<StatusEspChoice> get _espOptions => [
+        for (final e in widget.options.statusEsp)
+          if (_status == null || e.idStatus == _status!.id) e,
+      ];
 
   Future<void> _search() async {
     if (!_hasChanges) return;
@@ -131,13 +87,7 @@ class _FiltersPanelState extends State<FiltersPanel> {
     await Future<void>.delayed(const Duration(milliseconds: 650));
     if (!mounted) return;
     setState(() => _loading = false);
-    widget.onSearch?.call(
-      OpportunityFilters(
-        economicGroup: _group,
-        product: _product,
-        status: widget.showStatusFilter ? _status : null,
-      ),
-    );
+    widget.onSearch?.call(_current);
   }
 
   void _clear() {
@@ -145,7 +95,144 @@ class _FiltersPanelState extends State<FiltersPanel> {
       _group = null;
       _product = null;
       _status = null;
+      _statusEsp = null;
+      _sector = null;
+      _contactType = null;
+      _period = null;
     });
+  }
+
+  /// Select de texto: buscable cuando la lista es larga.
+  Widget _textSelect({
+    required String label,
+    required List<String> options,
+    required String? value,
+    required ValueChanged<String?> onChanged,
+  }) {
+    if (options.length > FiltersPanel.searchableThreshold) {
+      return AppSearchableSelect<String>(
+        label: '$label (Opcional)',
+        hint: 'Todos',
+        searchHint: 'Buscar…',
+        enabled: !_loading,
+        value: value,
+        options: [
+          for (final o in options) AppSearchableOption(value: o, label: o),
+        ],
+        onChanged: _loading ? null : onChanged,
+      );
+    }
+    return AppFilterSelect<String>(
+      label: label,
+      value: value,
+      enabled: !_loading,
+      items: [
+        for (final o in options) DropdownMenuItem(value: o, child: Text(o)),
+      ],
+      onChanged: _loading ? null : onChanged,
+    );
+  }
+
+  List<Widget> _fields() {
+    final o = widget.options;
+    final esp = _espOptions;
+    return [
+      if (o.groups.isNotEmpty || _group != null)
+        _textSelect(
+          label: 'Grupo económico',
+          options: o.groups,
+          value: _group,
+          onChanged: (v) => setState(() => _group = v),
+        ),
+      if (o.products.isNotEmpty || _product != null)
+        _textSelect(
+          label: widget.productLabel,
+          options: o.products,
+          value: _product,
+          onChanged: (v) => setState(() => _product = v),
+        ),
+      if (widget.showStatusFilter && o.statuses.isNotEmpty)
+        AppFilterSelect<OpportunityStatus>(
+          label: 'Estatus',
+          value: _status,
+          enabled: !_loading,
+          items: [
+            for (final s in o.statuses)
+              DropdownMenuItem(value: s, child: Text(s.label)),
+          ],
+          onChanged: _loading
+              ? null
+              : (v) => setState(() {
+                    _status = v;
+                    // El esp elegido ya no aplica si cambia de estatus.
+                    if (_statusEsp != null &&
+                        !_espOptions.any((e) => e.id == _statusEsp)) {
+                      _statusEsp = null;
+                    }
+                  }),
+        ),
+      if (widget.showStatusFilter && esp.isNotEmpty)
+        AppFilterSelect<int>(
+          label: 'Estatus esp',
+          value: esp.any((e) => e.id == _statusEsp) ? _statusEsp : null,
+          enabled: !_loading,
+          items: [
+            for (final e in esp)
+              DropdownMenuItem(value: e.id, child: Text(e.label)),
+          ],
+          onChanged: _loading ? null : (v) => setState(() => _statusEsp = v),
+        ),
+      if (o.sectors.isNotEmpty || _sector != null)
+        _textSelect(
+          label: 'Sector',
+          options: o.sectors,
+          value: _sector,
+          onChanged: (v) => setState(() => _sector = v),
+        ),
+      if (o.contactTypes.isNotEmpty || _contactType != null)
+        _textSelect(
+          label: 'Tipo de contacto',
+          options: o.contactTypes,
+          value: _contactType,
+          onChanged: (v) => setState(() => _contactType = v),
+        ),
+      AppFilterSelect<LastManagementPeriod>(
+        label: 'Última gestión',
+        value: _period,
+        enabled: !_loading,
+        items: [
+          for (final p in LastManagementPeriod.values)
+            DropdownMenuItem(value: p, child: Text(p.label)),
+        ],
+        onChanged: _loading ? null : (v) => setState(() => _period = v),
+      ),
+    ];
+  }
+
+  /// Rejilla de [columns] columnas (1 en pantallas angostas).
+  Widget _grid(List<Widget> fields, int columns) {
+    final rows = <Widget>[];
+    for (var i = 0; i < fields.length; i += columns) {
+      final slice = fields.skip(i).take(columns).toList();
+      rows.add(
+        Padding(
+          padding: EdgeInsets.only(top: i == 0 ? 0 : AppSpacing.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var c = 0; c < columns; c++) ...[
+                if (c > 0) const SizedBox(width: AppSpacing.md),
+                Expanded(child: c < slice.length ? slice[c] : const SizedBox()),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    );
   }
 
   @override
@@ -162,7 +249,8 @@ class _FiltersPanelState extends State<FiltersPanel> {
           child: Center(
             child: OverlayMotion(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
+                constraints:
+                    const BoxConstraints(maxWidth: 640, maxHeight: 680),
                 child: Container(
                   margin: const EdgeInsets.all(AppSpacing.xl),
                   padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -197,53 +285,20 @@ class _FiltersPanelState extends State<FiltersPanel> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      AppFilterBar(
-                        layout: AppFilterBarLayout.form,
-                        activeCount: _activeCount,
-                        enabled: !_loading,
-                        children: [
-                          AppFilterSelect<String>(
-                            label: 'Grupo económico',
-                            value: _group,
-                            enabled: !_loading,
-                            items: [
-                              for (final g in OpportunityFilters
-                                  .economicGroupOptions(widget.groupOptions))
-                                DropdownMenuItem(value: g, child: Text(g)),
-                            ],
-                            onChanged: _loading
-                                ? null
-                                : (v) => setState(() => _group = v),
-                          ),
-                          AppFilterSelect<String>(
-                            label: widget.productLabel,
-                            value: _product,
-                            enabled: !_loading,
-                            items: [
-                              for (final p in widget.productOptions)
-                                DropdownMenuItem(value: p, child: Text(p)),
-                            ],
-                            onChanged: _loading
-                                ? null
-                                : (v) => setState(() => _product = v),
-                          ),
-                          if (widget.showStatusFilter)
-                            AppFilterSelect<OpportunityStatus>(
-                              label: 'Estatus',
-                              value: _status,
-                              enabled: !_loading,
-                              items: [
-                                for (final s in widget.statusOptions)
-                                  DropdownMenuItem(
-                                    value: s,
-                                    child: Text(s.label),
-                                  ),
-                              ],
-                              onChanged: _loading
-                                  ? null
-                                  : (v) => setState(() => _status = v),
-                            ),
-                        ],
+                      Flexible(
+                        child: LayoutBuilder(
+                          builder: (context, c) {
+                            final columns = c.maxWidth >= 480 ? 2 : 1;
+                            return ModalScrollbar(
+                              builder: (controller, padding) => ListView(
+                                shrinkWrap: true,
+                                controller: controller,
+                                padding: padding,
+                                children: [_grid(_fields(), columns)],
+                              ),
+                            );
+                          },
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.xxl),
                       Row(
