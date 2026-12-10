@@ -15,6 +15,14 @@ abstract final class AppColors {
   static const border = Color(0xFFC8C8C8);
   static const borderStrong = Color(0xFFC4C4C4);
   static const info = Color(0xFF469DD5);
+
+  // Feedback semántico (alertas, toasts, errores de formulario).
+  static const success = Color(0xFF1E7B3A);
+  static const successSoft = Color(0xFFE6F4EA);
+  static const warning = Color(0xFF9A5B00);
+  static const warningSoft = Color(0xFFFFF4DC);
+  static const error = Color(0xFFC62828);
+  static const errorSoft = Color(0xFFFDECEA);
   static const statusAnalisis = Color(0xFFFFE6B3);
   static const statusNegociacion = Color(0xFFE9DFFF);
   static const statusProspecto = Color(0xFFDFF3FF);

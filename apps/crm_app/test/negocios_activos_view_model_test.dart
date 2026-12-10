@@ -1,3 +1,4 @@
+import 'package:crm_api/crm_api.dart';
 import 'package:crm_app/features/negocios_activos/negocios_activos_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ui/ui.dart';
@@ -21,6 +22,7 @@ Opportunity _row(int reg, OpportunityStatus status, {String product = 'Captar'})
 void main() {
   late FakeOportunidades source;
   late NegociosActivosViewModel vm;
+  late RecordingFeedbackSink feedback;
 
   setUp(() {
     source = FakeOportunidades([
@@ -28,12 +30,14 @@ void main() {
       _row(2, TestStatus.analisis),
       _row(3, TestStatus.logrado), // no es activo
     ]);
+    feedback = RecordingFeedbackSink();
     vm = NegociosActivosViewModel(
       oportunidades: source,
       catalog: const FakeCatalog(
         accionLabels: ['Captar', 'Otra'],
         grupoLabels: ['G'],
       ),
+      feedback: feedback,
     );
     addTearDown(vm.dispose);
   });
@@ -117,5 +121,124 @@ void main() {
     expect(vm.prospectError, isNull);
     expect(vm.showAddProspect, isFalse);
     expect(source.rows, hasLength(4));
+  });
+
+  AddProspectDraft draft({String product = 'Captar'}) => AddProspectDraft(
+        clientId: 'J9',
+        clientName: 'Nuevo SA',
+        product: product,
+        contactName: 'Ana',
+        contactType: '',
+        comments: '',
+      );
+
+  group('feedback', () {
+    test('crear prospecto avisa el éxito', () async {
+      await vm.reload();
+      await vm.addProspect(draft());
+      expect(
+        feedback.successes.single,
+        'Prospecto creado|Nuevo SA se añadió a Negocios activos.',
+      );
+      expect(feedback.errors, isEmpty);
+    });
+
+    test('crear prospecto con error de campo deja el mensaje en el modal',
+        () async {
+      await vm.reload();
+      source.failNextWrite = const HttpFailure(
+        'Validación',
+        statusCode: 422,
+        fieldErrors: [ApiFieldError(field: 'idClte', error: 'formato inválido')],
+      );
+      await vm.addProspect(draft());
+
+      expect(vm.prospectErrorTitle, 'Revisa los datos');
+      expect(vm.prospectError, 'Cédula-RIF: formato inválido');
+      expect(vm.showAddProspect, isTrue);
+      expect(feedback.successes, isEmpty);
+
+      vm.dismissProspectError();
+      expect(vm.prospectError, isNull);
+    });
+
+    test('guardar gestión avisa el éxito y el error queda en el panel',
+        () async {
+      await vm.reload();
+      final target = vm.rows.first;
+      await vm.applyManagement(target.copyWith(comments: 'x'));
+      expect(feedback.successes.single, startsWith('Gestión actualizada|'));
+
+      source.failNextWrite = const HttpFailure('x', statusCode: 403);
+      vm.openEdit(vm.rows.first);
+      await vm.applyManagement(vm.rows.first.copyWith(comments: 'y'));
+      expect(vm.editErrorTitle, 'Sin permiso');
+      expect(vm.state, NegociosActivosUiState.editClient);
+      expect(feedback.successes, hasLength(1));
+    });
+
+    test('gestión masiva avisa cuántas se actualizaron', () async {
+      await vm.reload();
+      await vm.applyBulkManagement([vm.rows[0], vm.rows[1]]);
+      expect(
+        feedback.successes.single,
+        'Gestión masiva guardada|Se actualizaron 2 gestiones.',
+      );
+    });
+
+    test('recarga fallida con datos conserva las filas y avisa en línea',
+        () async {
+      await vm.reload();
+      source.failNextLoads = 1;
+      await vm.reload();
+
+      expect(vm.loadError, isFalse);
+      expect(vm.rows, hasLength(2));
+      expect(vm.refreshError, contains('servidor'));
+
+      await vm.reload();
+      expect(vm.refreshError, isNull);
+    });
+
+    test('primera carga fallida muestra título y mensaje claros', () async {
+      source.failNextLoads = 1;
+      await vm.reload();
+      expect(vm.loadError, isTrue);
+      expect(vm.loadErrorTitle, 'No se pudo cargar las oportunidades');
+      expect(vm.loadErrorMessage, isNot(contains('NetworkFailure')));
+    });
+
+    test('detalle de cliente que falla avisa con reintentar', () async {
+      await vm.reload();
+      source.failNextEnrich = true;
+      await vm.openDetail(vm.rows.first);
+
+      expect(feedback.lastError, startsWith('Sin conexión|'));
+      final retry = feedback.retries.single;
+      expect(retry, isNotNull);
+      retry!();
+      await Future<void>.delayed(Duration.zero);
+      expect(feedback.errors, hasLength(1)); // el reintento ya no falla
+    });
+
+    test('si falla un catálogo avisa una sola vez', () async {
+      final failing = NegociosActivosViewModel(
+        oportunidades: source,
+        catalog: const FakeCatalog(failAcciones: true),
+        feedback: feedback,
+      );
+      addTearDown(failing.dispose);
+
+      await failing.reload();
+      await failing.reload();
+      expect(feedback.warnings, hasLength(1));
+      expect(feedback.warnings.single, startsWith('Listas incompletas|'));
+    });
+
+    test('buscar un RIF inexistente se trata como cliente nuevo', () async {
+      // FakeOportunidades responde "no existe"; el fallo real lo cubre el hint.
+      final hint = await vm.lookupProspectClient('J123');
+      expect(hint, isNull); // no existe → cliente nuevo
+    });
   });
 }

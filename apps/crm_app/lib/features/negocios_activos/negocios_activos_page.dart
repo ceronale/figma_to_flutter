@@ -38,6 +38,7 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
     _vm = NegociosActivosViewModel(
       oportunidades: deps.oportunidades,
       catalog: deps.catalog,
+      feedback: deps.feedback,
       initialState: widget.initialState,
       pageSize: widget.pageSize,
     );
@@ -143,6 +144,7 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
                 ? const CrmLoading(message: 'Cargando oportunidades…')
                 : vm.loadError
                     ? CrmErrorState(
+                        title: vm.loadErrorTitle ?? 'No se pudo cargar',
                         subtitle: vm.loadErrorMessage ??
                             'Revisa tu conexión e inténtalo de nuevo.',
                         onRetry: vm.reload,
@@ -150,6 +152,12 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (vm.refreshError != null)
+                            CrmRefreshAlert(
+                              message: vm.refreshError!,
+                              onRetry: vm.reload,
+                              onDismiss: vm.dismissRefreshError,
+                            ),
                           Expanded(
                             child: SizedBox.expand(
                               child: OpportunityTable(
@@ -191,6 +199,8 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
                 for (final t in vm.tiposContactoDim) t.label
               ],
               submitError: vm.prospectError,
+              submitErrorTitle: vm.prospectErrorTitle,
+              onDismissError: vm.dismissProspectError,
               onLookupClient: vm.lookupProspectClient,
               onClose: vm.closeAddProspect,
               onSubmit: vm.addProspect,
@@ -214,6 +224,8 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
               statusEspOptions: vm.statusEspChoices,
               statusTernas: vm.statusTernaChoices,
               submitError: vm.editError,
+              submitErrorTitle: vm.editErrorTitle,
+              onDismissError: vm.dismissEditError,
               onClose: () => vm.setUi(NegociosActivosUiState.listDefault),
               onSaveIndividual: vm.applyManagement,
               onSaveBulk: vm.applyBulkManagement,

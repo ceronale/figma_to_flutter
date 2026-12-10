@@ -15,7 +15,7 @@ abstract final class AppTheme {
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       surfaceContainerHighest: AppColors.surfaceAlt,
-      error: AppColors.accent,
+      error: AppColors.error,
       onError: AppColors.surface,
       outline: AppColors.border,
       outlineVariant: AppColors.borderStrong,
@@ -161,8 +161,13 @@ abstract final class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadii.borderSm,
-          borderSide: const BorderSide(color: AppColors.accent),
+          borderSide: const BorderSide(color: AppColors.error),
         ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: AppRadii.borderSm,
+          borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+        ),
+        errorStyle: text.bodySmall?.copyWith(color: AppColors.error),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surfaceAlt,

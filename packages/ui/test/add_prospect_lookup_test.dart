@@ -77,7 +77,10 @@ void main() {
     expect(find.textContaining('Cliente nuevo'), findsOneWidget);
   });
 
-  testWidgets('un nombre escrito a mano no se pisa', (tester) async {
+  bool nameReadOnly(WidgetTester tester) =>
+      tester.widget<TextField>(find.byType(TextField).at(1)).readOnly;
+
+  testWidgets('cliente existente: el nombre queda bloqueado', (tester) async {
     await tester.pumpWidget(
       _app(
         (_) async => const AddProspectClientHint(
@@ -89,11 +92,52 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Aunque ya haya algo escrito, manda el nombre oficial de la cartera.
     await tester.enterText(find.byType(TextField).at(1), 'Mi nombre');
     await tester.enterText(find.byType(TextField).first, 'J301112223');
     await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
 
+    expect(_name(tester), 'Alimentos del Centro C.A.');
+    expect(nameReadOnly(tester), isTrue);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+  });
+
+  testWidgets('al cambiar el RIF el nombre se desbloquea', (tester) async {
+    await tester.pumpWidget(
+      _app((id) async => id == 'J301112223'
+          ? const AddProspectClientHint(
+              clientId: 'J301112223',
+              clientName: 'Alimentos del Centro C.A.',
+              exists: true,
+            )
+          : null),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'J301112223');
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+    expect(nameReadOnly(tester), isTrue);
+
+    await tester.enterText(find.byType(TextField).first, 'V12345678');
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+    expect(nameReadOnly(tester), isFalse);
+    expect(_name(tester), isEmpty);
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
+  });
+
+  testWidgets('cliente nuevo: el nombre sigue editable', (tester) async {
+    await tester.pumpWidget(_app((_) async => null));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'V12345678');
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(1), 'Mi nombre');
+
+    expect(nameReadOnly(tester), isFalse);
     expect(_name(tester), 'Mi nombre');
   });
 }

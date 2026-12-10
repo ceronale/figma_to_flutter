@@ -35,6 +35,7 @@ class _AgendaPageState extends State<AgendaPage> {
     if (_vm != null) return;
     _vm = AgendaViewModel(
       agenda: AppScope.of(context).agenda,
+      feedback: AppScope.of(context).feedback,
       now: widget.now,
       initialState: widget.initialState,
       initialMode: widget.initialMode,
@@ -79,13 +80,14 @@ class _AgendaPageState extends State<AgendaPage> {
                 ],
               ),
               if (vm.error != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  vm.error!,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: Theme.of(context).colorScheme.error),
+                const SizedBox(height: AppSpacing.md),
+                AppAlert(
+                  severity: AppFeedbackSeverity.error,
+                  title: vm.errorTitle,
+                  message: vm.error!,
+                  actionLabel: 'Reintentar',
+                  onAction: vm.reload,
+                  onDismiss: vm.dismissError,
                 ),
               ],
             ],

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/feedback/api_error_presenter.dart';
 import '../../data/repositories/resumen_app_repository.dart';
 
 /// Estado y comandos del Resumen (KPIs + embudo).
@@ -10,17 +11,20 @@ class ResumenViewModel extends ChangeNotifier {
 
   bool _loading = true;
   bool _error = false;
+  String? _errorTitle;
   String? _errorMessage;
   ResumenSnapshot? _data;
 
   bool get loading => _loading;
   bool get hasError => _error;
+  String? get errorTitle => _errorTitle;
   String? get errorMessage => _errorMessage;
   ResumenSnapshot? get data => _data;
 
   Future<void> load() async {
     _loading = true;
     _error = false;
+    _errorTitle = null;
     _errorMessage = null;
     notifyListeners();
 
@@ -32,8 +36,10 @@ class ResumenViewModel extends ChangeNotifier {
       },
       err: (e) {
         _loading = false;
+        final m = ApiErrorPresenter.present(e);
         _error = true;
-        _errorMessage = e.toString();
+        _errorTitle = 'No se pudo cargar el resumen';
+        _errorMessage = m.message;
       },
     );
     notifyListeners();

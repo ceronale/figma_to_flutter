@@ -1,4 +1,6 @@
 import 'package:crm_api/crm_api.dart';
+import 'package:crm_app/core/feedback/api_error_presenter.dart';
+import 'package:crm_app/core/feedback/feedback_sink.dart';
 import 'package:crm_app/data/app_dependencies.dart';
 import 'package:crm_app/data/app_scope.dart';
 import 'package:crm_app/data/repositories/agenda_app_repository.dart';
@@ -19,8 +21,21 @@ class FakeOportunidades implements OportunidadesDataSource {
   /// Cuántas de las próximas cargas (`listActivos`/`listLogrados`) fallan.
   int failNextLoads = 0;
 
+  /// Si no es null, la próxima escritura (crear/guardar) falla con este error.
+  ApiException? failNextWrite;
+
+  /// Si es true, el próximo detalle de cliente falla.
+  bool failNextEnrich = false;
+
   /// Última gestión guardada (para verificar lo que envía la vista).
   Opportunity? lastSaved;
+
+  Err<T>? _writeFailure<T>() {
+    final error = failNextWrite;
+    if (error == null) return null;
+    failNextWrite = null;
+    return Err<T>(error);
+  }
 
   Result<List<Opportunity>> _load(bool Function(Opportunity) keep) {
     if (failNextLoads > 0) {
@@ -57,6 +72,8 @@ class FakeOportunidades implements OportunidadesDataSource {
   Future<Result<RegistroProspectoResult>> addProspecto(
     RegistroProspectoRequest request,
   ) async {
+    final failure = _writeFailure<RegistroProspectoResult>();
+    if (failure != null) return failure;
     rows = [
       Opportunity(
         campaignDate: '',
@@ -92,6 +109,8 @@ class FakeOportunidades implements OportunidadesDataSource {
     Opportunity updated, {
     Opportunity? before,
   }) async {
+    final failure = _writeFailure<Opportunity>();
+    if (failure != null) return failure;
     final at = _indexOf(before ?? updated);
     if (at >= 0) rows = [...rows]..[at] = updated;
     lastSaved = updated;
@@ -103,14 +122,21 @@ class FakeOportunidades implements OportunidadesDataSource {
     List<Opportunity> bulk, {
     List<Opportunity>? beforeRows,
   }) async {
+    final failure = _writeFailure<bool>();
+    if (failure != null) return failure;
     final byKey = {for (final o in bulk) '${o.clientId}|${o.product}': o};
     rows = [for (final o in rows) byKey['${o.clientId}|${o.product}'] ?? o];
     return const Ok(true);
   }
 
   @override
-  Future<Result<Opportunity>> enrichClientDetail(Opportunity base) async =>
-      Ok(base);
+  Future<Result<Opportunity>> enrichClientDetail(Opportunity base) async {
+    if (failNextEnrich) {
+      failNextEnrich = false;
+      return const Err(NetworkFailure('sin red'));
+    }
+    return Ok(base);
+  }
 }
 
 /// Catálogos dim-* fijos para tests.
@@ -120,7 +146,11 @@ class FakeCatalog implements CatalogDataSource {
     this.grupoLabels = const [],
     this.tipoContactoLabels = const [],
     this.statuses = TestStatus.all,
+    this.failAcciones = false,
   });
+
+  /// Simula la caída del catálogo de acciones (el resto responde).
+  final bool failAcciones;
 
   final List<String> accionLabels;
   final List<String> grupoLabels;
@@ -133,7 +163,9 @@ class FakeCatalog implements CatalogDataSource {
       ]);
 
   @override
-  Future<Result<List<DimItemDto>>> acciones() async => _dims(accionLabels);
+  Future<Result<List<DimItemDto>>> acciones() async => failAcciones
+      ? const Err(NetworkFailure('sin red'))
+      : _dims(accionLabels);
 
   @override
   Future<Result<List<DimItemDto>>> grupos() async => _dims(grupoLabels);
@@ -281,12 +313,47 @@ class FakeAgenda implements AgendaDataSource {
   }
 }
 
+/// Registra los avisos que dispararía la app (sin pintar toasts).
+class RecordingFeedbackSink implements FeedbackSink {
+  final successes = <String>[];
+  final warnings = <String>[];
+  final errors = <String>[];
+  final retries = <VoidCallback?>[];
+
+  /// Último error mostrado (título + texto), si hubo.
+  String? lastError;
+
+  bool get isEmpty => successes.isEmpty && warnings.isEmpty && errors.isEmpty;
+
+  @override
+  void success(String message, {String? title}) =>
+      successes.add(title == null ? message : '$title|$message');
+
+  @override
+  void warning(String message, {String? title}) =>
+      warnings.add(title == null ? message : '$title|$message');
+
+  @override
+  void error(String message, {String? title, VoidCallback? onRetry}) {
+    lastError = title == null ? message : '$title|$message';
+    errors.add(lastError!);
+    retries.add(onRetry);
+  }
+
+  @override
+  void failure(Object? error, {String? fallback, VoidCallback? onRetry}) {
+    final m = ApiErrorPresenter.present(error, fallback: fallback);
+    this.error(m.message, title: m.title, onRetry: m.retryable ? onRetry : null);
+  }
+}
+
 /// Dependencias de la app con datos en memoria.
 AppDependencies fakeDependencies({
   FakeOportunidades? oportunidades,
   FakeAgenda? agenda,
   FakeCatalog catalog = const FakeCatalog(),
   ResumenDataSource? resumen,
+  FeedbackSink? feedback,
 }) {
   return AppDependencies(
     oportunidades: oportunidades ?? FakeOportunidades(),
@@ -297,6 +364,7 @@ AppDependencies fakeDependencies({
         ),
     catalog: catalog,
     session: const StaticSessionProvider(ConfigSessionProvider.demo),
+    feedback: feedback ?? const SilentFeedbackSink(),
   );
 }
 

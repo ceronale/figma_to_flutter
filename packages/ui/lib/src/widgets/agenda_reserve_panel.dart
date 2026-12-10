@@ -350,7 +350,7 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
-                                  ?.copyWith(color: AppColors.accent),
+                                  ?.copyWith(color: AppColors.error),
                             ),
                           ],
                         ],

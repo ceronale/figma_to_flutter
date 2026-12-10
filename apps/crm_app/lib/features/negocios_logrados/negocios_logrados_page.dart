@@ -92,6 +92,7 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
                 ? const CrmLoading(message: 'Cargando negocios logrados…')
                 : vm.loadError
                     ? CrmErrorState(
+                        title: vm.loadErrorTitle ?? 'No se pudo cargar',
                         subtitle: vm.loadErrorMessage ??
                             'Revisa tu conexión e inténtalo de nuevo.',
                         onRetry: vm.reload,
@@ -99,6 +100,12 @@ class _NegociosLogradosPageState extends State<NegociosLogradosPage> {
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (vm.refreshError != null)
+                            CrmRefreshAlert(
+                              message: vm.refreshError!,
+                              onRetry: vm.reload,
+                              onDismiss: vm.dismissRefreshError,
+                            ),
                           Expanded(
                             child: SizedBox.expand(
                               child: OpportunityTable(

@@ -1,5 +1,6 @@
 import 'package:crm_api/crm_api.dart';
 
+import '../core/feedback/feedback_sink.dart';
 import 'repositories/agenda_app_repository.dart';
 import 'repositories/catalog_app_repository.dart';
 import 'repositories/oportunidades_app_repository.dart';
@@ -16,16 +17,21 @@ class AppDependencies {
     required this.resumen,
     required this.catalog,
     required this.session,
+    this.feedback = const SilentFeedbackSink(),
   });
 
   /// Cableado de producción sobre el contenedor de crm_api.
-  factory AppDependencies.fromContainer(CrmApiContainer container) =>
+  factory AppDependencies.fromContainer(
+    CrmApiContainer container, {
+    FeedbackSink feedback = const SilentFeedbackSink(),
+  }) =>
       AppDependencies(
         oportunidades: OportunidadesAppRepository(container: container),
         agenda: AgendaAppRepository(container),
         resumen: ResumenAppRepository(container),
         catalog: CatalogAppRepository(container),
         session: container.session,
+        feedback: feedback,
       );
 
   final OportunidadesDataSource oportunidades;
@@ -33,4 +39,7 @@ class AppDependencies {
   final ResumenDataSource resumen;
   final CatalogDataSource catalog;
   final SessionProvider session;
+
+  /// Avisos al usuario (toasts) que disparan los ViewModels.
+  final FeedbackSink feedback;
 }

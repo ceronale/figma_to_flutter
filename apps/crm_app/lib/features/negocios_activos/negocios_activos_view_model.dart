@@ -2,6 +2,9 @@ import 'package:crm_api/crm_api.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ui/ui.dart';
 
+import '../../core/feedback/api_error_presenter.dart';
+import '../../core/feedback/feedback_messages.dart';
+import '../../core/feedback/feedback_sink.dart';
 import '../../data/mappers/seguimiento_mapper.dart';
 import '../../data/repositories/catalog_app_repository.dart';
 import '../../data/repositories/oportunidades_app_repository.dart';
@@ -13,12 +16,15 @@ class NegociosActivosViewModel extends ChangeNotifier {
     required CatalogDataSource catalog,
     NegociosActivosUiState initialState = NegociosActivosUiState.listDefault,
     this.pageSize = 7,
+    FeedbackSink feedback = const SilentFeedbackSink(),
   })  : _oportunidades = oportunidades,
         _catalog = catalog,
+        _feedback = feedback,
         _state = initialState;
 
   final OportunidadesDataSource _oportunidades;
   final CatalogDataSource _catalog;
+  final FeedbackSink _feedback;
   final int pageSize;
 
   NegociosActivosUiState _state;
@@ -30,10 +36,15 @@ class NegociosActivosViewModel extends ChangeNotifier {
   bool _tableBusy = false;
   bool _initialLoading = true;
   bool _loadError = false;
+  String? _loadErrorTitle;
   String? _loadErrorMessage;
+  String? _refreshError;
+  bool _catalogsWarned = false;
   bool _showAddProspect = false;
   String? _prospectError;
+  String? _prospectErrorTitle;
   String? _editError;
+  String? _editErrorTitle;
   int _page = 1;
   AppSortState _sort = const AppSortState();
   List<DimItemDto> _accionesDim = const [];
@@ -52,10 +63,38 @@ class NegociosActivosViewModel extends ChangeNotifier {
   bool get tableBusy => _tableBusy;
   bool get initialLoading => _initialLoading;
   bool get loadError => _loadError;
+  /// Primera carga fallida (sin datos que mostrar): título + mensaje.
+  String? get loadErrorTitle => _loadErrorTitle;
   String? get loadErrorMessage => _loadErrorMessage;
+
+  /// Recarga fallida con datos ya visibles: se muestra una alerta y se
+  /// conservan las filas anteriores.
+  String? get refreshError => _refreshError;
   bool get showAddProspect => _showAddProspect;
   String? get prospectError => _prospectError;
+  String? get prospectErrorTitle => _prospectErrorTitle;
   String? get editError => _editError;
+  String? get editErrorTitle => _editErrorTitle;
+
+  void dismissRefreshError() {
+    if (_refreshError == null) return;
+    _refreshError = null;
+    notifyListeners();
+  }
+
+  void dismissProspectError() {
+    if (_prospectError == null) return;
+    _prospectError = null;
+    _prospectErrorTitle = null;
+    notifyListeners();
+  }
+
+  void dismissEditError() {
+    if (_editError == null) return;
+    _editError = null;
+    _editErrorTitle = null;
+    notifyListeners();
+  }
   int get page => _page;
   AppSortState get sort => _sort;
   List<DimItemDto> get accionesDim => _accionesDim;
@@ -189,7 +228,8 @@ class NegociosActivosViewModel extends ChangeNotifier {
           codGrupo: c.codGrupo,
         );
       },
-      err: (_) => null,
+      // No se pudo validar: no es lo mismo que "cliente nuevo".
+      err: (_) => AddProspectClientHint(clientId: id, clientName: '', failed: true),
     );
   }
 
@@ -200,15 +240,17 @@ class NegociosActivosViewModel extends ChangeNotifier {
     final status = await catalog.status();
     final esp = await catalog.statusEspecificos();
     final ternas = await catalog.statusAccionComercial();
-    acciones.when(ok: (items) => _accionesDim = items, err: (_) {});
-    tipos.when(ok: (items) => _tiposContactoDim = items, err: (_) {});
+    var failed = false;
+    void markFailed(Object _) => failed = true;
+    acciones.when(ok: (items) => _accionesDim = items, err: markFailed);
+    tipos.when(ok: (items) => _tiposContactoDim = items, err: markFailed);
     status.when(
       ok: (items) => _statusChoices = [
         for (final d in items)
           if (int.tryParse(d.id) != null)
             OpportunityStatus(id: int.parse(d.id), label: d.label),
       ],
-      err: (_) {},
+      err: markFailed,
     );
     esp.when(
       ok: (items) => _statusEspChoices = [
@@ -220,7 +262,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
               idStatus: d.idStatusParent!,
             ),
       ],
-      err: (_) {},
+      err: markFailed,
     );
     ternas.when(
       ok: (items) => _statusTernaChoices = [
@@ -231,13 +273,24 @@ class NegociosActivosViewModel extends ChangeNotifier {
             idStatusEsp: t.idStatusEsp,
           ),
       ],
-      err: (_) {},
+      err: markFailed,
     );
+    // Un solo aviso por falla (no en cada recarga).
+    if (failed && !_catalogsWarned) {
+      _catalogsWarned = true;
+      _feedback.warning(
+        FeedbackMessages.catalogsPartial,
+        title: FeedbackMessages.catalogsPartialTitle,
+      );
+    } else if (!failed) {
+      _catalogsWarned = false;
+    }
     notifyListeners();
   }
 
   Future<void> reload() async {
     _loadError = false;
+    _loadErrorTitle = null;
     _loadErrorMessage = null;
     _tableBusy = true;
     if (_rows.isEmpty) _initialLoading = true;
@@ -251,13 +304,22 @@ class NegociosActivosViewModel extends ChangeNotifier {
         _rows = rows;
         _tableBusy = false;
         _initialLoading = false;
+        _refreshError = null;
         _page = 1;
       },
       err: (error) {
         _tableBusy = false;
         _initialLoading = false;
-        _loadError = true;
-        _loadErrorMessage = error.toString();
+        final m = ApiErrorPresenter.present(error);
+        if (_rows.isEmpty) {
+          // Sin datos: pantalla de error con reintento.
+          _loadError = true;
+          _loadErrorTitle = 'No se pudo cargar las oportunidades';
+          _loadErrorMessage = m.message;
+        } else {
+          // Con datos: se conservan y se avisa con una alerta.
+          _refreshError = m.message;
+        }
       },
     );
     notifyListeners();
@@ -296,7 +358,11 @@ class NegociosActivosViewModel extends ChangeNotifier {
       },
       err: (e) {
         _tableBusy = false;
-        _loadErrorMessage = e.toString();
+        _feedback.failure(
+          e,
+          fallback: FeedbackMessages.detailLoadFailed,
+          onRetry: () => openDetail(o),
+        );
       },
     );
     notifyListeners();
@@ -317,6 +383,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   Future<void> openAddProspect() async {
     await loadCatalogs();
     _prospectError = null;
+    _prospectErrorTitle = null;
     _showAddProspect = true;
     notifyListeners();
   }
@@ -326,6 +393,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
     final idAccion = accion.isEmpty ? null : int.tryParse(accion.first.id);
     if (idAccion == null) {
       _prospectError = 'La acción comercial no existe en el catálogo.';
+      _prospectErrorTitle = 'No se pudo crear el prospecto';
       notifyListeners();
       return;
     }
@@ -333,6 +401,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
     final idTipo = tipo.isEmpty ? null : int.tryParse(tipo.first.id);
 
     _prospectError = null;
+    _prospectErrorTitle = null;
     _tableBusy = true;
     notifyListeners();
 
@@ -358,15 +427,23 @@ class NegociosActivosViewModel extends ChangeNotifier {
       final err = result.errorOrNull;
       _tableBusy = false;
       _showAddProspect = true;
-      _prospectError = err is ApiException
-          ? err.userMessage
-          : (err?.toString() ?? 'No se pudo crear el prospecto');
+      final m = ApiErrorPresenter.present(
+        err,
+        fallback: 'No se pudo crear el prospecto.',
+      );
+      _prospectErrorTitle = m.title;
+      _prospectError = m.message;
       notifyListeners();
       return;
     }
     _showAddProspect = false;
     _prospectError = null;
+    _prospectErrorTitle = null;
     await reload();
+    _feedback.success(
+      FeedbackMessages.prospectCreated(draft.clientName),
+      title: FeedbackMessages.prospectCreatedTitle,
+    );
     // Gestiones / contactos a veces no devuelven aún tipo/nombre: conserva el draft.
     final id = normalizeIdClteForApi(draft.clientId);
     _rows = [
@@ -389,6 +466,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   Future<void> applyManagement(Opportunity updated) async {
     _tableBusy = true;
     _editError = null;
+    _editErrorTitle = null;
     notifyListeners();
     final before = selected;
     final result = await _oportunidades.updateGestion(
@@ -398,23 +476,32 @@ class NegociosActivosViewModel extends ChangeNotifier {
     if (result.isError) {
       final err = result.errorOrNull;
       _tableBusy = false;
-      _editError = err is ApiException
-          ? err.userMessage
-          : (err?.toString() ?? 'No se pudo guardar la gestión');
+      final m = ApiErrorPresenter.present(
+        err,
+        fallback: 'No se pudo guardar la gestión.',
+      );
+      _editErrorTitle = m.title;
+      _editError = m.message;
       _state = NegociosActivosUiState.editClient;
       notifyListeners();
       return;
     }
     _editError = null;
+    _editErrorTitle = null;
     _selectedIndex = null;
     _state = NegociosActivosUiState.listDefault;
     notifyListeners();
     await reload();
+    _feedback.success(
+      FeedbackMessages.managementSaved,
+      title: FeedbackMessages.managementSavedTitle,
+    );
   }
 
   Future<void> applyBulkManagement(List<Opportunity> bulk) async {
     _tableBusy = true;
     _editError = null;
+    _editErrorTitle = null;
     notifyListeners();
     final result = await _oportunidades.updateGestionesBulk(
       bulk,
@@ -423,18 +510,26 @@ class NegociosActivosViewModel extends ChangeNotifier {
     if (result.isError) {
       final err = result.errorOrNull;
       _tableBusy = false;
-      _editError = err is ApiException
-          ? err.userMessage
-          : (err?.toString() ?? 'No se pudo guardar la gestión masiva');
+      final m = ApiErrorPresenter.present(
+        err,
+        fallback: 'No se pudo guardar la gestión masiva.',
+      );
+      _editErrorTitle = m.title;
+      _editError = m.message;
       _state = NegociosActivosUiState.editClient;
       notifyListeners();
       return;
     }
     _editError = null;
+    _editErrorTitle = null;
     _selectedIndex = null;
     _state = NegociosActivosUiState.listDefault;
     notifyListeners();
     await reload();
+    _feedback.success(
+      FeedbackMessages.bulkSaved(bulk.length),
+      title: FeedbackMessages.bulkSavedTitle,
+    );
   }
 
   Future<void> afterFilterSearch(OpportunityFilters filters) async {

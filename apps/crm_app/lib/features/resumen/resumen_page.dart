@@ -62,6 +62,7 @@ class _ResumenPageState extends State<ResumenPage> {
           ? const CrmLoading(message: 'Cargando resumen…')
           : vm.hasError
               ? CrmErrorState(
+                  title: vm.errorTitle ?? 'No se pudo cargar',
                   subtitle: vm.errorMessage,
                   onRetry: vm.load,
                 )

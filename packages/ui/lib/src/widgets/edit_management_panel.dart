@@ -2,8 +2,10 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/app_feedback.dart';
 import '../models/opportunity.dart';
 import '../utils/app_input.dart';
+import 'app_alert.dart';
 import 'app_close_button.dart';
 import 'app_inline_select.dart';
 import 'app_overlay_focus.dart';
@@ -28,6 +30,8 @@ class EditManagementPanel extends StatefulWidget {
     this.onSaveIndividual,
     this.onSaveBulk,
     this.submitError,
+    this.submitErrorTitle,
+    this.onDismissError,
     this.statusOptions = const [],
     this.statusEspOptions = const [],
     this.statusTernas = const [],
@@ -41,6 +45,8 @@ class EditManagementPanel extends StatefulWidget {
   final Future<void> Function(List<Opportunity> updated)? onSaveBulk;
   /// Error de guardado (ej. 403 API); se muestra dentro del modal.
   final String? submitError;
+  final String? submitErrorTitle;
+  final VoidCallback? onDismissError;
   /// Catálogo `dim-status` (estatus seleccionables).
   final List<OpportunityStatus> statusOptions;
   /// Catálogo `dim-status-especificos` (grupo de esp por estatus).
@@ -362,12 +368,11 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
                       ),
                       if (widget.submitError != null) ...[
                         const SizedBox(height: AppSpacing.md),
-                        Text(
-                          widget.submitError!,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: AppColors.accent),
+                        AppAlert(
+                          severity: AppFeedbackSeverity.error,
+                          title: widget.submitErrorTitle,
+                          message: widget.submitError!,
+                          onDismiss: widget.onDismissError,
                         ),
                       ],
                       const SizedBox(height: AppSpacing.xl),

@@ -4,7 +4,9 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/app_feedback.dart';
 import '../utils/app_input.dart';
+import 'app_alert.dart';
 import 'app_close_button.dart';
 import 'app_overlay_focus.dart';
 import 'app_primary_button.dart';
@@ -39,12 +41,16 @@ class AddProspectClientHint {
     required this.clientName,
     this.exists = false,
     this.codGrupo,
+    this.failed = false,
   });
 
   final String clientId;
   final String clientName;
   final bool exists;
   final String? codGrupo;
+
+  /// La consulta falló (red/servidor): no se sabe si el cliente existe.
+  final bool failed;
 }
 
 class AddProspectModal extends StatefulWidget {
@@ -54,6 +60,8 @@ class AddProspectModal extends StatefulWidget {
     this.onSubmit,
     this.onLookupClient,
     this.submitError,
+    this.submitErrorTitle,
+    this.onDismissError,
     this.productOptions = const [],
     this.contactTypeOptions = const [],
   });
@@ -62,6 +70,8 @@ class AddProspectModal extends StatefulWidget {
   final ValueChanged<AddProspectDraft>? onSubmit;
   final Future<AddProspectClientHint?> Function(String clientId)? onLookupClient;
   final String? submitError;
+  final String? submitErrorTitle;
+  final VoidCallback? onDismissError;
   final List<String> productOptions;
   final List<String> contactTypeOptions;
 
@@ -81,6 +91,10 @@ class _AddProspectModalState extends State<AddProspectModal> {
   bool _lookingUp = false;
   String? _lookupHint;
   bool _lookupFound = false;
+  bool _lookupFailed = false;
+
+  /// Cliente ya registrado: su nombre viene de la cartera y no se edita.
+  bool _nameLocked = false;
   bool _attempted = false;
 
   /// Búsqueda automática del cliente al terminar de escribir el RIF/cédula.
@@ -140,8 +154,11 @@ class _AddProspectModalState extends State<AddProspectModal> {
         _lookingUp = false;
         _lookupHint = null;
         _lookupFound = false;
+        _lookupFailed = false;
+        _nameLocked = false;
       });
     }
+    _nameLocked = false;
     // Si el nombre lo puso la búsqueda anterior, se limpia para no dejar uno ajeno.
     if (_autoName != null && _clientNameCtrl.text.trim() == _autoName) {
       _clientNameCtrl.clear();
@@ -215,12 +232,19 @@ class _AddProspectModalState extends State<AddProspectModal> {
       _lookingUp = true;
       _lookupHint = null;
       _lookupFound = false;
+      _lookupFailed = false;
     });
     final hint = await lookup(id);
     if (!mounted || seq != _lookupSeq) return;
     setState(() {
       _lookingUp = false;
-      if (hint == null || !hint.exists) {
+      if (hint != null && hint.failed) {
+        // No se pudo validar: se permite seguir y reintentar al salir del campo.
+        _lookupFailed = true;
+        _lastLookedUp = '';
+        _lookupHint =
+            'No se pudo validar el cliente. Puedes continuar y escribir el nombre.';
+      } else if (hint == null || !hint.exists) {
         _lookupHint = 'Cliente nuevo: no está en cartera.';
       } else {
         _lookupFound = true;
@@ -228,9 +252,11 @@ class _AddProspectModalState extends State<AddProspectModal> {
         _lookupHint = name.isEmpty
             ? 'Cliente encontrado en cartera.'
             : 'Cliente encontrado en cartera: $name';
-        if (name.isNotEmpty && _clientNameCtrl.text.trim().isEmpty) {
+        if (name.isNotEmpty) {
+          // El nombre oficial manda: se completa y se bloquea.
           _clientNameCtrl.text = name;
           _autoName = name;
+          _nameLocked = true;
         }
       }
     });
@@ -333,7 +359,9 @@ class _AddProspectModalState extends State<AddProspectModal> {
                                     ?.copyWith(
                                       color: _lookupFound
                                           ? AppColors.primaryDeep
-                                          : AppColors.textSecondary,
+                                          : _lookupFailed
+                                              ? AppColors.warning
+                                              : AppColors.textSecondary,
                                     ),
                               ),
                             ],
@@ -344,6 +372,10 @@ class _AddProspectModalState extends State<AddProspectModal> {
                               kind: AppInputKind.companyName,
                               controller: _clientNameCtrl,
                               enabled: !_loading,
+                              readOnly: _nameLocked,
+                              suffix: _nameLocked
+                                  ? const Icon(Icons.lock_outline, size: 18)
+                                  : null,
                               errorText: _clientNameError,
                             ),
                             const SizedBox(height: AppSpacing.md),
@@ -394,19 +426,18 @@ class _AddProspectModalState extends State<AddProspectModal> {
                               maxLines: 4,
                               minLines: 3,
                             ),
-                            if (widget.submitError != null) ...[
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                widget.submitError!,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: AppColors.accent),
-                              ),
-                            ],
                           ],
                         ),
                       ),
+                      if (widget.submitError != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        AppAlert(
+                          severity: AppFeedbackSeverity.error,
+                          title: widget.submitErrorTitle,
+                          message: widget.submitError!,
+                          onDismiss: widget.onDismissError,
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.xl),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,

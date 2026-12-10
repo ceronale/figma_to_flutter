@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:ui/ui.dart';
 
+import '../../core/feedback/api_error_presenter.dart';
 import '../../data/repositories/oportunidades_app_repository.dart';
 
 /// Estado y comandos de Negocios logrados (MVVM, solo lectura).
@@ -20,7 +21,9 @@ class NegociosLogradosViewModel extends ChangeNotifier {
   bool _tableBusy = false;
   bool _initialLoading = true;
   bool _loadError = false;
+  String? _loadErrorTitle;
   String? _loadErrorMessage;
+  String? _refreshError;
   int _page = 1;
   AppSortState _sort = const AppSortState();
 
@@ -31,7 +34,11 @@ class NegociosLogradosViewModel extends ChangeNotifier {
   bool get tableBusy => _tableBusy;
   bool get initialLoading => _initialLoading;
   bool get loadError => _loadError;
+  String? get loadErrorTitle => _loadErrorTitle;
   String? get loadErrorMessage => _loadErrorMessage;
+
+  /// Recarga fallida con datos ya visibles (se conservan las filas).
+  String? get refreshError => _refreshError;
   int get page => _page;
   AppSortState get sort => _sort;
 
@@ -72,6 +79,7 @@ class NegociosLogradosViewModel extends ChangeNotifier {
 
   Future<void> reload() async {
     _loadError = false;
+    _loadErrorTitle = null;
     _loadErrorMessage = null;
     _tableBusy = true;
     if (_rows.isEmpty) _initialLoading = true;
@@ -84,15 +92,28 @@ class NegociosLogradosViewModel extends ChangeNotifier {
         _rows = rows;
         _tableBusy = false;
         _initialLoading = false;
+        _refreshError = null;
         _page = 1;
       },
       err: (e) {
         _tableBusy = false;
         _initialLoading = false;
-        _loadError = true;
-        _loadErrorMessage = e.toString();
+        final m = ApiErrorPresenter.present(e);
+        if (_rows.isEmpty) {
+          _loadError = true;
+          _loadErrorTitle = 'No se pudo cargar los negocios logrados';
+          _loadErrorMessage = m.message;
+        } else {
+          _refreshError = m.message;
+        }
       },
     );
+    notifyListeners();
+  }
+
+  void dismissRefreshError() {
+    if (_refreshError == null) return;
+    _refreshError = null;
     notifyListeners();
   }
 

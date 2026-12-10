@@ -10,6 +10,7 @@ void main() {
   final today = DateTime(2026, 12, 1); // martes
   late FakeAgenda source;
   late AgendaViewModel vm;
+  late RecordingFeedbackSink feedback;
 
   AgendaEventDraft draftAt(DateTime day, int hour, {String client = 'G1'}) =>
       AgendaEventDraft(
@@ -24,7 +25,8 @@ void main() {
       events: agendaEventsFixture(today),
       prospects: agendaProspectsFixture(),
     );
-    vm = AgendaViewModel(agenda: source, now: today);
+    feedback = RecordingFeedbackSink();
+    vm = AgendaViewModel(agenda: source, now: today, feedback: feedback);
     addTearDown(vm.dispose);
   });
 
@@ -42,6 +44,8 @@ void main() {
     source.failNextList = true;
     await vm.reload();
     expect(vm.error, isNotNull);
+    expect(vm.error, isNot(contains('Exception')));
+    expect(vm.errorTitle, 'No se pudo cargar la agenda');
     expect(vm.events, isEmpty);
     expect(vm.loading, isFalse);
   });
@@ -92,13 +96,15 @@ void main() {
     expect(vm.reserveOpen, isFalse);
     expect(vm.error, isNull);
     expect(vm.loading, isFalse);
+    expect(feedback.successes.single, startsWith('Cita agendada|'));
   });
 
   test('saveEvent rechaza una hora ya ocupada sin llamar a la API', () async {
     await vm.reload();
     // e7 ocupa las 10:00 de hoy.
     await vm.saveEvent(draftAt(today, 10));
-    expect(vm.error, contains('Ya existe una cita a las'));
+    expect(feedback.warnings.single, contains('Ya existe una cita a las'));
+    expect(feedback.successes, isEmpty);
     expect(vm.events, hasLength(11));
   });
 
@@ -110,10 +116,28 @@ void main() {
 
     await vm.saveEvent(draftAt(DateTime(2026, 12, 3), 10));
 
-    expect(vm.error, isNotNull);
+    expect(feedback.errors, hasLength(1));
+    expect(feedback.lastError, contains('boom'));
+    expect(feedback.retries.single, isNull); // regla de negocio: no se reintenta igual
     expect(vm.reserveOpen, isTrue);
     expect(vm.events, hasLength(11));
     expect(vm.loading, isFalse);
+  });
+
+  test('saveEvent sin red ofrece reintentar y guarda al reintentar', () async {
+    await vm.reload();
+    vm.openReserve(day: DateTime(2026, 12, 3), hour: 10);
+    source.failNextWrite = const NetworkFailure('sin red');
+
+    await vm.saveEvent(draftAt(DateTime(2026, 12, 3), 10));
+    expect(feedback.lastError, startsWith('Sin conexión|'));
+    final retry = feedback.retries.single;
+    expect(retry, isNotNull);
+
+    retry!();
+    await Future<void>.delayed(Duration.zero);
+    expect(vm.events, hasLength(12));
+    expect(feedback.successes, hasLength(1));
   });
 
   test('editar una cita la actualiza en la lista', () async {
@@ -141,6 +165,7 @@ void main() {
     final e9 = vm.events.firstWhere((e) => e.id == 'e9'); // hoy 15:00
     await vm.moveEvent(e9, today, 16);
     expect(vm.events.firstWhere((e) => e.id == 'e9').start.hour, 16);
+    expect(feedback.successes.single, startsWith('Cita movida|'));
     expect(
       source.events.firstWhere((e) => e.id == 'e9').start.hour,
       16,
@@ -151,7 +176,7 @@ void main() {
     await vm.reload();
     final e9 = vm.events.firstWhere((e) => e.id == 'e9');
     await vm.moveEvent(e9, today, 10); // ocupada por e7
-    expect(vm.error, contains('No se puede mover'));
+    expect(feedback.warnings.single, contains('No se puede mover'));
     expect(vm.events.firstWhere((e) => e.id == 'e9').start.hour, 15);
   });
 
@@ -162,7 +187,7 @@ void main() {
 
     await vm.moveEvent(e9, today, 16);
 
-    expect(vm.error, isNotNull);
+    expect(feedback.errors, hasLength(1));
     expect(vm.events.firstWhere((e) => e.id == 'e9').start.hour, 15);
   });
 
@@ -190,6 +215,7 @@ void main() {
       AgendaProspectStatus.agendado,
     );
     expect(vm.loading, isFalse);
+    expect(feedback.successes.single, startsWith('Citas agendadas|'));
   });
 
   test('saveMass con error de la API no cambia de modo', () async {
@@ -203,7 +229,7 @@ void main() {
       vm.prospects,
     );
 
-    expect(vm.error, isNotNull);
+    expect(feedback.errors, hasLength(1));
     expect(vm.mode, AgendaViewMode.masiva);
     expect(vm.loading, isFalse);
   });

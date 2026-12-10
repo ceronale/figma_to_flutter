@@ -50,11 +50,11 @@ class AppSelectField<T> extends StatelessWidget {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadii.borderSm,
-          borderSide: const BorderSide(color: AppColors.accent),
+          borderSide: const BorderSide(color: AppColors.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: AppRadii.borderSm,
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
+          borderSide: const BorderSide(color: AppColors.error, width: 1.4),
         ),
         errorMaxLines: 2,
       ),

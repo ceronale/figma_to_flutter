@@ -19,6 +19,7 @@ class AppTextField extends StatelessWidget {
     this.errorText,
     this.obscureText = false,
     this.enabled = true,
+    this.readOnly = false,
     this.maxLines = 1,
     this.minLines,
     this.keyboardType,
@@ -39,6 +40,9 @@ class AppTextField extends StatelessWidget {
   final String? errorText;
   final bool obscureText;
   final bool enabled;
+
+  /// Solo lectura: se ve activo (no gris) pero no se puede editar.
+  final bool readOnly;
   final int? maxLines;
   final int? minLines;
   final TextInputType? keyboardType;
@@ -57,9 +61,9 @@ class AppTextField extends StatelessWidget {
     vertical: AppSpacing.md,
   );
 
-  static const _errorBorder = BorderSide(color: AppColors.accent);
+  static const _errorBorder = BorderSide(color: AppColors.error);
   static const _focusErrorBorder =
-      BorderSide(color: AppColors.accent, width: 1.4);
+      BorderSide(color: AppColors.error, width: 1.4);
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +82,7 @@ class AppTextField extends StatelessWidget {
       onSubmitted: onSubmitted,
       obscureText: obscureText,
       enabled: enabled,
+      readOnly: readOnly,
       maxLines: maxLines,
       minLines: minLines,
       keyboardType: resolvedKeyboard,
@@ -95,7 +100,7 @@ class AppTextField extends StatelessWidget {
         errorMaxLines: 2,
         isDense: true,
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: readOnly ? AppColors.surfaceAlt : AppColors.surface,
         prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 18),
         suffixIcon: suffix,
         contentPadding: fieldPadding,

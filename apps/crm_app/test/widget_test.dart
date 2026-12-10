@@ -340,7 +340,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No se pudo cargar'), findsOneWidget);
+    expect(find.text('No se pudo cargar las oportunidades'), findsOneWidget);
     expect(find.text('Reintentar'), findsOneWidget);
 
     await tester.tap(find.text('Reintentar'));
@@ -349,6 +349,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Valeria Gómez'), findsWidgets);
-    expect(find.text('No se pudo cargar'), findsNothing);
+    expect(find.text('No se pudo cargar las oportunidades'), findsNothing);
   });
 }

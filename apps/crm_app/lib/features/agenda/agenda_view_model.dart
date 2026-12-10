@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:ui/ui.dart';
 
+import '../../core/feedback/api_error_presenter.dart';
+import '../../core/feedback/feedback_messages.dart';
+import '../../core/feedback/feedback_sink.dart';
 import '../../data/repositories/agenda_app_repository.dart';
 
 /// Estado y comandos de la Agenda (calendario semanal + agendado masivo).
@@ -10,7 +13,9 @@ class AgendaViewModel extends ChangeNotifier {
     DateTime? now,
     AgendaUiState initialState = AgendaUiState.agendaDefault,
     AgendaViewMode initialMode = AgendaViewMode.semana,
+    FeedbackSink feedback = const SilentFeedbackSink(),
   })  : _agenda = agenda,
+        _feedback = feedback,
         today = AgendaDate.dateOnly(now ?? DateTime.now()),
         _state = initialState,
         _mode = initialMode {
@@ -19,6 +24,7 @@ class AgendaViewModel extends ChangeNotifier {
   }
 
   final AgendaDataSource _agenda;
+  final FeedbackSink _feedback;
 
   /// "Hoy" (reloj inyectable en tests).
   final DateTime today;
@@ -33,6 +39,7 @@ class AgendaViewModel extends ChangeNotifier {
   AgendaEvent? _editing;
   bool _loading = true;
   String? _error;
+  String? _errorTitle;
 
   DateTime get weekStart => _weekStart;
   DateTime get selectedDay => _selectedDay;
@@ -43,7 +50,17 @@ class AgendaViewModel extends ChangeNotifier {
   int get draftHour => _draftHour;
   AgendaEvent? get editing => _editing;
   bool get loading => _loading;
+  /// Falla al cargar el calendario (alerta con reintento). Los fallos de
+  /// acciones (guardar, mover…) salen como toast, no aquí.
   String? get error => _error;
+  String? get errorTitle => _errorTitle;
+
+  void dismissError() {
+    if (_error == null) return;
+    _error = null;
+    _errorTitle = null;
+    notifyListeners();
+  }
 
   bool get reserveOpen =>
       _state == AgendaUiState.agendaReserve && _mode == AgendaViewMode.semana;
@@ -80,6 +97,7 @@ class AgendaViewModel extends ChangeNotifier {
   Future<void> reload() async {
     _loading = true;
     _error = null;
+    _errorTitle = null;
     notifyListeners();
 
     final result = await _agenda.listEvents(around: today);
@@ -91,7 +109,9 @@ class AgendaViewModel extends ChangeNotifier {
     result.when(
       ok: (events) => _events = events,
       err: (e) {
-        _error = e.toString();
+        final m = ApiErrorPresenter.present(e);
+        _errorTitle = 'No se pudo cargar la agenda';
+        _error = m.message;
         _events = const [];
       },
     );
@@ -166,9 +186,10 @@ class AgendaViewModel extends ChangeNotifier {
   Future<void> saveEvent(AgendaEventDraft draft) async {
     final editing = _editing;
     if (_hasSlotConflict(draft.start, excludeId: editing?.id)) {
-      _error =
-          'Ya existe una cita a las ${AgendaDate.hourLabel(draft.start.hour)}. Elige otra hora.';
-      notifyListeners();
+      _feedback.warning(
+        'Ya existe una cita a las ${AgendaDate.hourLabel(draft.start.hour)}. Elige otra hora.',
+        title: 'Horario ocupado',
+      );
       return;
     }
 
@@ -189,9 +210,20 @@ class AgendaViewModel extends ChangeNotifier {
         _showDay(saved.start);
         _state = AgendaUiState.agendaDefault;
         _editing = null;
-        _error = null;
+        _feedback.success(
+          '${saved.clientName} · ${AgendaDate.hourLabel(saved.start.hour)}',
+          title: editing == null
+              ? FeedbackMessages.eventCreatedTitle
+              : FeedbackMessages.eventUpdatedTitle,
+        );
       },
-      err: (e) => _error = e.toString(),
+      err: (e) => _feedback.failure(
+        e,
+        fallback: editing == null
+            ? 'No se pudo agendar la cita.'
+            : 'No se pudo actualizar la cita.',
+        onRetry: () => saveEvent(draft),
+      ),
     );
     _loading = false;
     notifyListeners();
@@ -208,9 +240,10 @@ class AgendaViewModel extends ChangeNotifier {
       (e) => e.id != event.id && e.isSameDay(day) && e.startsAtHour(hour),
     );
     if (clash) {
-      _error =
-          'Ya existe una cita a las ${AgendaDate.hourLabel(hour)}. No se puede mover aquí.';
-      notifyListeners();
+      _feedback.warning(
+        'Ya existe una cita a las ${AgendaDate.hourLabel(hour)}. No se puede mover aquí.',
+        title: 'Horario ocupado',
+      );
       return;
     }
 
@@ -230,11 +263,18 @@ class AgendaViewModel extends ChangeNotifier {
           for (final e in _events)
             if (e.id == event.id) updated else e,
         ];
-        _error = null;
+        _feedback.success(
+          '${updated.clientName} · ${AgendaDate.hourLabel(updated.start.hour)}',
+          title: FeedbackMessages.eventMovedTitle,
+        );
       },
       err: (e) {
         _events = previous;
-        _error = e.toString();
+        _feedback.failure(
+          e,
+          fallback: 'No se pudo mover la cita. Volvió a su horario anterior.',
+          onRetry: () => moveEvent(event, day, hour),
+        );
       },
     );
     notifyListeners();
@@ -251,7 +291,11 @@ class AgendaViewModel extends ChangeNotifier {
 
     final result = await _agenda.createMass(day, slots, updated);
     if (result.isError) {
-      _error = result.errorOrNull.toString();
+      _feedback.failure(
+        result.errorOrNull,
+        fallback: 'No se pudo completar el agendado masivo.',
+        onRetry: () => saveMass(day, slots, updated),
+      );
       _loading = false;
       notifyListeners();
       return;
@@ -262,6 +306,10 @@ class AgendaViewModel extends ChangeNotifier {
     _showDay(day);
     _mode = AgendaViewMode.semana;
     _loading = false;
+    _feedback.success(
+      FeedbackMessages.massCreated(slots.length),
+      title: FeedbackMessages.massCreatedTitle,
+    );
     notifyListeners();
   }
 }
