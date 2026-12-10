@@ -9,8 +9,9 @@ alwaysApply: false
 See `docs/architecture.md`.
 
 - **packages/ui** — widgets + presentation models only. Never import `crm_api`.
-- **packages/crm_api** — `*Api` (HTTP) → `*Repository` (DTO/`Result`). Never import `ui`.
-- **apps/crm_app** — features with **View + ViewModel** (`ChangeNotifier`). Views stay thin; HTTP only via app repositories (`*_app_repository`) / mappers.
-- Prefer `features/<name>/<name>_view_model.dart` next to the page (piloto: Negocios activos).
-- Do not recreate repositories on every gesture; inject/cache via ViewModel or `CrmApiScope`.
+- **packages/crm_api** — `*Api` (HTTP) → `*Repository` (DTO/`Result`). Never import `ui`. Credentials come only from `SessionProvider` (`Session`); never hardcode tokens/users outside `ConfigSessionProvider.demo`.
+- **apps/crm_app** — every feature = `*Page` (View) + `*ViewModel` (`ChangeNotifier`) in `features/<name>/`. Views stay thin and never import `crm_api`.
+- ViewModels depend on `*DataSource` interfaces (`data/repositories/`), obtained from `AppScope.of(context)` (`AppDependencies`, built once in `main.dart`). Never create repositories per gesture.
+- No test-only branches in `lib/` (no injected rows, simulated errors, seed data). Tests use fakes (`test/support/fakes.dart`) or `MockClient` (`test/support/mock_api.dart`).
+- Fallback labels/values live in `data/data_defaults.dart`; status stage/tone only in `StatusRules`; catalogs come from `dim-*`.
 - Domain/use-case layer only when logic is reused across features or clutters the ViewModel.

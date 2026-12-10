@@ -66,9 +66,6 @@ class AgendaApi {
   }
 
   Map<String, String> _actorQuery() => {
-        if (_client.config.userId.trim().isNotEmpty)
-          'correo': _client.config.userId.trim(),
-        if (_client.config.carnetOficial.trim().isNotEmpty)
-          'carnetOficial': _client.config.carnetOficial.trim(),
+        ...(_client.session.current.actorQuery),
       };
 }

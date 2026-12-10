@@ -1,0 +1,210 @@
+import 'package:crm_api/crm_api.dart';
+import 'package:crm_app/features/agenda/agenda_view_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ui/ui.dart';
+
+import 'fixtures/agenda_fixture.dart';
+import 'support/fakes.dart';
+
+void main() {
+  final today = DateTime(2026, 12, 1); // martes
+  late FakeAgenda source;
+  late AgendaViewModel vm;
+
+  AgendaEventDraft draftAt(DateTime day, int hour, {String client = 'G1'}) =>
+      AgendaEventDraft(
+        start: DateTime(day.year, day.month, day.day, hour),
+        end: DateTime(day.year, day.month, day.day, hour + 1),
+        clientName: client,
+        topic: 'Visita',
+      );
+
+  setUp(() {
+    source = FakeAgenda(
+      events: agendaEventsFixture(today),
+      prospects: agendaProspectsFixture(),
+    );
+    vm = AgendaViewModel(agenda: source, now: today);
+    addTearDown(vm.dispose);
+  });
+
+  test('reload carga citas y clientes agendables', () async {
+    expect(vm.loading, isTrue);
+    await vm.reload();
+    expect(vm.loading, isFalse);
+    expect(vm.error, isNull);
+    expect(vm.events, hasLength(11));
+    expect(vm.prospects, hasLength(8));
+    expect(vm.selectedDay, today);
+  });
+
+  test('error al listar deja el error visible y sin citas', () async {
+    source.failNextList = true;
+    await vm.reload();
+    expect(vm.error, isNotNull);
+    expect(vm.events, isEmpty);
+    expect(vm.loading, isFalse);
+  });
+
+  test('dayEvents solo trae el día seleccionado, ordenado', () async {
+    await vm.reload();
+    final hours = vm.dayEvents.map((e) => e.start).toList();
+    expect(hours, isNotEmpty);
+    expect(vm.dayEvents.every((e) => e.isSameDay(today)), isTrue);
+    expect([...hours]..sort(), hours);
+    expect(vm.dayEvents.length, lessThan(vm.events.length));
+
+    vm.selectDay(DateTime(2026, 11, 30));
+    expect(vm.dayEvents.every((e) => e.isSameDay(DateTime(2026, 11, 30))),
+        isTrue);
+  });
+
+  test('navegar semanas mueve el día seleccionado al inicio de la semana',
+      () async {
+    await vm.reload();
+    final start = vm.weekStart;
+    vm.nextWeek();
+    expect(vm.weekStart, start.add(const Duration(days: 7)));
+    expect(vm.selectedDay, vm.weekStart);
+    vm.previousWeek();
+    expect(vm.weekStart, start);
+  });
+
+  test('clientOptions une prospectos y clientes de las citas, sin repetir',
+      () async {
+    await vm.reload();
+    final labels = vm.clientOptions.map((o) => o.label).toList();
+    expect(labels, contains('Inversiones Andinas, C.A.'));
+    expect(labels, contains('Victoria Gómez'));
+    expect(labels.toSet().length, labels.length);
+    expect(labels, [...labels]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())));
+  });
+
+  test('saveEvent crea la cita, muestra su día y cierra el panel', () async {
+    await vm.reload();
+    vm.openReserve(day: DateTime(2026, 12, 3), hour: 10);
+    expect(vm.reserveOpen, isTrue);
+
+    await vm.saveEvent(draftAt(DateTime(2026, 12, 3), 10));
+
+    expect(vm.events, hasLength(12));
+    expect(vm.selectedDay, DateTime(2026, 12, 3));
+    expect(vm.reserveOpen, isFalse);
+    expect(vm.error, isNull);
+    expect(vm.loading, isFalse);
+  });
+
+  test('saveEvent rechaza una hora ya ocupada sin llamar a la API', () async {
+    await vm.reload();
+    // e7 ocupa las 10:00 de hoy.
+    await vm.saveEvent(draftAt(today, 10));
+    expect(vm.error, contains('Ya existe una cita a las'));
+    expect(vm.events, hasLength(11));
+  });
+
+  test('saveEvent con error de la API conserva el panel y muestra el error',
+      () async {
+    await vm.reload();
+    vm.openReserve(day: DateTime(2026, 12, 3), hour: 10);
+    source.failNextWrite = const BusinessFailure('boom', code: 422);
+
+    await vm.saveEvent(draftAt(DateTime(2026, 12, 3), 10));
+
+    expect(vm.error, isNotNull);
+    expect(vm.reserveOpen, isTrue);
+    expect(vm.events, hasLength(11));
+    expect(vm.loading, isFalse);
+  });
+
+  test('editar una cita la actualiza en la lista', () async {
+    await vm.reload();
+    final e7 = vm.events.firstWhere((e) => e.id == 'e7');
+    vm.openEdit(e7);
+    expect(vm.editing, e7);
+
+    await vm.saveEvent(
+      AgendaEventDraft(
+        start: e7.start,
+        end: e7.end,
+        clientName: 'Victoria Gómez',
+        topic: 'Cambiado',
+      ),
+    );
+
+    expect(vm.events.firstWhere((e) => e.id == 'e7').topic, 'Cambiado');
+    expect(vm.editing, isNull);
+    expect(vm.reserveOpen, isFalse);
+  });
+
+  test('moveEvent persiste la nueva hora', () async {
+    await vm.reload();
+    final e9 = vm.events.firstWhere((e) => e.id == 'e9'); // hoy 15:00
+    await vm.moveEvent(e9, today, 16);
+    expect(vm.events.firstWhere((e) => e.id == 'e9').start.hour, 16);
+    expect(
+      source.events.firstWhere((e) => e.id == 'e9').start.hour,
+      16,
+    );
+  });
+
+  test('moveEvent sobre una hora ocupada no cambia nada', () async {
+    await vm.reload();
+    final e9 = vm.events.firstWhere((e) => e.id == 'e9');
+    await vm.moveEvent(e9, today, 10); // ocupada por e7
+    expect(vm.error, contains('No se puede mover'));
+    expect(vm.events.firstWhere((e) => e.id == 'e9').start.hour, 15);
+  });
+
+  test('moveEvent con error de la API restaura la lista', () async {
+    await vm.reload();
+    final e9 = vm.events.firstWhere((e) => e.id == 'e9');
+    source.failNextWrite = const BusinessFailure('boom', code: 422);
+
+    await vm.moveEvent(e9, today, 16);
+
+    expect(vm.error, isNotNull);
+    expect(vm.events.firstWhere((e) => e.id == 'e9').start.hour, 15);
+  });
+
+  test('saveMass crea las citas y vuelve al calendario', () async {
+    await vm.reload();
+    vm.setMode(AgendaViewMode.masiva);
+    final day = DateTime(2026, 12, 4);
+    final updated = [
+      for (final p in vm.prospects)
+        if (p.id == 'p1') p.copyWith(status: AgendaProspectStatus.agendado) else p,
+    ];
+
+    await vm.saveMass(
+      day,
+      const [AgendaMassSlot(prospectId: 'p1', hour: 9, notes: 'n')],
+      updated,
+    );
+
+    expect(vm.mode, AgendaViewMode.semana);
+    expect(vm.selectedDay, day);
+    expect(vm.events.where((e) => e.clientName == 'Inversiones Andinas, C.A.'),
+        hasLength(1));
+    expect(
+      vm.prospects.firstWhere((p) => p.id == 'p1').status,
+      AgendaProspectStatus.agendado,
+    );
+    expect(vm.loading, isFalse);
+  });
+
+  test('saveMass con error de la API no cambia de modo', () async {
+    await vm.reload();
+    vm.setMode(AgendaViewMode.masiva);
+    source.failNextWrite = const BusinessFailure('boom', code: 422);
+
+    await vm.saveMass(
+      today,
+      const [AgendaMassSlot(prospectId: 'p1', hour: 9)],
+      vm.prospects,
+    );
+
+    expect(vm.error, isNotNull);
+    expect(vm.mode, AgendaViewMode.masiva);
+    expect(vm.loading, isFalse);
+  });
+}

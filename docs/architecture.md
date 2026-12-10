@@ -2,65 +2,62 @@
 
 Referencia: skill `flutter-apply-architecture-best-practices` (UI / Data / Domain opcional) + capas reales del repo.
 
-## Capas actuales
+## Capas
 
 ```
-apps/crm_app          → composition + features (pantallas)
+apps/crm_app          → composition + features (View + ViewModel)
 packages/ui           → kit de widgets + modelos de presentación (Opportunity, …)
 packages/design_tokens→ Theme / spacing / radii
-packages/crm_api      → ApiClient + *Api (services) + *Repository (DTO) + Result
+packages/crm_api      → ApiClient + *Api (services) + *Repository (DTO) + Result + Session
 ```
 
-| Capa | Qué hay | Estado |
-|------|---------|--------|
-| **Tokens** | `design_tokens` | ✅ Limpio |
-| **UI kit** | `packages/ui` (sin dependencia a `crm_api`) | ✅ Frontera OK |
-| **Data remoto** | `crm_api` services → repositories → DTOs | ✅ Bien separado |
-| **Data app** | `crm_app/data/repositories/*_app_repository` + mappers | ✅ Adaptador mock↔API |
-| **DI** | `CrmApiContainer` + `CrmApiScope` (InheritedWidget) | ⚠️ OK; repos app se recreaban en cada call |
-| **Presentation** | `StatefulWidget` con lógica + `setState` | ❌ Falta MVVM (ViewModels) |
-| **Domain** | No hay carpeta `domain/`; modelos viven en `ui` | ⚠️ Aceptable ahora; no mezclar DTOs en widgets |
+| Capa | Qué hay |
+|------|---------|
+| **Tokens** | `design_tokens` |
+| **UI kit** | `packages/ui` (sin dependencia a `crm_api`) |
+| **Data remoto** | `crm_api`: services → repositories → DTOs |
+| **Sesión** | `Session` + `SessionProvider` (`crm_api/lib/src/config/session.dart`) |
+| **Data app** | `crm_app/data/repositories/*_app_repository` (implementan `*DataSource`) + mappers |
+| **DI** | `AppDependencies` + `AppScope` (InheritedWidget), construidos una vez en `main.dart` |
+| **Presentation** | Una `*Page` (View) + un `*ViewModel` (`ChangeNotifier`) por feature |
+| **Domain** | Sin carpeta `domain/`; modelos de presentación en `ui` |
 
-## Scorecard vs best practices
-
-| Práctica | Cumple | Nota |
-|----------|--------|------|
-| Separación packages (tokens / ui / api / app) | Sí | |
-| Services sin lógica de negocio | Sí | `*Api` solo HTTP |
-| Repositories como SoT + `Result` | Sí | |
-| UI kit sin HTTP | Sí | |
-| ViewModels (`ChangeNotifier`) por feature | **No** | Lógica en pages 300–600 líneas |
-| Domain models inmutables dedicados | Parcial | `Opportunity` en `ui` (kit + dominio UI) |
-| Una fuente de verdad por pantalla | Sí | App repos |
-| Tests de mapper / PATCH | Sí | |
-| Catálogos desde API dims | Parcial | Status sí; selects a veces dims |
-
-## Deuda principal
-
-1. **Fat views** — `NegociosActivosPage` (~580 LOC) mezcla carga, filtros, PATCH, overlays.
-2. **Sin ViewModel** — incumple el skill del repo (MVVM).
-3. **`_repo()` new en cada gesto** — anti-patrón DI (corregir: cache en scope/VM).
-4. **Mocks dentro de `features/`** — mejor `data/mocks/` a medio plazo.
-5. **`crm_api/lib/src/mappers` vacío** — mapeo UI está en app (`seguimiento_mapper`); OK, borrar carpeta vacía o usarla solo para DTO↔DTO.
-
-## Target (incremental)
+## Flujo de datos
 
 ```
-apps/crm_app/lib/
-  data/           # scope, app repos, mappers, mocks
-  features/
-    negocios_activos/
-      negocios_activos_page.dart      # View delgada
-      negocios_activos_view_model.dart # ChangeNotifier
-      …
+View (Page) ── AppScope.of(context) ──> AppDependencies
+   │                                        │
+   └── ViewModel(*DataSource interfaces) <──┘
+                      │
+          *AppRepository  ->  crm_api repositories  ->  ApiClient(SessionProvider)
 ```
 
-Orden de migración: **Activos (piloto) → Logrados → Agenda → Resumen**.
+- Los ViewModels dependen de **interfaces** (`OportunidadesDataSource`, `CatalogDataSource`, `ResumenDataSource`, `AgendaDataSource`), no de `crm_api`.
+- Los tests inyectan fakes en memoria (`test/support/fakes.dart`) o un `MockClient` HTTP (`test/support/mock_api.dart`). **No hay ramas de test en `lib/`** (nada de `injectedRows`, `simulateLoadError`, `initialEvents`…).
+
+## Sesión y login futuro
+
+`ApiClient` lee credenciales de `SessionProvider.current` en cada request.
+
+- Hoy: `ConfigSessionProvider` (`--dart-define=API_AUTH_TOKEN / API_USER_ID / API_CARNET`; si faltan, `ConfigSessionProvider.demo`, **único** lugar con credenciales por defecto).
+- Con login: crear un `SessionProvider` que guarde el token devuelto por la API y pasarlo a `CrmApiContainer(config, session: …)`. No se toca ni repositorios ni ViewModels.
+
+## Valores por defecto
+
+- Etiquetas/valores de respaldo de la capa de datos: `data/data_defaults.dart`.
+- Horario de agenda: `AgendaDate.firstHour` / `lastHour` (`ui`).
+- Etapas y tonos de estatus: `StatusRules` (`ui`), único config local; todo lo demás sale de `dim-*`.
 
 ## Reglas
 
-- View: layout + wiring; no HTTP directo.
-- ViewModel: estado + comandos; solo habla con app repositories.
+- View: layout + wiring; sin HTTP ni `import 'package:crm_api'`.
+- ViewModel: estado + comandos; solo habla con `*DataSource`.
 - `crm_api`: nunca importar `packages/ui`.
 - `ui`: nunca importar `crm_api`.
 - Status/dims: ver `.cursor/rules/api-status-contract.mdc`.
+
+## Pendiente conocido
+
+- `afterFilterSearch` en `NegociosLogradosViewModel` mantiene retardos artificiales de UX (400/500 ms).
+- `DataSourceDebugBadge` es visible en producción.
+- Credenciales de la demo se compilan en el build web vía `dart-define` hasta que exista endpoint de login.

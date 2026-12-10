@@ -57,10 +57,7 @@ class ClienteApi {
         ...page.toQuery(),
         if (idClte != null && idClte.trim().isNotEmpty) 'idClte': idClte.trim(),
         if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
-        if (_client.config.userId.trim().isNotEmpty)
-          'correo': _client.config.userId.trim(),
-        if (_client.config.carnetOficial.trim().isNotEmpty)
-          'carnetOficial': _client.config.carnetOficial.trim(),
+        ...(_client.session.current.actorQuery),
       },
       mapData: (raw) {
         if (raw is! List) return const <ClienteResumenDto>[];
@@ -108,10 +105,7 @@ class ClienteApi {
       query: {
         ...page.toQuery(),
         'idClte': idClte,
-        if (_client.config.userId.trim().isNotEmpty)
-          'correo': _client.config.userId.trim(),
-        if (_client.config.carnetOficial.trim().isNotEmpty)
-          'carnetOficial': _client.config.carnetOficial.trim(),
+        ...(_client.session.current.actorQuery),
       },
       mapData: (raw) {
         if (raw is! List) return <T>[];

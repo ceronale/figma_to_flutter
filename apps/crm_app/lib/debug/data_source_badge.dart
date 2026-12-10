@@ -1,7 +1,7 @@
 import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 
-import '../data/crm_api_scope.dart';
+import '../data/app_scope.dart';
 
 /// DEBUG ONLY — muestra actor/base de la API.
 class DataSourceDebugBadge extends StatelessWidget {
@@ -9,10 +9,8 @@ class DataSourceDebugBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final api = CrmApiScope.maybeOf(context);
-    final label = api == null
-        ? 'DEBUG · SIN API'
-        : 'DEBUG · API  ${api.config.carnetOficial}';
+    final session = AppScope.of(context).session.current;
+    final label = 'DEBUG · API  ${session.carnetOficial}';
 
     return IgnorePointer(
       child: Material(

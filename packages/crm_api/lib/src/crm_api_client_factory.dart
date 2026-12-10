@@ -5,6 +5,7 @@ import 'services/cliente_api.dart';
 import 'services/formulario_api.dart';
 import 'services/oficial_api.dart';
 import 'config/api_config.dart';
+import 'config/session.dart';
 import 'repositories/agenda_repository.dart';
 import 'repositories/catalog_repository.dart';
 import 'repositories/cliente_repository.dart';
@@ -13,8 +14,11 @@ import 'repositories/oportunidades_repository.dart';
 
 /// Composition root — wire once in `main()` / tests.
 class CrmApiContainer {
-  CrmApiContainer(this.config, {ApiClient? client})
-      : apiClient = client ?? ApiClient(config: config) {
+  CrmApiContainer(
+    this.config, {
+    SessionProvider? session,
+    ApiClient? client,
+  }) : apiClient = client ?? ApiClient(config: config, session: session) {
     catalogApi = CatalogApi(apiClient);
     oficialApi = OficialApi(apiClient);
     agendaApi = AgendaApi(apiClient);
@@ -32,6 +36,9 @@ class CrmApiContainer {
 
   final ApiConfig config;
   final ApiClient apiClient;
+
+  /// Sesión vigente (la misma que usa [apiClient]).
+  SessionProvider get session => apiClient.session;
 
   late final CatalogApi catalogApi;
   late final OficialApi oficialApi;

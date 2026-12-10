@@ -157,7 +157,11 @@ class AgendaEventDraft {
 }
 
 abstract final class AgendaDate {
-  static const hours = <int>[8, 9, 10, 11, 12, 13, 14, 15, 16];
+  /// Horario laboral de la agenda (única fuente): primera y última hora
+  /// reservable.
+  static const firstHour = 8;
+  static const lastHour = 16;
+  static final hours = <int>[for (var h = firstHour; h <= lastHour; h++) h];
 
   static const _weekdaysShort = [
     'Lun',

@@ -38,10 +38,14 @@ void main() {
     });
 
     final client = ApiClient(
-      config: const ApiConfig(
-        authorization: 'Bearer test',
-        userId: 'a@b.com',
+      config: const ApiConfig(),
+      session: const StaticSessionProvider(
+        Session(
+          authorization: 'Bearer test',
+          userId: 'a@b.com',
+          carnetOficial: 'OF-1',
         ),
+      ),
       httpClient: mock,
     );
     final api = CatalogApi(client);
@@ -80,11 +84,14 @@ void main() {
     });
 
     final client = ApiClient(
-      config: const ApiConfig(
-        authorization: 'tok',
-        userId: 'oficial@bank.com',
-        carnetOficial: '1001',
+      config: const ApiConfig(),
+      session: const StaticSessionProvider(
+        Session(
+          authorization: 'tok',
+          userId: 'oficial@bank.com',
+          carnetOficial: '1001',
         ),
+      ),
       httpClient: mock,
     );
     final api = OficialApi(client);
@@ -132,6 +139,7 @@ void main() {
 
     final client = ApiClient(
       config: const ApiConfig(),
+      session: const StaticSessionProvider(ConfigSessionProvider.demo),
       httpClient: mock,
     );
     final result = await CatalogApi(client).listStatus();

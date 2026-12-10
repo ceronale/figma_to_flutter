@@ -2,28 +2,21 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:ui/ui.dart';
 
-import '../../data/crm_api_scope.dart';
+import '../../data/app_scope.dart';
 import 'negocios_activos_view_model.dart';
 
 /// Negocios activos — View (MVVM). Lógica en [NegociosActivosViewModel].
 class NegociosActivosPage extends StatefulWidget {
   const NegociosActivosPage({
     super.key,
-    this.opportunities,
     this.initialState = NegociosActivosUiState.listDefault,
     this.pageSize = 7,
     this.embedded = false,
-    this.simulateLoadError = false,
   });
 
-  /// Filas inyectadas (solo tests). En producción queda null → API.
-  final List<Opportunity>? opportunities;
   final NegociosActivosUiState initialState;
   final int pageSize;
   final bool embedded;
-
-  /// Test/demo: arranca en error de carga con reintento.
-  final bool simulateLoadError;
 
   @override
   State<NegociosActivosPage> createState() => _NegociosActivosPageState();
@@ -41,17 +34,15 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    _vm = NegociosActivosViewModel.create(
-      container: CrmApiScope.maybeOf(context),
-      opportunities: widget.opportunities,
+    final deps = AppScope.of(context);
+    _vm = NegociosActivosViewModel(
+      oportunidades: deps.oportunidades,
+      catalog: deps.catalog,
       initialState: widget.initialState,
       pageSize: widget.pageSize,
-      simulateLoadError: widget.simulateLoadError,
     );
     _vm!.addListener(_onVm);
-    if (!widget.simulateLoadError) {
-      _vm!.reload();
-    }
+    _vm!.reload();
   }
 
   void _onVm() {

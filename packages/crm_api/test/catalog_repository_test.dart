@@ -41,11 +41,13 @@ void main() {
     final repo = CatalogRepository(
       api: CatalogApi(
         ApiClient(
-          config: const ApiConfig(
-            baseUrl: 'http://test',
-            authorization: 'Bearer t',
-            userId: 'u',
-            carnetOficial: 'OF-1',
+          config: const ApiConfig(baseUrl: 'http://test'),
+          session: const StaticSessionProvider(
+            Session(
+              authorization: 'Bearer t',
+              userId: 'u',
+              carnetOficial: 'OF-1',
+            ),
           ),
           httpClient: mock,
         ),

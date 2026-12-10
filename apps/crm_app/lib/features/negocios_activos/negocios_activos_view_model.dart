@@ -9,29 +9,17 @@ import '../../data/repositories/oportunidades_app_repository.dart';
 /// Presentation state + commands for Negocios activos (MVVM).
 class NegociosActivosViewModel extends ChangeNotifier {
   NegociosActivosViewModel({
-    required OportunidadesAppRepository oportunidades,
-    CatalogAppRepository? catalog,
-    List<Opportunity>? injectedRows,
+    required OportunidadesDataSource oportunidades,
+    required CatalogDataSource catalog,
     NegociosActivosUiState initialState = NegociosActivosUiState.listDefault,
     this.pageSize = 7,
-    this.simulateLoadError = false,
   })  : _oportunidades = oportunidades,
         _catalog = catalog,
-        _injectedRows = injectedRows,
-        _state = initialState {
-    if (simulateLoadError) {
-      _loadError = true;
-      _initialLoading = false;
-    }
-  }
+        _state = initialState;
 
-  final OportunidadesAppRepository _oportunidades;
-  final CatalogAppRepository? _catalog;
-
-  /// Filas inyectadas solo para widget tests (sin API).
-  final List<Opportunity>? _injectedRows;
+  final OportunidadesDataSource _oportunidades;
+  final CatalogDataSource _catalog;
   final int pageSize;
-  final bool simulateLoadError;
 
   NegociosActivosUiState _state;
   List<Opportunity> _rows = const [];
@@ -209,7 +197,6 @@ class NegociosActivosViewModel extends ChangeNotifier {
 
   /// Lookup de cliente por cédula/RIF (API `GET /clientes?idClte=`).
   Future<AddProspectClientHint?> lookupProspectClient(String rawId) async {
-    if (_injectedRows != null) return null;
     final id = normalizeIdClteForApi(rawId);
     if (id.isEmpty) return null;
     final result = await _oportunidades.findCliente(id);
@@ -229,7 +216,6 @@ class NegociosActivosViewModel extends ChangeNotifier {
 
   Future<void> loadCatalogs() async {
     final catalog = _catalog;
-    if (catalog == null) return;
     final acciones = await catalog.acciones();
     final tipos = await catalog.tiposContacto();
     final grupos = await catalog.grupos();
@@ -280,17 +266,6 @@ class NegociosActivosViewModel extends ChangeNotifier {
     if (_rows.isEmpty) _initialLoading = true;
     notifyListeners();
 
-    // Widget tests: filas inyectadas, sin API.
-    final injected = _injectedRows;
-    if (injected != null) {
-      _rows = List<Opportunity>.of(injected);
-      _tableBusy = false;
-      _initialLoading = false;
-      _page = 1;
-      notifyListeners();
-      return;
-    }
-
     await loadCatalogs();
 
     final result = await _oportunidades.listActivos();
@@ -318,13 +293,6 @@ class NegociosActivosViewModel extends ChangeNotifier {
     _state = NegociosActivosUiState.detailDrawer;
     _tableBusy = true;
     notifyListeners();
-
-    if (_injectedRows != null) {
-      _tableBusy = false;
-      _state = NegociosActivosUiState.detailDrawer;
-      notifyListeners();
-      return;
-    }
 
     final enriched = await _oportunidades.enrichClientDetail(o);
     enriched.when(
@@ -377,35 +345,6 @@ class NegociosActivosViewModel extends ChangeNotifier {
   }
 
   Future<void> addProspect(AddProspectDraft draft) async {
-    if (_injectedRows != null) {
-      final now = DateTime.now();
-      final date =
-          '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
-      _rows = [
-        Opportunity(
-          campaignDate: date,
-          clientName: draft.clientName,
-          clientId: normalizeIdClteForApi(draft.clientId),
-          product: draft.product,
-          status: statusChoices.isNotEmpty
-              ? statusChoices.first
-              : const OpportunityStatus(id: 0, label: ''),
-          sector: 'Prospecto',
-          economicGroup: '',
-          lastManagementDate: date,
-          comments: draft.comments,
-          companyContact: draft.contactName,
-          contactType: draft.contactType,
-        ),
-        ..._rows,
-      ];
-      _page = 1;
-      _showAddProspect = false;
-      _prospectError = null;
-      notifyListeners();
-      return;
-    }
-
     final accion = _accionesDim.where((d) => d.label == draft.product);
     final idAccion = accion.isEmpty ? null : int.tryParse(accion.first.id);
     if (idAccion == null) {
@@ -471,20 +410,6 @@ class NegociosActivosViewModel extends ChangeNotifier {
   }
 
   Future<void> applyManagement(Opportunity updated) async {
-    if (_injectedRows != null) {
-      final idx = _selectedIndex;
-      if (idx != null && idx >= 0 && idx < _rows.length) {
-        _rows = [
-          for (var i = 0; i < _rows.length; i++)
-            if (i == idx) updated else _rows[i],
-        ];
-      }
-      _selectedIndex = null;
-      _state = NegociosActivosUiState.listDefault;
-      notifyListeners();
-      return;
-    }
-
     _tableBusy = true;
     _editError = null;
     notifyListeners();
@@ -511,19 +436,6 @@ class NegociosActivosViewModel extends ChangeNotifier {
   }
 
   Future<void> applyBulkManagement(List<Opportunity> bulk) async {
-    if (_injectedRows != null) {
-      final byKey = {
-        for (final o in bulk) '${o.clientId}|${o.product}': o,
-      };
-      _rows = [
-        for (final o in _rows) byKey['${o.clientId}|${o.product}'] ?? o,
-      ];
-      _selectedIndex = null;
-      _state = NegociosActivosUiState.listDefault;
-      notifyListeners();
-      return;
-    }
-
     _tableBusy = true;
     _editError = null;
     notifyListeners();
@@ -557,25 +469,5 @@ class NegociosActivosViewModel extends ChangeNotifier {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     _tableBusy = false;
     notifyListeners();
-  }
-
-  /// Factory used by the View (and tests).
-  static NegociosActivosViewModel create({
-    required CrmApiContainer? container,
-    List<Opportunity>? opportunities,
-    NegociosActivosUiState initialState = NegociosActivosUiState.listDefault,
-    int pageSize = 7,
-    bool simulateLoadError = false,
-  }) {
-    final c = container ?? CrmApiContainer(const ApiConfig());
-    return NegociosActivosViewModel(
-      oportunidades: OportunidadesAppRepository(container: c),
-      // Siempre cargar dims (estatus esp / ternas) para Editar gestión.
-      catalog: CatalogAppRepository(c),
-      injectedRows: opportunities,
-      initialState: initialState,
-      pageSize: pageSize,
-      simulateLoadError: simulateLoadError,
-    );
   }
 }

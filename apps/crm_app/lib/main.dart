@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'app_home.dart';
-import 'data/crm_api_scope.dart';
+import 'data/app_dependencies.dart';
+import 'data/app_scope.dart';
 import 'debug/data_source_badge.dart';
 
 void main() {
@@ -28,6 +29,9 @@ class CrmApp extends StatefulWidget {
 }
 
 class _CrmAppState extends State<CrmApp> {
+  late final AppDependencies _deps =
+      AppDependencies.fromContainer(widget.api);
+
   @override
   void dispose() {
     widget.api.dispose();
@@ -36,8 +40,8 @@ class _CrmAppState extends State<CrmApp> {
 
   @override
   Widget build(BuildContext context) {
-    return CrmApiScope(
-      container: widget.api,
+    return AppScope(
+      dependencies: _deps,
       child: MaterialApp(
         title: 'Gestión de Negocios DESA',
         debugShowCheckedModeBanner: false,

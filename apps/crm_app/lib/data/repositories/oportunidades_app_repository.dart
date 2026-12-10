@@ -1,17 +1,48 @@
 import 'package:crm_api/crm_api.dart';
 import 'package:ui/ui.dart';
 
+import '../data_defaults.dart';
 import '../mappers/seguimiento_mapper.dart';
 
-/// App repository: gestiones API ↔ UI [Opportunity].
-class OportunidadesAppRepository {
+/// Contrato de datos de gestiones/oportunidades (lo que ve el ViewModel).
+///
+/// La implementación real habla con la API; los tests usan una falsa.
+abstract interface class OportunidadesDataSource {
+  /// Negocios activos: pipeline abierto (ver StatusRules).
+  Future<Result<List<Opportunity>>> listActivos();
+
+  /// Negocios logrados (ver StatusRules).
+  Future<Result<List<Opportunity>>> listLogrados();
+
+  Future<Result<RegistroProspectoResult>> addProspecto(
+    RegistroProspectoRequest request,
+  );
+
+  /// Valida cliente al añadir prospecto (GET /clientes?idClte=).
+  Future<Result<ClienteResumenDto?>> findCliente(String idClte);
+
+  /// Persiste edición de gestión (PATCH /formularios-accion-comercial/{idReg}).
+  Future<Result<Opportunity>> updateGestion(
+    Opportunity updated, {
+    Opportunity? before,
+  });
+
+  Future<Result<bool>> updateGestionesBulk(
+    List<Opportunity> rows, {
+    List<Opportunity>? beforeRows,
+  });
+
+  /// Satélites para drawer Información / Posición: contactos + posiciones.
+  Future<Result<Opportunity>> enrichClientDetail(Opportunity base);
+}
+
+/// App repository: gestiones API <-> UI [Opportunity].
+class OportunidadesAppRepository implements OportunidadesDataSource {
   OportunidadesAppRepository({required this.container});
 
   final CrmApiContainer container;
 
-  ApiConfig get config => container.config;
-
-  /// Negocios activos: pipeline abierto (ver `StatusRules`).
+  @override
   Future<Result<List<Opportunity>>> listActivos() async {
     final all = await _listAll();
     return all.when(
@@ -23,7 +54,7 @@ class OportunidadesAppRepository {
     );
   }
 
-  /// Negocios logrados (ver `StatusRules`).
+  @override
   Future<Result<List<Opportunity>>> listLogrados() async {
     final all = await _listAll();
     return all.when(
@@ -128,19 +159,20 @@ class OportunidadesAppRepository {
     return out;
   }
 
+  @override
   Future<Result<RegistroProspectoResult>> addProspecto(
     RegistroProspectoRequest request,
   ) {
     return container.oportunidadesRepository.addProspecto(request);
   }
 
-  /// Valida cliente al añadir prospecto (`GET /clientes?idClte=`).
+  @override
   Future<Result<ClienteResumenDto?>> findCliente(String idClte) {
     return container.clienteRepository
         .findByIdClte(normalizeIdClteForApi(idClte));
   }
 
-  /// Persiste edición de gestión (`PATCH /formularios-accion-comercial/{idReg}`).
+  @override
   Future<Result<Opportunity>> updateGestion(
     Opportunity updated, {
     Opportunity? before,
@@ -174,6 +206,7 @@ class OportunidadesAppRepository {
     );
   }
 
+  @override
   Future<Result<bool>> updateGestionesBulk(
     List<Opportunity> rows, {
     List<Opportunity>? beforeRows,
@@ -200,7 +233,7 @@ class OportunidadesAppRepository {
     return const Ok(true);
   }
 
-  /// Satélites para drawer Información / Posición: contactos + posiciones.
+  @override
   Future<Result<Opportunity>> enrichClientDetail(Opportunity base) async {
     if (base.clientId.trim().isEmpty) {
       return Ok(base);
@@ -267,7 +300,7 @@ class OportunidadesAppRepository {
                     .trim();
             bank.add(
               ClientBankProduct(
-                name: title.isEmpty ? 'Producto' : title,
+                name: title.isEmpty ? DataDefaults.productoLabel : title,
                 accountNumber: '',
                 currency: 'VES',
                 balance: lim,
@@ -371,7 +404,7 @@ String _preferText(String? primary, String fallback) {
 /// viene, el código tal cual (sin tabla local de nombres).
 String _posicionProductLabel(String codTipoProduc) {
   final cod = codTipoProduc.trim();
-  return cod.isEmpty ? 'Producto' : cod;
+  return cod.isEmpty ? DataDefaults.productoLabel : cod;
 }
 
 String _formatPosicionDate(String? raw) {

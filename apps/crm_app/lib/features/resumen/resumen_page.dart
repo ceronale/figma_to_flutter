@@ -2,83 +2,44 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:ui/ui.dart';
 
-import '../../data/crm_api_scope.dart';
-import '../../data/repositories/resumen_app_repository.dart';
+import '../../data/app_scope.dart';
+import 'resumen_view_model.dart';
 
 /// Resumen — KPIs + embudo desde API.
 class ResumenPage extends StatefulWidget {
-  const ResumenPage({
-    super.key,
-    this.snapshot,
-  });
-
-  /// Snapshot inyectado (solo tests). En producción queda null → API.
-  final ResumenSnapshot? snapshot;
+  const ResumenPage({super.key});
 
   @override
   State<ResumenPage> createState() => _ResumenPageState();
 }
 
 class _ResumenPageState extends State<ResumenPage> {
-  bool _loading = true;
-  bool _error = false;
-  String? _errorMessage;
-  ResumenSnapshot? _data;
-  bool _started = false;
+  ResumenViewModel? _vm;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    _load();
+    if (_vm != null) return;
+    _vm = ResumenViewModel(resumen: AppScope.of(context).resumen)
+      ..addListener(_onVm)
+      ..load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = false;
-      _errorMessage = null;
-    });
+  void _onVm() {
+    if (mounted) setState(() {});
+  }
 
-    final injected = widget.snapshot;
-    if (injected != null) {
-      if (!mounted) return;
-      setState(() {
-        _data = injected;
-        _loading = false;
-      });
-      return;
-    }
-
-    final container = CrmApiScope.maybeOf(context);
-    if (container == null) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = true;
-        _errorMessage = 'Sin conexión API';
-      });
-      return;
-    }
-
-    final result = await ResumenAppRepository(container).load();
-    if (!mounted) return;
-    result.when(
-      ok: (snap) => setState(() {
-        _data = snap;
-        _loading = false;
-      }),
-      err: (e) => setState(() {
-        _loading = false;
-        _error = true;
-        _errorMessage = e.toString();
-      }),
-    );
+  @override
+  void dispose() {
+    _vm?.removeListener(_onVm);
+    _vm?.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final vm = _vm!;
+    final data = vm.data;
     return CrmPageFrame(
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -88,30 +49,33 @@ class _ResumenPageState extends State<ResumenPage> {
           CrmPageToolbar(
             title: 'Resumen',
             actions: [
-              if (_data != null)
+              if (data != null)
                 Text(
-                  _data!.periodoLabel,
+                  data.periodoLabel,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
             ],
           ),
         ],
       ),
-      child: _loading
+      child: vm.loading
           ? const CrmLoading(message: 'Cargando resumen…')
-          : _error
+          : vm.hasError
               ? CrmErrorState(
-                  subtitle: _errorMessage,
-                  onRetry: _load,
+                  subtitle: vm.errorMessage,
+                  onRetry: vm.load,
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _KpiStrip(items: _data!.kpis),
+                    _KpiStrip(items: data!.kpis),
                     const SizedBox(height: AppSpacing.xxl),
                     Expanded(
                       child: SingleChildScrollView(
-                        child: FunnelTable(rows: _data!.funnel, columns: _data!.columns),
+                        child: FunnelTable(
+                          rows: data.funnel,
+                          columns: data.columns,
+                        ),
                       ),
                     ),
                   ],

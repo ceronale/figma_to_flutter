@@ -12,7 +12,7 @@ class OficialApi {
   final ApiClient _client;
 
   String get _carnet {
-    final c = _client.config.carnetOficial.trim();
+    final c = _client.session.current.carnetOficial.trim();
     if (c.isEmpty) {
       throw StateError('API_CARNET / carnetOficial requerido');
     }
@@ -22,8 +22,7 @@ class OficialApi {
   Map<String, String> _baseQuery(PageQuery page, {Map<String, String>? extra}) =>
       {
         ...page.toQuery(),
-        if (_client.config.userId.trim().isNotEmpty)
-          'correo': _client.config.userId.trim(),
+        ...(_client.session.current.correoQuery),
         ...?extra,
       };
 
@@ -94,8 +93,7 @@ class OficialApi {
     final result = await _client.post<RegistroProspectoResult>(
       '/oficiales/$_carnet/registro-cliente-accion-comercial',
       query: {
-        if (_client.config.userId.trim().isNotEmpty)
-          'correo': _client.config.userId.trim(),
+        ...(_client.session.current.correoQuery),
         'carnetOficial': _carnet,
       },
       data: request.toJson(),
@@ -113,8 +111,7 @@ class OficialApi {
     final result = await _client.get<TotalesOficialDto>(
       '/oficiales/$_carnet/totales',
       query: {
-        if (_client.config.userId.trim().isNotEmpty)
-          'correo': _client.config.userId.trim(),
+        ...(_client.session.current.correoQuery),
         'periodo': periodo,
       },
       mapData: (raw) => TotalesOficialDto.fromJson(decodeJsonObject(raw)),
@@ -131,8 +128,7 @@ class OficialApi {
     final result = await _client.get<List<PivoteAccionDto>>(
       '/oficiales/$_carnet/totales-por-accion',
       query: {
-        if (_client.config.userId.trim().isNotEmpty)
-          'correo': _client.config.userId.trim(),
+        ...(_client.session.current.correoQuery),
         'periodo': periodo,
       },
       mapData: (raw) {
@@ -158,8 +154,7 @@ class OficialApi {
     final result = await _client.get<List<PivoteAccionStatusDto>>(
       '/oficiales/$_carnet/totales-accion-vs-status',
       query: {
-        if (_client.config.userId.trim().isNotEmpty)
-          'correo': _client.config.userId.trim(),
+        ...(_client.session.current.correoQuery),
         if (periodo != null && periodo.trim().isNotEmpty)
           'periodo': periodo.trim(),
       },

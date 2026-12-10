@@ -7,6 +7,7 @@
 library;
 
 export 'src/config/api_config.dart';
+export 'src/config/session.dart';
 export 'src/core/api_exception.dart';
 export 'src/core/fetch_all_pages.dart';
 export 'src/core/page_query.dart';

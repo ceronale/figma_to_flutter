@@ -130,11 +130,13 @@ void main() {
 
     final api = FormularioApi(
       ApiClient(
-        config: const ApiConfig(
-          baseUrl: 'http://test',
-          authorization: 'Bearer t',
-          userId: 'ana@test',
-          carnetOficial: 'OF-1',
+        config: const ApiConfig(baseUrl: 'http://test'),
+        session: const StaticSessionProvider(
+          Session(
+            authorization: 'Bearer t',
+            userId: 'ana@test',
+            carnetOficial: 'OF-1',
+          ),
         ),
         httpClient: mock,
       ),

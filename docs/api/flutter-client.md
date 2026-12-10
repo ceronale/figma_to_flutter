@@ -47,7 +47,7 @@ flutter run -d chrome `
 
 1. Service/DTO en `packages/crm_api` si es HTTP nuevo.
 2. Repo + mapper en `apps/crm_app/lib/data/`.
-3. Pantalla: leer repo vía `CrmApiScope`; respetar `useMockData`.
+3. Pantalla: ViewModel con `*DataSource` obtenido de `AppScope.of(context)` (ver `docs/architecture.md`).
 4. Test `MockClient` o widget con `USE_MOCK_DATA=true`.
 
 Ver también: [`sistematica.md`](./sistematica.md), [`plan-mapeo-flutter.md`](./plan-mapeo-flutter.md), [`smoke-results.md`](./smoke-results.md).

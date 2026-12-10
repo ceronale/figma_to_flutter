@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ui/ui.dart';
 
 import 'fixtures/agenda_fixture.dart';
+import 'support/fakes.dart';
 import 'support/fixture_app.dart';
 import 'support/status_samples.dart';
 
@@ -18,14 +19,17 @@ void main() {
 
   Widget agendaHarness() {
     final now = DateTime(2026, 12, 1);
+    final deps = fakeDependencies(
+      agenda: FakeAgenda(
+        events: agendaEventsFixture(now),
+        prospects: agendaProspectsFixture(),
+      ),
+    );
     return MaterialApp(
       theme: AppTheme.light(),
-      home: Scaffold(
-        body: AgendaPage(
-          now: now,
-          initialEvents: agendaEventsFixture(now),
-          initialProspects: agendaProspectsFixture(),
-        ),
+      home: withDependencies(
+        deps,
+        Scaffold(body: AgendaPage(now: now)),
       ),
     );
   }
@@ -304,23 +308,24 @@ void main() {
 
   testWidgets('load error shows retry and recovers', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1920, 1080));
+    final oportunidades = FakeOportunidades(const [
+      Opportunity(
+        campaignDate: '28/09/2026',
+        clientName: 'Valeria Gómez',
+        clientId: 'V-19.884.556',
+        product: 'Crédito hipotecario',
+        status: TestStatus.analisis,
+        sector: 'Banca personal',
+        economicGroup: 'Grupo Mercantil',
+        lastManagementDate: '25/09/2026',
+      ),
+    ])..failNextLoads = 1;
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: NegociosActivosPage(
-          opportunities: const [
-            Opportunity(
-              campaignDate: '28/09/2026',
-              clientName: 'Valeria Gómez',
-              clientId: 'V-19.884.556',
-              product: 'Crédito hipotecario',
-              status: TestStatus.analisis,
-              sector: 'Banca personal',
-              economicGroup: 'Grupo Mercantil',
-              lastManagementDate: '25/09/2026',
-            ),
-          ],
-          simulateLoadError: true,
+        home: withDependencies(
+          fakeDependencies(oportunidades: oportunidades),
+          const NegociosActivosPage(),
         ),
       ),
     );

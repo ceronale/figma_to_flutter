@@ -1,12 +1,43 @@
 import 'package:crm_api/crm_api.dart';
 import 'package:ui/ui.dart';
 
-/// Agenda: visitas-mensuales ↔ [AgendaEvent] (codGrupo como etiqueta).
-class AgendaAppRepository {
+import '../data_defaults.dart';
+
+/// Contrato de datos de la Agenda (citas + clientes agendables).
+abstract interface class AgendaDataSource {
+  Future<Result<List<AgendaEvent>>> listEvents({DateTime? around});
+
+  /// Clientes/grupos agendables (dim-grupos-economicos).
+  Future<Result<List<AgendaProspect>>> listProspects();
+
+  Future<Result<AgendaEvent>> createEvent(AgendaEventDraft draft);
+
+  Future<Result<AgendaEvent>> updateEvent(
+    AgendaEvent existing,
+    AgendaEventDraft draft,
+  );
+
+  /// Mueve una cita (drag) persistiendo la nueva fecha/hora.
+  Future<Result<AgendaEvent>> moveEvent(
+    AgendaEvent existing,
+    DateTime start,
+    DateTime end,
+  );
+
+  Future<Result<bool>> createMass(
+    DateTime day,
+    List<AgendaMassSlot> slots,
+    List<AgendaProspect> prospects,
+  );
+}
+
+/// Agenda: visitas-mensuales <-> [AgendaEvent] (codGrupo como etiqueta).
+class AgendaAppRepository implements AgendaDataSource {
   AgendaAppRepository(this.container);
 
   final CrmApiContainer container;
 
+  @override
   Future<Result<List<AgendaEvent>>> listEvents({DateTime? around}) async {
     final remote = await container.agendaRepository.listAllVisitas();
     if (remote.isError) return Err(remote.errorOrNull!);
@@ -19,7 +50,27 @@ class AgendaAppRepository {
     ]);
   }
 
+  @override
+  Future<Result<List<AgendaProspect>>> listProspects() async {
+    final grupos = await container.catalogRepository.getGruposEconomicos();
+    return grupos.when(
+      ok: (items) => Ok([
+        for (final g in items)
+          AgendaProspect(
+            id: g.id,
+            name: g.label,
+            rif: g.id,
+            lastManagementDate: '',
+            status: AgendaProspectStatus.sinAgendar,
+            economicGroup: g.id,
+          ),
+      ]),
+      err: Err.new,
+    );
+  }
+  @override
   Future<Result<AgendaEvent>> createEvent(AgendaEventDraft draft) async {
+    if (draft.clientName.trim().isEmpty) return const Err(_missingClient);
     // idVisita es global en la API. El listado solo trae las del oficial
     // actual, así que un contador tipo "max(mías)+1" (p.ej. 200) choca con
     // ids de otros oficiales → 409 y la cita nunca se guarda.
@@ -40,7 +91,7 @@ class AgendaAppRepository {
     final payloadBase = <String, dynamic>{
       'codGrupo': codGrupo,
       'indicAgenda': true,
-      'idTipoContacto': 1,
+      'idTipoContacto': DataDefaults.visitaIdTipoContacto,
       'fchHhVisita': _isoLocal(draft.start),
       'indicVisita': false,
       'fchActActualiz': DateTime.now().toIso8601String().split('T').first,
@@ -99,10 +150,12 @@ class AgendaAppRepository {
   }
 
   /// Actualiza fecha/hora/grupo vía PATCH visitas-mensuales/{id}.
+  @override
   Future<Result<AgendaEvent>> updateEvent(
     AgendaEvent existing,
     AgendaEventDraft draft,
   ) async {
+    if (draft.clientName.trim().isEmpty) return const Err(_missingClient);
     final id = existing.resolvedVisitaId;
     if (id == null) {
       return const Err(
@@ -134,7 +187,7 @@ class AgendaAppRepository {
     );
   }
 
-  /// Mueve una cita (drag) persistiendo fchHhVisita.
+  @override
   Future<Result<AgendaEvent>> moveEvent(
     AgendaEvent existing,
     DateTime start,
@@ -154,6 +207,7 @@ class AgendaAppRepository {
     );
   }
 
+  @override
   Future<Result<bool>> createMass(
     DateTime day,
     List<AgendaMassSlot> slots,
@@ -169,7 +223,7 @@ class AgendaAppRepository {
         clientName: p?.economicGroup.isNotEmpty == true
             ? p!.economicGroup
             : (p?.rif ?? s.prospectId),
-        topic: 'Visita comercial',
+        topic: DataDefaults.visitaMasivaTopic,
         notes: s.notes,
       );
       final r = await createEvent(draft);
@@ -192,10 +246,11 @@ class AgendaAppRepository {
     return grupoNom;
   }
 
+  static const _missingClient =
+      BusinessFailure('Selecciona un cliente para la cita', code: 422);
+
   String _codGrupoFromDraft(AgendaEventDraft draft) {
-    final raw = draft.clientName.trim().isEmpty
-        ? 'GRP-ALI-01'
-        : draft.clientName.trim();
+    final raw = draft.clientName.trim();
     return raw.length > 32 ? raw.substring(0, 32) : raw;
   }
 

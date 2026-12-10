@@ -1,6 +1,8 @@
 import 'package:crm_api/crm_api.dart';
 import 'package:ui/ui.dart';
 
+import '../data_defaults.dart';
+
 class ResumenSnapshot {
   const ResumenSnapshot({
     required this.kpis,
@@ -19,7 +21,12 @@ class ResumenSnapshot {
   final String periodoLabel;
 }
 
-class ResumenAppRepository {
+/// Contrato de datos del Resumen (embudo + KPIs).
+abstract interface class ResumenDataSource {
+  Future<Result<ResumenSnapshot>> load({String? periodo});
+}
+
+class ResumenAppRepository implements ResumenDataSource {
   ResumenAppRepository(this.container);
 
   final CrmApiContainer container;
@@ -32,6 +39,7 @@ class ResumenAppRepository {
   ///
   /// `Oportunidad ($)` = `totalMontoOportunidad` del pivote (suma de
   /// `mtoOport` de las gestiones del oficial).
+  @override
   Future<Result<ResumenSnapshot>> load({String? periodo}) async {
     final pivote = await container.oficialApi.getTotalesAccionVsStatus(
       periodo: periodo,
@@ -68,9 +76,9 @@ class ResumenAppRepository {
     var logradoCount = 0;
 
     for (final dto in rows) {
-      final accion = (dto.accionComerc ?? 'Acción').trim().isEmpty
-          ? 'Acción'
-          : (dto.accionComerc ?? 'Acción');
+      final rawAccion = (dto.accionComerc ?? '').trim();
+      final accion =
+          rawAccion.isEmpty ? DataDefaults.accionLabel : rawAccion;
       final bucket = byAccion.putIfAbsent(accion, () => <int, int>{});
       final idStatus = dto.idStatus;
       final stage = idStatus == null ? null : StatusRules.stageOf(idStatus);

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
 import '../config/api_config.dart';
+import '../config/session.dart';
 import '../core/api_exception.dart';
 import '../core/result.dart';
 import '../models/envelope.dart';
@@ -13,9 +14,11 @@ import '../models/envelope.dart';
 class ApiClient {
   ApiClient({
     required ApiConfig config,
+    SessionProvider? session,
     http.Client? httpClient,
     Uuid? uuid,
   })  : _config = config,
+        session = session ?? ConfigSessionProvider(),
         _http = httpClient ?? http.Client(),
         _uuid = uuid ?? const Uuid();
 
@@ -25,6 +28,9 @@ class ApiClient {
 
   ApiConfig get config => _config;
 
+  /// Sesión vigente (credencial + oficial); se lee en cada petición.
+  final SessionProvider session;
+
   void close() => _http.close();
 
   InfoMsg buildInfoMsg({String? userId}) => InfoMsg(
@@ -32,7 +38,7 @@ class ApiClient {
         timestamp: DateTime.now().toUtc().toIso8601String(),
         canal: _config.canal,
         appId: _config.appId,
-        userId: userId ?? _config.userId,
+        userId: userId ?? session.current.userId,
       );
 
   Future<Result<ApiSuccess<T>>> get<T>(
@@ -110,7 +116,8 @@ class ApiClient {
     final headers = <String, String>{
       'Accept': 'application/json',
       if (body != null) 'Content-Type': 'application/json',
-      if (_config.hasAuth) 'Authorization': _config.authorization,
+      if (session.current.hasAuth)
+        'Authorization': session.current.authorization,
     };
 
     final canRetry = method == 'GET';
