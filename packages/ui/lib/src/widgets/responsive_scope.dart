@@ -160,14 +160,14 @@ class _ScrollableTableHostState extends State<ScrollableTableHost> {
             thumbVisibility: true,
             trackVisibility: true,
             interactive: true,
-            scrollbarOrientation: ScrollbarOrientation.top,
+            scrollbarOrientation: ScrollbarOrientation.bottom,
             notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
             child: SingleChildScrollView(
               controller: _controller,
               scrollDirection: Axis.horizontal,
               primary: false,
-              // Espacio para la barra, encima de la tabla.
-              padding: const EdgeInsets.only(top: AppSpacing.lg),
+              // Espacio para la barra, debajo de la tabla.
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
               child: TableScrollScope(
                 controller: _controller,
                 viewportWidth: width,
