@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -78,12 +80,22 @@ class _AddProspectModalState extends State<AddProspectModal> {
   bool _loading = false;
   bool _lookingUp = false;
   String? _lookupHint;
+  bool _lookupFound = false;
   bool _attempted = false;
+
+  /// Búsqueda automática del cliente al terminar de escribir el RIF/cédula.
+  Timer? _lookupTimer;
+  String _lastRif = '';
+  String _lastLookedUp = '';
+  int _lookupSeq = 0;
+
+  /// Nombre puesto por la búsqueda (se reemplaza si el RIF cambia).
+  String? _autoName;
 
   @override
   void initState() {
     super.initState();
-    _rifCtrl.addListener(_onFieldChanged);
+    _rifCtrl.addListener(_onRifChanged);
     _clientNameCtrl.addListener(_onFieldChanged);
     _contactNameCtrl.addListener(_onFieldChanged);
     _commentsCtrl.addListener(_onFieldChanged);
@@ -91,8 +103,9 @@ class _AddProspectModalState extends State<AddProspectModal> {
 
   @override
   void dispose() {
+    _lookupTimer?.cancel();
     _rifCtrl
-      ..removeListener(_onFieldChanged)
+      ..removeListener(_onRifChanged)
       ..dispose();
     _clientNameCtrl
       ..removeListener(_onFieldChanged)
@@ -108,6 +121,35 @@ class _AddProspectModalState extends State<AddProspectModal> {
 
   void _onFieldChanged() {
     if (mounted) setState(() {});
+  }
+
+  bool get _rifValid =>
+      AppInput.validate(AppInputKind.rif, _rifCtrl.text, required: true) ==
+      null;
+
+  void _onRifChanged() {
+    _onFieldChanged();
+    final rif = _rifCtrl.text.trim().toUpperCase();
+    if (rif == _lastRif) return;
+    _lastRif = rif;
+    _lookupTimer?.cancel();
+    _lookupSeq++; // descarta respuestas de un RIF anterior
+    _lastLookedUp = '';
+    if (_lookingUp || _lookupHint != null) {
+      setState(() {
+        _lookingUp = false;
+        _lookupHint = null;
+        _lookupFound = false;
+      });
+    }
+    // Si el nombre lo puso la búsqueda anterior, se limpia para no dejar uno ajeno.
+    if (_autoName != null && _clientNameCtrl.text.trim() == _autoName) {
+      _clientNameCtrl.clear();
+    }
+    _autoName = null;
+    if (_rifValid && widget.onLookupClient != null) {
+      _lookupTimer = Timer(const Duration(milliseconds: 600), _lookupClient);
+    }
   }
 
   String? get _rifError => AppInput.validate(
@@ -158,6 +200,7 @@ class _AddProspectModalState extends State<AddProspectModal> {
       AppInput.validateSelect(_product) == null;
 
   Future<void> _lookupClient() async {
+    _lookupTimer?.cancel();
     final lookup = widget.onLookupClient;
     final id = _rifCtrl.text.trim().toUpperCase();
     final rifErr = AppInput.validate(AppInputKind.rif, id, required: true);
@@ -165,21 +208,29 @@ class _AddProspectModalState extends State<AddProspectModal> {
       setState(() => _attempted = true);
       return;
     }
+    if (id == _lastLookedUp) return; // ya consultado
+    _lastLookedUp = id;
+    final seq = ++_lookupSeq;
     setState(() {
       _lookingUp = true;
       _lookupHint = null;
+      _lookupFound = false;
     });
     final hint = await lookup(id);
-    if (!mounted) return;
+    if (!mounted || seq != _lookupSeq) return;
     setState(() {
       _lookingUp = false;
       if (hint == null || !hint.exists) {
         _lookupHint = 'Cliente nuevo: no está en cartera.';
       } else {
-        _lookupHint = 'Cliente encontrado en cartera.';
-        if (hint.clientName.trim().isNotEmpty &&
-            _clientNameCtrl.text.trim().isEmpty) {
-          _clientNameCtrl.text = hint.clientName.trim();
+        _lookupFound = true;
+        final name = hint.clientName.trim();
+        _lookupHint = name.isEmpty
+            ? 'Cliente encontrado en cartera.'
+            : 'Cliente encontrado en cartera: $name';
+        if (name.isNotEmpty && _clientNameCtrl.text.trim().isEmpty) {
+          _clientNameCtrl.text = name;
+          _autoName = name;
         }
       }
     });
@@ -254,15 +305,21 @@ class _AddProspectModalState extends State<AddProspectModal> {
                       Expanded(
                         child: ModalScrollView(
                           children: [
-                            AppTextField(
-                              label: 'Cédula-RIF',
-                              hint: 'V12345678',
-                              kind: AppInputKind.rif,
-                              controller: _rifCtrl,
-                              enabled: !_loading && !_lookingUp,
-                              errorText: _rifError,
-                              onEditingComplete: _lookupClient,
-                              onSubmitted: (_) => _lookupClient(),
+                            Focus(
+                              // Al salir del campo también se busca (sin esperar el timer).
+                              onFocusChange: (focused) {
+                                if (!focused && _rifValid) _lookupClient();
+                              },
+                              child: AppTextField(
+                                label: 'Cédula-RIF',
+                                hint: 'V12345678',
+                                kind: AppInputKind.rif,
+                                controller: _rifCtrl,
+                                enabled: !_loading,
+                                errorText: _rifError,
+                                onEditingComplete: _lookupClient,
+                                onSubmitted: (_) => _lookupClient(),
+                              ),
                             ),
                             if (_lookingUp || _lookupHint != null) ...[
                               const SizedBox(height: AppSpacing.sm),
@@ -274,7 +331,9 @@ class _AddProspectModalState extends State<AddProspectModal> {
                                     .textTheme
                                     .bodySmall
                                     ?.copyWith(
-                                      color: AppColors.textSecondary,
+                                      color: _lookupFound
+                                          ? AppColors.primaryDeep
+                                          : AppColors.textSecondary,
                                     ),
                               ),
                             ],
