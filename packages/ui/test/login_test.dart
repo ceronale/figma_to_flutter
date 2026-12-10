@@ -112,6 +112,24 @@ void main() {
       expect(find.text('Revisa tu internet'), findsOneWidget);
     });
 
+    testWidgets('modo Microsoft: sin campo de correo, un solo botón',
+        (tester) async {
+      final sent = <String>[];
+      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        _wrap(LoginScreen(onSubmit: sent.add, microsoft: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(
+          find.text('Usa tu cuenta corporativa de Microsoft.'), findsOneWidget);
+
+      await tester.tap(find.text('Iniciar sesión con Microsoft'));
+      await tester.pumpAndSettle();
+      expect(sent, ['']);
+    });
+
     testWidgets('en pantalla angosta no se desborda', (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 640));
       addTearDown(() => tester.binding.setSurfaceSize(null));

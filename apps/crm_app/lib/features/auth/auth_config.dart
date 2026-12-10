@@ -3,15 +3,21 @@ import 'package:flutter/foundation.dart';
 
 /// Configuración pública del login (solo `--dart-define`; sin secretos).
 abstract final class AuthConfig {
-  /// `api` (por defecto): valida el correo contra `dim-oficiales`.
-  /// `entra`: Microsoft Entra ID (pendiente de datos de Azure).
-  static const mode = String.fromEnvironment('AUTH_MODE', defaultValue: 'api');
+  /// `entra` (por defecto): inicio de sesión con Microsoft Entra ID.
+  /// `api`: solo desarrollo; valida el correo contra `dim-oficiales` (sin
+  /// contraseña), hay que pedirlo explícitamente con `--dart-define`.
+  static const mode =
+      String.fromEnvironment('AUTH_MODE', defaultValue: 'entra');
 
-  /// Credencial que se envía como `Authorization` (la API con auth apagada la
-  /// ignora; con `APP_AUTH_ENABLED=true` será el JWT de Entra).
+  static bool get usesMicrosoft => mode != 'api';
+
+  /// Credencial que se envía como `Authorization` antes de tener un JWT (la
+  /// API con auth apagada la ignora). Con Microsoft no hay valor previo: el
+  /// `Bearer <jwt>` llega después del login.
   ///
   /// En release NO hay valor por defecto: hay que definir `API_AUTH_TOKEN`.
   static String get baseAuthorization {
+    if (usesMicrosoft) return '';
     const token = String.fromEnvironment('API_AUTH_TOKEN');
     if (token.isNotEmpty) return token;
     return kReleaseMode ? '' : 'Bearer local';
@@ -24,8 +30,9 @@ abstract final class AuthConfig {
     const user = String.fromEnvironment('API_USER_ID');
     const carnet = String.fromEnvironment('API_CARNET');
     if (user.isEmpty || carnet.isEmpty) return null;
+    const token = String.fromEnvironment('API_AUTH_TOKEN');
     return Session(
-      authorization: baseAuthorization,
+      authorization: token.isNotEmpty ? token : 'Bearer local',
       userId: user,
       carnetOficial: carnet,
       displayName: user,
@@ -33,7 +40,7 @@ abstract final class AuthConfig {
   }
 }
 
-/// Datos públicos de la app SPA registrada en Entra ID (cuando existan).
+/// Datos públicos de la app SPA registrada en Entra ID (no son secretos).
 class EntraConfig {
   const EntraConfig({
     required this.tenantId,
@@ -42,15 +49,29 @@ class EntraConfig {
     required this.redirectUri,
   });
 
-  factory EntraConfig.fromEnvironment() => const EntraConfig(
-        tenantId: String.fromEnvironment('ENTRA_TENANT_ID'),
-        clientId: String.fromEnvironment('ENTRA_CLIENT_ID'),
-        apiScope: String.fromEnvironment('ENTRA_API_SCOPE'),
-        redirectUri: String.fromEnvironment(
-          'ENTRA_REDIRECT_URI',
-          defaultValue: 'http://localhost:4200',
-        ),
-      );
+  static const defaultTenantId = '0a4d4c81-3291-4ca2-bb8b-b84fe254f1a8';
+  static const defaultClientId = '6cc1dd7b-ceba-4d13-897f-da88396cf720';
+  static const defaultApiScope =
+      'api://6cc1dd7b-ceba-4d13-897f-da88396cf720/access_as_user';
+
+  /// Los valores por defecto son los del registro de la app; se pueden
+  /// sobrescribir por `--dart-define`. El redirect por defecto es el origen
+  /// desde el que se sirve la app (en local: `http://localhost:4200`) y debe
+  /// estar registrado en Azure como "Single-page application".
+  factory EntraConfig.fromEnvironment() {
+    const tenant = String.fromEnvironment('ENTRA_TENANT_ID');
+    const client = String.fromEnvironment('ENTRA_CLIENT_ID');
+    const scope = String.fromEnvironment('ENTRA_API_SCOPE');
+    const redirect = String.fromEnvironment('ENTRA_REDIRECT_URI');
+    return EntraConfig(
+      tenantId: tenant.isNotEmpty ? tenant : defaultTenantId,
+      clientId: client.isNotEmpty ? client : defaultClientId,
+      apiScope: scope.isNotEmpty ? scope : defaultApiScope,
+      redirectUri: redirect.isNotEmpty
+          ? redirect
+          : (kIsWeb ? Uri.base.origin : 'http://localhost:4200'),
+    );
+  }
 
   final String tenantId;
   final String clientId;

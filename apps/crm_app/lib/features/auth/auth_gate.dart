@@ -13,10 +13,14 @@ class AuthGate extends StatefulWidget {
     super.key,
     required this.viewModel,
     required this.signedInBuilder,
+    this.microsoft = false,
   });
 
   final AuthViewModel viewModel;
   final Widget Function(BuildContext context, Session session) signedInBuilder;
+
+  /// Login con Microsoft (sin campo de correo).
+  final bool microsoft;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -51,6 +55,7 @@ class _AuthGateState extends State<AuthGate> {
             ),
           AuthStatus.signedOut || AuthStatus.signingIn => LoginScreen(
               key: const ValueKey('login'),
+              microsoft: widget.microsoft,
               loading: vm.status == AuthStatus.signingIn,
               errorTitle: vm.errorTitle,
               errorMessage: vm.errorMessage,

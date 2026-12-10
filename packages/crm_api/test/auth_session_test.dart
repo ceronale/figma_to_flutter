@@ -63,6 +63,17 @@ void main() {
       expect(notified, 2);
     });
 
+    test('la credencial base temporal se descarta al cerrar sesión', () {
+      final s = MutableSessionProvider(baseAuthorization: '');
+      s.setBaseAuthorization('Bearer jwt');
+      expect(s.current.authorization, 'Bearer jwt');
+      expect(s.isSignedIn, isFalse);
+
+      s.signIn(_alice.copyWith(authorization: 'Bearer jwt'));
+      s.signOut();
+      expect(s.current.authorization, isEmpty);
+    });
+
     test('un 401 irrecuperable cierra la sesión con motivo', () {
       final s = MutableSessionProvider()..signIn(_alice);
       s.onUnauthorized();

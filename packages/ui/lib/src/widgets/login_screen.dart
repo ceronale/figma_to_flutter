@@ -25,6 +25,7 @@ class LoginScreen extends StatefulWidget {
     this.lockedSeconds = 0,
     this.initialEmail = '',
     this.productName = 'Gestión de Negocios DESA',
+    this.microsoft = false,
   });
 
   final ValueChanged<String> onSubmit;
@@ -37,6 +38,10 @@ class LoginScreen extends StatefulWidget {
   final int lockedSeconds;
   final String initialEmail;
   final String productName;
+
+  /// Inicio de sesión con Microsoft: sin campo de correo (la identidad la
+  /// da Microsoft); [onSubmit] se llama con una cadena vacía.
+  final bool microsoft;
 
   static const _wideBreakpoint = 900.0;
 
@@ -63,6 +68,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _submit() {
     if (_blocked) return;
+    if (widget.microsoft) {
+      widget.onSubmit('');
+      return;
+    }
     final raw = _email.text;
     final error = AppInput.validate(AppInputKind.email, raw, required: true);
     setState(() => _fieldError = error);
@@ -168,7 +177,9 @@ class _Form extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Ingresa con tu correo corporativo de oficial.',
+                w.microsoft
+                    ? 'Usa tu cuenta corporativa de Microsoft.'
+                    : 'Ingresa con tu correo corporativo de oficial.',
                 style: textTheme.bodyMedium?.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -203,30 +214,32 @@ class _Form extends StatelessWidget {
                           )
                         : const SizedBox(width: double.infinity),
               ),
+              if (!w.microsoft) ...[
               AppTextField(
-                label: 'Correo corporativo',
-                hint: 'nombre@empresa.com',
-                controller: state._email,
-                kind: AppInputKind.email,
-                prefixIcon: Icons.mail_outline,
-                autofocus: true,
-                enabled: !w.loading,
-                errorText: state._fieldError,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [
-                  // Evita pegar espacios/saltos de línea alrededor del correo.
-                  FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                ],
-                onChanged: (_) {
-                  state._clearFieldError();
-                  if (w.errorMessage != null) w.onDismissError?.call();
-                },
-                onSubmitted: (_) => state._submit(),
-              ),
-              const SizedBox(height: AppSpacing.lg),
+                  label: 'Correo corporativo',
+                  hint: 'nombre@empresa.com',
+                  controller: state._email,
+                  kind: AppInputKind.email,
+                  prefixIcon: Icons.mail_outline,
+                  autofocus: true,
+                  enabled: !w.loading,
+                  errorText: state._fieldError,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [
+                    // Evita pegar espacios/saltos de línea alrededor del correo.
+                    FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                  ],
+                  onChanged: (_) {
+                    state._clearFieldError();
+                    if (w.errorMessage != null) w.onDismissError?.call();
+                  },
+                  onSubmitted: (_) => state._submit(),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
               AppPrimaryButton(
-                label: 'Continuar',
-                icon: Icons.arrow_forward,
+                label: w.microsoft ? 'Iniciar sesión con Microsoft' : 'Continuar',
+                icon: w.microsoft ? Icons.login : Icons.arrow_forward,
                 loading: w.loading,
                 onPressed: locked ? null : state._submit,
               ),

@@ -14,6 +14,7 @@ import 'features/auth/auth_config.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_service.dart';
 import 'features/auth/auth_view_model.dart';
+import 'features/auth/msal_client.dart';
 import 'features/auth/session_storage.dart';
 
 void main() {
@@ -39,8 +40,15 @@ class CrmApp extends StatefulWidget {
 class _CrmAppState extends State<CrmApp> {
   final AppFeedbackController _feedback = AppFeedbackController();
   late final ApiConfig _config = widget.config ?? ApiConfig.fromEnvironment();
-  final MutableSessionProvider _session =
-      MutableSessionProvider(baseAuthorization: AuthConfig.baseAuthorization);
+  EntraAuthService? _entra;
+
+  late final MutableSessionProvider _session = MutableSessionProvider(
+    baseAuthorization: AuthConfig.baseAuthorization,
+    // Con Microsoft, cada petición pide el token a MSAL (en silencio).
+    tokenRefresher: AuthConfig.usesMicrosoft
+        ? ({bool force = false}) async => await _entra?.bearer(force: force)
+        : null,
+  );
 
   /// Solo para consultar el directorio al iniciar sesión; la app autenticada
   /// usa su propio contenedor (ver [_buildAuthed]).
@@ -50,10 +58,15 @@ class _CrmAppState extends State<CrmApp> {
     service: widget.authService ?? _defaultService(),
     session: _session,
     devSession: AuthConfig.devSession,
+    requiresEmail: !AuthConfig.usesMicrosoft,
   );
 
-  AuthService _defaultService() => AuthConfig.mode == 'entra'
-      ? EntraAuthService(EntraConfig.fromEnvironment())
+  AuthService _defaultService() => AuthConfig.usesMicrosoft
+      ? _entra = EntraAuthService(
+          msal: createMsalClient(EntraConfig.fromEnvironment()),
+          directory: CatalogOficialDirectory(_loginApi.catalogRepository),
+          session: _session,
+        )
       : ApiOficialAuthService(
           directory: CatalogOficialDirectory(_loginApi.catalogRepository),
           storage: SharedPrefsSessionStorage(),
@@ -82,7 +95,11 @@ class _CrmAppState extends State<CrmApp> {
       title: 'Gestión de Negocios DESA',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      home: AuthGate(viewModel: _auth, signedInBuilder: _buildAuthed),
+      home: AuthGate(
+        viewModel: _auth,
+        signedInBuilder: _buildAuthed,
+        microsoft: AuthConfig.usesMicrosoft,
+      ),
       builder: (context, child) {
         return AppFeedbackHost(
           controller: _feedback,

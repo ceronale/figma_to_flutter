@@ -2,56 +2,64 @@
 
 ## Estado actual
 
+Por defecto el login es **Microsoft Entra ID** (redirect a `login.microsoftonline.com`, sin campo de correo). El modo `api` (correo contra `GET /dim-oficiales`) queda solo para desarrollo.
+
 | Pieza | Qué hace |
 | --- | --- |
-| `LoginScreen` (`packages/ui`) | Pantalla de login (solo presentación). Valida el formato del correo. |
+| `LoginScreen` (`packages/ui`) | Presentación. `microsoft: true` = un solo botón; si no, campo de correo con validación. |
 | `AuthViewModel` (`apps/crm_app/lib/features/auth`) | Estados `restoring / signedOut / signingIn / signedIn`, bloqueo por intentos, errores. |
-| `AuthService` | Puerto de autenticación. Hoy `ApiOficialAuthService`; mañana `EntraAuthService`. |
+| `AuthService` | Puerto. `EntraAuthService` (MSAL) o `ApiOficialAuthService` (dev). |
+| `MsalClient` | Interop con `msal-browser` 3.30.0 (vendorizado en `web/` con SRI). En plataformas sin web es un stub. |
 | `MutableSessionProvider` (`packages/crm_api`) | Sesión viva: `signIn / signOut / refresh / onUnauthorized`. La lee `ApiClient` en **cada** petición. |
 
-Flujo (modo `api`, por defecto, API con `APP_AUTH_ENABLED=false`):
+## Flujo Microsoft
 
-1. El usuario escribe su correo. Se normaliza (trim + minúsculas) y se valida el formato.
-2. `GET /dim-oficiales` (todas las páginas) y se busca el correo exacto.
-3. Si existe: `Session(userId = correo, carnetOficial, displayName)` y `Authorization: Bearer <API_AUTH_TOKEN>`.
-4. Todas las peticiones (GET/POST/PUT/PATCH) llevan `Authorization`; las mutaciones llevan `infoMsg.userId = correo`.
-5. Al cerrar sesión (menú del avatar) se destruye el contenedor de la API y las cachés del oficial.
+1. Botón "Iniciar sesión con Microsoft" → `loginRedirect` con scope `ENTRA_API_SCOPE` (`prompt=select_account`).
+2. Al volver, `index.html` captura `#code=`/`#error=` antes de que arranque Flutter (el router por hash lo rompería), limpia la URL y MSAL lo procesa (`handleRedirectPromise`).
+3. `userId` = claim `preferred_username` (trim + minúsculas). Se busca el oficial en `GET /dim-oficiales`; si no existe, se cierra la sesión local y se muestra el mensaje genérico.
+4. Todas las peticiones llevan `Authorization: Bearer <jwt>`; las mutaciones llevan `infoMsg.userId = correo`. `ApiClient` pide el token a MSAL (`acquireTokenSilent`) en cada intento.
+5. `401` → refresh forzado + un reintento; si persiste, vuelve al login con aviso.
+6. Cerrar sesión: limpia la sesión local y la caché de MSAL (sin pasar por el logout de Microsoft).
 
 ## Seguridad
 
-- El token **no se persiste**. Solo se guarda el correo del último oficial (`shared_preferences`) para restaurar la sesión; al abrir se revalida contra la API.
-- Mensaje genérico ante un correo desconocido ("No pudimos iniciar sesión"): no revela qué correos existen.
-- Tras 5 rechazos seguidos se bloquea el formulario 30 s. Es un freno de UX; la protección real es del servidor.
+- El token **no se persiste** en la app. MSAL usa `sessionStorage` (se pierde al cerrar la pestaña).
+- Sin secretos de Azure en el código: solo IDs públicos de la SPA (PKCE, sin client secret).
+- Mensaje genérico ante un usuario no autorizado ("No pudimos iniciar sesión").
 - `Session.toString()` nunca imprime el token.
-- Un `401` fuerza `refresh(force: true)` y un único reintento; si persiste, se cierra la sesión y se vuelve al login con aviso.
-- En builds **release** no hay token por defecto (`API_AUTH_TOKEN` es obligatorio), se ignora la sesión de desarrollo (`API_USER_ID`/`API_CARNET`) y no se pinta el badge DEBUG con el carnet.
-- Sin secretos de Azure en el código: solo configuración pública por `--dart-define`.
+- Builds **release**: sin `Bearer local` por defecto, se ignora la sesión de desarrollo (`API_USER_ID`/`API_CARNET`) y no se pinta el badge DEBUG.
 
 ## Variables (`--dart-define`)
 
 | Variable | Uso |
 | --- | --- |
 | `API_BASE` | URL de la API (`/sistematica` en Vercel). |
-| `API_AUTH_TOKEN` | Valor completo de `Authorization` (`Bearer ...`). Default `Bearer local` solo fuera de release. |
-| `API_USER_ID`, `API_CARNET` | Sesión fija de **desarrollo** (omite el login; ignorada en release). |
-| `AUTH_MODE` | `api` (default) o `entra`. |
-| `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_SCOPE`, `ENTRA_REDIRECT_URI` | Datos públicos de la SPA en Entra ID. |
+| `AUTH_MODE` | `entra` (default) o `api` (dev: login por correo). |
+| `ENTRA_TENANT_ID` | Default `0a4d4c81-3291-4ca2-bb8b-b84fe254f1a8`. |
+| `ENTRA_CLIENT_ID` | Default `6cc1dd7b-ceba-4d13-897f-da88396cf720`. |
+| `ENTRA_API_SCOPE` | Default `api://6cc1dd7b-ceba-4d13-897f-da88396cf720/access_as_user`. |
+| `ENTRA_REDIRECT_URI` | Default: origen actual en web (`Uri.base.origin`), `http://localhost:4200` fuera de web. |
+| `API_AUTH_TOKEN`, `API_USER_ID`, `API_CARNET` | Solo modo `api` / desarrollo. |
 
-## Entra ID (pendiente)
+## Azure: redirect URIs
 
-Falta recibir: Tenant ID, Client ID de la SPA, audience/scope de la API y un correo de prueba de `DIM_OFICIAL`.
-Lo que ya está listo para enchufarlo:
+La redirect URI debe estar registrada como **SPA** en la app de Azure y coincidir exactamente con el origen:
 
-- `EntraAuthService` (hoy devuelve "aún no configurado"): `signIn` = MSAL `loginPopup/Redirect` con `ENTRA_API_SCOPE`; `userId` = claim `preferred_username` (lower/trim).
-- `MutableSessionProvider(tokenRefresher: ...)`: el refresher llama `acquireTokenSilent` (interactivo si falla) y devuelve `Bearer <jwt>`; `ApiClient` lo invoca antes de cada petición.
-- Con `APP_AUTH_ENABLED=true`, la API valida iss/aud/firma/exp y que `infoMsg.userId` == claim; sin token responde 401 (la app vuelve al login).
-- Redirect URI registrada en Azure: `http://localhost:4200` → `flutter run -d chrome --web-port 4200` (abrir siempre como `localhost`, no `127.0.0.1`). Para Vercel hay que registrar su URL como redirect adicional.
-- Windows desktop necesitaría otro flujo (PKCE con redirect loopback) y su propio registro.
+- `http://localhost:4200` (ya registrada). Abrir siempre como `localhost`, no `127.0.0.1`.
+- Producción (Vercel): registrar su URL (p. ej. `https://web-two-omega-jawa7hhr1m.vercel.app`); si no, Microsoft responde `AADSTS50011`.
+- La API debe permitir CORS desde esos orígenes (aquí `/sistematica` va por rewrite de Vercel, mismo origen).
+
+Windows desktop no tiene login Microsoft todavía (haría falta PKCE con loopback y su propio registro).
 
 ## Probar localmente
 
 ```
-flutter run -d chrome --web-port 4200 \
-  --dart-define=API_BASE=http://127.0.0.1:8091
+flutter run -d chrome --web-port 4200 --dart-define=API_BASE=http://localhost:4200/sistematica
+# Dev sin Microsoft:
+flutter run -d chrome --dart-define=AUTH_MODE=api --dart-define=API_BASE=http://127.0.0.1:8091
 # correo de prueba: ana.torres@example.com
 ```
+
+## Deploy web (Vercel)
+
+`flutter build web --release --dart-define=API_BASE=/sistematica` y desplegar `build/web` con el rewrite `/sistematica/:path*` → API.

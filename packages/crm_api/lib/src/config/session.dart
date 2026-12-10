@@ -134,7 +134,8 @@ class MutableSessionProvider extends ChangeNotifier
   MutableSessionProvider({
     String baseAuthorization = '',
     TokenRefresher? tokenRefresher,
-  })  : _base = baseAuthorization,
+  })  : _initialBase = baseAuthorization,
+        _base = baseAuthorization,
         _refresher = tokenRefresher,
         _current = Session(
           authorization: baseAuthorization,
@@ -142,7 +143,8 @@ class MutableSessionProvider extends ChangeNotifier
           carnetOficial: '',
         );
 
-  final String _base;
+  final String _initialBase;
+  String _base;
   final TokenRefresher? _refresher;
   Session _current;
   String? _expiredReason;
@@ -156,6 +158,16 @@ class MutableSessionProvider extends ChangeNotifier
   /// Motivo si la sesión terminó sola (401); la pantalla de login lo muestra.
   String? get expiredReason => _expiredReason;
 
+  /// Credencial para las consultas previas al login (p. ej. el JWT recién
+  /// obtenido, para validar al oficial en el directorio). Se descarta al
+  /// cerrar sesión.
+  void setBaseAuthorization(String authorization) {
+    _base = authorization;
+    if (!isSignedIn) {
+      _current = Session(authorization: _base, userId: '', carnetOficial: '');
+    }
+  }
+
   void signIn(Session session) {
     _expiredReason = null;
     _current =
@@ -165,6 +177,7 @@ class MutableSessionProvider extends ChangeNotifier
 
   void signOut({String? reason}) {
     _expiredReason = reason;
+    _base = _initialBase;
     _current = Session(authorization: _base, userId: '', carnetOficial: '');
     notifyListeners();
   }

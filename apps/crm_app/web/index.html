@@ -43,6 +43,22 @@
 
   <title>crm_app</title>
   <link rel="manifest" href="manifest.json">
+
+  <!--
+    Inicio de sesion con Microsoft (MSAL). Al volver de login.microsoftonline.com
+    la respuesta llega en el hash (#code=...). Se guarda aqui y se limpia la URL
+    ANTES de que arranque Flutter, para que su router no la tome como una ruta.
+  -->
+  <script>
+    (function () {
+      var h = window.location.hash || '';
+      if (/[#&](code|error)=/.test(h)) {
+        window.__msalRedirectHash = h;
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    })();
+  </script>
+  <script src="msal-browser.min.js" integrity="sha384-YnOjsoOxSYo65h1BXWnSq24bFbqW8HfzMWSEQxYEMRmjW9Vl1J3HZI3iZxqNYvIi" crossorigin="anonymous"></script>
 </head>
 <body>
   <!--

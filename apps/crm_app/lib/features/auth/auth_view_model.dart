@@ -15,6 +15,7 @@ class AuthViewModel extends ChangeNotifier {
     required AuthService service,
     required MutableSessionProvider session,
     Session? devSession,
+    this.requiresEmail = true,
     this.maxAttempts = 5,
     this.lockDuration = const Duration(seconds: 30),
     this.requestTimeout = const Duration(seconds: 30),
@@ -27,6 +28,9 @@ class AuthViewModel extends ChangeNotifier {
   final AuthService _service;
   final MutableSessionProvider _session;
   final Session? _devSession;
+
+  /// `false` con Microsoft: la identidad la da el proveedor, no un campo.
+  final bool requiresEmail;
 
   /// Fallos seguidos que activan el bloqueo temporal (freno de UX; la
   /// protección real contra fuerza bruta es del servidor).
@@ -90,8 +94,9 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<void> signIn(String email) async {
     if (_status == AuthStatus.signingIn || isLocked) return;
-    final invalid =
-        AppInput.validate(AppInputKind.email, email, required: true);
+    final invalid = requiresEmail
+        ? AppInput.validate(AppInputKind.email, email, required: true)
+        : null;
     if (invalid != null) {
       _status = AuthStatus.signedOut;
       _errorTitle = deniedTitle;
@@ -114,6 +119,7 @@ class AuthViewModel extends ChangeNotifier {
         _status = AuthStatus.signedIn;
       },
       err: (e) {
+        if (isAuthRedirecting(e)) return; // la página va a Microsoft
         _status = AuthStatus.signedOut;
         _setError(e);
         // Solo cuenta como intento fallido lo que el servidor rechazó.
@@ -127,9 +133,10 @@ class AuthViewModel extends ChangeNotifier {
     _status = AuthStatus.signedOut; // antes de la sesión: no es "expiró"
     _errorTitle = null;
     _errorMessage = null;
-    await _service.signOut();
     _session.signOut();
     notifyListeners();
+    // Puede redirigir a Microsoft para cerrar su sesión: va al final.
+    await _service.signOut();
   }
 
   void dismissError() {
@@ -146,7 +153,7 @@ class AuthViewModel extends ChangeNotifier {
       _errorTitle = 'Sesión expirada';
       _errorMessage =
           _session.expiredReason ?? 'Inicia sesión de nuevo para continuar.';
-      unawaited(_service.signOut());
+      unawaited(_service.signOut(localOnly: true));
       notifyListeners();
     }
   }

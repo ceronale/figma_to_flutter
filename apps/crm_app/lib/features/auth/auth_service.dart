@@ -1,6 +1,6 @@
 import 'package:crm_api/crm_api.dart';
 
-import 'auth_config.dart';
+import 'msal_client.dart';
 import 'session_storage.dart';
 
 /// Directorio de oficiales (contrato; en producción `dim-oficiales`).
@@ -26,6 +26,13 @@ const kEmailNotAuthorized = BusinessFailure('EMAIL_NOT_AUTHORIZED', code: 422);
 bool isEmailNotAuthorized(Object? error) =>
     error is BusinessFailure && error.message == kEmailNotAuthorized.message;
 
+/// Marca interna: se está redirigiendo al proveedor de identidad (la página
+/// se descarga); no es un error y no debe mostrarse.
+const kAuthRedirecting = BusinessFailure('AUTH_REDIRECTING', code: 302);
+
+bool isAuthRedirecting(Object? error) =>
+    error is BusinessFailure && error.message == kAuthRedirecting.message;
+
 /// Puerto de autenticación. Hoy: API de oficiales; mañana: Entra ID.
 abstract interface class AuthService {
   /// Valida al usuario y devuelve su [Session] (sin tocar el estado global).
@@ -35,7 +42,9 @@ abstract interface class AuthService {
   /// válida. `Err` solo si no se pudo comprobar (p. ej. sin red).
   Future<Result<Session?>> restore();
 
-  Future<void> signOut();
+  /// Cierra la sesión. [localOnly]: solo limpia el estado local (sin
+  /// redirigir al proveedor), p. ej. cuando la sesión expiró.
+  Future<void> signOut({bool localOnly = false});
 }
 
 /// Login por correo validado contra `dim-oficiales` (API con auth apagada).
@@ -75,7 +84,7 @@ class ApiOficialAuthService implements AuthService {
   }
 
   @override
-  Future<void> signOut() => _storage.clear();
+  Future<void> signOut({bool localOnly = false}) => _storage.clear();
 
   Future<Result<Session?>> _lookup(String email) async {
     final normalized = email.trim().toLowerCase();
@@ -98,31 +107,101 @@ class ApiOficialAuthService implements AuthService {
   }
 }
 
-/// Microsoft Entra ID (MSAL). Pendiente: faltan tenant, clientId y scope.
+/// Inicio de sesión con Microsoft Entra ID (MSAL, flujo de código + PKCE).
 ///
-/// Contrato previsto cuando se implemente:
-/// - `signIn`: `loginPopup`/`loginRedirect` con [EntraConfig.apiScope]; el
-///   `userId` es el claim `preferred_username` (lower/trim).
-/// - El `TokenRefresher` de `MutableSessionProvider` llama a
-///   `acquireTokenSilent` (interactivo si falla) y devuelve `Bearer <jwt>`.
-/// - Con `APP_AUTH_ENABLED=true` la API valida iss/aud/firma/exp y que
-///   `infoMsg.userId` coincida con el claim.
+/// - `signIn`: redirige a login.microsoftonline.com (la página se descarga).
+/// - `restore`: al volver (o al reabrir con sesión en la pestaña) toma la
+///   cuenta de MSAL, obtiene el access token de la API y valida que el
+///   `preferred_username` sea un oficial registrado.
+/// - El `userId` que se envía es ese mismo claim (lower/trim), que es lo que
+///   la API compara con `infoMsg.userId` cuando `APP_AUTH_ENABLED=true`.
 class EntraAuthService implements AuthService {
-  EntraAuthService(this.config);
+  EntraAuthService({
+    required MsalClient msal,
+    required OficialDirectory directory,
+    required MutableSessionProvider session,
+  })  : _msal = msal,
+        _directory = directory,
+        _session = session;
 
-  final EntraConfig config;
+  final MsalClient _msal;
+  final OficialDirectory _directory;
+  final MutableSessionProvider _session;
 
-  static const _notReady = BusinessFailure(
-    'El inicio de sesión con Microsoft aún no está configurado.',
-    code: 501,
+  static const _redirectFailed = BusinessFailure(
+    'No se pudo abrir el inicio de sesión de Microsoft. Inténtalo de nuevo.',
+    code: 502,
+  );
+  static const _completeFailed = BusinessFailure(
+    'No se pudo completar el inicio de sesión con Microsoft. Inténtalo de nuevo.',
+    code: 401,
   );
 
-  @override
-  Future<Result<Session>> signIn(String email) async => const Err(_notReady);
+  /// `Bearer <jwt>` vigente (renueva en silencio) o `null`. Es el
+  /// `TokenRefresher` de la sesión.
+  Future<String?> bearer({bool force = false}) async {
+    try {
+      final token = await _msal.acquireToken(force: force);
+      return (token == null || token.isEmpty) ? null : 'Bearer $token';
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
-  Future<Result<Session?>> restore() async => const Ok(null);
+  Future<Result<Session>> signIn(String email) async {
+    try {
+      await _msal.loginRedirect();
+      return const Err(kAuthRedirecting);
+    } catch (_) {
+      return const Err(_redirectFailed);
+    }
+  }
 
   @override
-  Future<void> signOut() async {}
+  Future<Result<Session?>> restore() async {
+    final MsalAccount? account;
+    try {
+      account = await _msal.initialize();
+    } catch (_) {
+      return const Err(_completeFailed);
+    }
+    if (account == null) return const Ok(null);
+
+    final bearerToken = await bearer();
+    if (bearerToken == null) {
+      await _msal.logout(localOnly: true);
+      return const Ok(null);
+    }
+
+    final correo = account.username.trim().toLowerCase();
+    // El directorio ya se consulta con el JWT.
+    _session.setBaseAuthorization(bearerToken);
+    final found = await _directory.findByCorreo(correo);
+    if (found.isError) return Err(found.errorOrNull!);
+    final oficial = found.valueOrNull;
+    if (oficial == null) {
+      // Cuenta Microsoft válida pero que no es oficial: se descarta.
+      await _msal.logout(localOnly: true);
+      _session.setBaseAuthorization('');
+      return const Err(kEmailNotAuthorized);
+    }
+    return Ok(
+      Session(
+        authorization: bearerToken,
+        userId: correo,
+        carnetOficial: oficial.carnetOficial,
+        displayName: oficial.nomOficial.isEmpty
+            ? (account.name.isEmpty ? correo : account.name)
+            : oficial.nomOficial,
+      ),
+    );
+  }
+
+  @override
+  Future<void> signOut({bool localOnly = false}) async {
+    try {
+      await _msal.logout(localOnly: localOnly);
+    } catch (_) {}
+  }
 }
