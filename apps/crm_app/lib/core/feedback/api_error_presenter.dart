@@ -88,7 +88,8 @@ abstract final class ApiErrorPresenter {
       case 404:
         return const ApiErrorMessage(
           title: 'No encontrado',
-          message: 'El registro ya no existe. Actualiza la lista e inténtalo de nuevo.',
+          message:
+              'El registro ya no existe. Actualiza la lista e inténtalo de nuevo.',
         );
       case 409:
         return ApiErrorMessage(
@@ -109,7 +110,9 @@ abstract final class ApiErrorPresenter {
     // 400 / 422 / reglas de negocio: el servidor dice qué dato está mal.
     final detail = _detail(error);
     return ApiErrorMessage(
-      title: error.fieldErrors.isNotEmpty ? 'Revisa los datos' : 'No se pudo completar',
+      title: error.fieldErrors.isNotEmpty
+          ? 'Revisa los datos'
+          : 'No se pudo completar',
       message: detail ?? fallback ?? 'La solicitud no se pudo completar.',
     );
   }
@@ -120,10 +123,13 @@ abstract final class ApiErrorPresenter {
     if (error.fieldErrors.isNotEmpty) {
       final first = error.fieldErrors.first;
       final field = (first.field ?? '').trim();
-      final head = field.isEmpty ? first.error : '${fieldLabel(field)}: ${first.error}';
+      final head =
+          field.isEmpty ? first.error : '${fieldLabel(field)}: ${first.error}';
       final more = error.fieldErrors.length - 1;
       if (more <= 0) return head;
-      return more == 1 ? '$head (y 1 error más)' : '$head (y $more errores más)';
+      return more == 1
+          ? '$head (y 1 error más)'
+          : '$head (y $more errores más)';
     }
     final msg = error.message.trim();
     return msg.isEmpty ? null : msg;

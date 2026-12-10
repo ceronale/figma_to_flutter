@@ -23,8 +23,10 @@ void main() {
   late FakeOportunidades source;
   late NegociosActivosViewModel vm;
   late RecordingFeedbackSink feedback;
+  late FakeAgenda agenda;
 
   setUp(() {
+    agenda = FakeAgenda();
     source = FakeOportunidades([
       _row(1, TestStatus.captacion),
       _row(2, TestStatus.analisis),
@@ -37,6 +39,7 @@ void main() {
         accionLabels: ['Captar', 'Otra'],
         grupoLabels: ['G'],
       ),
+      agenda: agenda,
       feedback: feedback,
     );
     addTearDown(vm.dispose);
@@ -225,6 +228,7 @@ void main() {
       final failing = NegociosActivosViewModel(
         oportunidades: source,
         catalog: const FakeCatalog(failAcciones: true),
+        agenda: agenda,
         feedback: feedback,
       );
       addTearDown(failing.dispose);
@@ -239,6 +243,103 @@ void main() {
       // FakeOportunidades responde "no existe"; el fallo real lo cubre el hint.
       final hint = await vm.lookupProspectClient('J123');
       expect(hint, isNull); // no existe → cliente nuevo
+    });
+  });
+
+  group('agendar visita al guardar', () {
+    final slot = DateTime(2026, 12, 11, 14);
+    final visit = VisitSchedule(start: slot);
+
+    Future<Opportunity> openFirst() async {
+      await vm.reload();
+      final target = vm.rows.first;
+      vm.openEdit(target);
+      return target;
+    }
+
+    test('guarda la gestión y crea la visita en la Agenda', () async {
+      source.clienteCodGrupo = 'GRP1';
+      final target = await openFirst();
+
+      await vm.applyManagement(target.copyWith(comments: 'ok'), visit);
+
+      expect(source.lastSaved?.comments, 'ok');
+      expect(agenda.events, hasLength(1));
+      expect(agenda.events.single.start, slot);
+      expect(agenda.events.single.clientName, 'GRP1');
+      expect(feedback.successes.single, startsWith('Gestión actualizada|'));
+      expect(feedback.successes.single, contains('a las 14:00'));
+    });
+
+    test('sin visita no toca la Agenda', () async {
+      final target = await openFirst();
+      await vm.applyManagement(target.copyWith(comments: 'ok'));
+      expect(agenda.events, isEmpty);
+    });
+
+    test('horario ocupado: no guarda nada y avisa en el formulario', () async {
+      source.clienteCodGrupo = 'GRP1';
+      agenda.events = [
+        AgendaEvent(
+          id: 'x',
+          start: slot,
+          end: slot.add(const Duration(hours: 1)),
+          clientName: 'Otro',
+          topic: 't',
+        ),
+      ];
+      final target = await openFirst();
+
+      await vm.applyManagement(target.copyWith(comments: 'ok'), visit);
+
+      expect(source.lastSaved, isNull);
+      expect(vm.state, NegociosActivosUiState.editClient);
+      expect(vm.editErrorTitle, 'Horario ocupado');
+      expect(vm.editError, contains('14:00'));
+    });
+
+    test('cliente sin grupo económico: no guarda y lo explica', () async {
+      final target = await openFirst();
+
+      await vm.applyManagement(target.copyWith(comments: 'ok'), visit);
+
+      expect(source.lastSaved, isNull);
+      expect(vm.state, NegociosActivosUiState.editClient);
+      expect(vm.editErrorTitle, 'No se puede agendar');
+      expect(agenda.events, isEmpty);
+    });
+
+    test('si la visita falla, la gestión queda y ofrece reintentar', () async {
+      source.clienteCodGrupo = 'GRP1';
+      final target = await openFirst();
+      agenda.failNextWrite = const NetworkFailure('Sin conexión');
+
+      await vm.applyManagement(target.copyWith(comments: 'ok'), visit);
+
+      expect(source.lastSaved?.comments, 'ok');
+      expect(vm.state, NegociosActivosUiState.listDefault);
+      expect(agenda.events, isEmpty);
+      expect(feedback.errors.single, startsWith('Sin conexión|'));
+
+      feedback.retries.single!();
+      await Future<void>.delayed(Duration.zero);
+      expect(agenda.events, hasLength(1));
+      expect(feedback.successes.last, contains('a las 14:00'));
+    });
+
+    test('abrir la edición carga las horas ocupadas', () async {
+      agenda.events = [
+        AgendaEvent(
+          id: 'x',
+          start: slot,
+          end: slot.add(const Duration(hours: 1)),
+          clientName: 'Otro',
+          topic: 't',
+        ),
+      ];
+      await openFirst();
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.bookedSlots, [slot]);
     });
   });
 }

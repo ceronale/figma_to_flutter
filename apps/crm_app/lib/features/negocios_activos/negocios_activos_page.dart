@@ -38,6 +38,7 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
     _vm = NegociosActivosViewModel(
       oportunidades: deps.oportunidades,
       catalog: deps.catalog,
+      agenda: deps.agenda,
       feedback: deps.feedback,
       initialState: widget.initialState,
       pageSize: widget.pageSize,
@@ -223,6 +224,7 @@ class _NegociosActivosPageState extends State<NegociosActivosPage> {
               statusOptions: vm.statusChoices,
               statusEspOptions: vm.statusEspChoices,
               statusTernas: vm.statusTernaChoices,
+              visitBookedSlots: vm.bookedSlots,
               submitError: vm.editError,
               submitErrorTitle: vm.editErrorTitle,
               onDismissError: vm.dismissEditError,

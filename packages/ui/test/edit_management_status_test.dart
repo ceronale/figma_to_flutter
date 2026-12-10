@@ -48,7 +48,8 @@ void main() {
               StatusTerna(idAccionComerc: 1, idStatus: 4, idStatusEsp: 401),
               StatusTerna(idAccionComerc: 1, idStatus: 5, idStatusEsp: 507),
             ],
-            onSaveIndividual: (o) async {
+            now: DateTime(2026, 12, 10, 8),
+            onSaveIndividual: (o, _) async {
               saved = o;
             },
           ),
@@ -64,6 +65,17 @@ void main() {
     await tester.tap(find.byType(DropdownButton<OpportunityStatus>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Análisis').last);
+    await tester.pumpAndSettle();
+
+    // El esp se sincroniza a "Agendado por visitar": pide fecha y hora.
+    expect(find.text('Agendar visita'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButton<DateTime>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('de diciembre de').at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<int>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10:00').last);
     await tester.pumpAndSettle();
 
     final guardar = find.widgetWithText(AppPrimaryButton, 'Guardar');
@@ -165,7 +177,7 @@ void main() {
             clientOpportunities: [original],
             statusOptions: TestStatus.all,
             statusEspOptions: _espOptions,
-            onSaveIndividual: (o) async {
+            onSaveIndividual: (o, _) async {
               saved = o;
             },
           ),
@@ -262,7 +274,7 @@ void main() {
             statusEspOptions: const [
               StatusEspChoice(id: 101, label: 'No aplica', idStatus: 1),
             ],
-            onSaveIndividual: (o) async {
+            onSaveIndividual: (o, _) async {
               saved = o;
             },
           ),

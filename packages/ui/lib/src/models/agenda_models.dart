@@ -139,6 +139,15 @@ class AgendaEvent {
   }
 }
 
+/// Visita que se agenda al marcar una gestión como "Agendado por visitar".
+/// El cliente, el grupo y el tema los resuelve la capa de datos.
+class VisitSchedule {
+  const VisitSchedule({required this.start});
+
+  /// Fecha y hora de inicio (la visita dura una hora).
+  final DateTime start;
+}
+
 /// Borrador del panel de reserva (antes de asignar id).
 class AgendaEventDraft {
   const AgendaEventDraft({

@@ -5,7 +5,9 @@ import 'package:ui/ui.dart';
 import '../../core/feedback/api_error_presenter.dart';
 import '../../core/feedback/feedback_messages.dart';
 import '../../core/feedback/feedback_sink.dart';
+import '../../data/data_defaults.dart';
 import '../../data/mappers/seguimiento_mapper.dart';
+import '../../data/repositories/agenda_app_repository.dart';
 import '../../data/repositories/catalog_app_repository.dart';
 import '../../data/repositories/oportunidades_app_repository.dart';
 
@@ -14,16 +16,19 @@ class NegociosActivosViewModel extends ChangeNotifier {
   NegociosActivosViewModel({
     required OportunidadesDataSource oportunidades,
     required CatalogDataSource catalog,
+    required AgendaDataSource agenda,
     NegociosActivosUiState initialState = NegociosActivosUiState.listDefault,
     this.pageSize = 7,
     FeedbackSink feedback = const SilentFeedbackSink(),
   })  : _oportunidades = oportunidades,
         _catalog = catalog,
+        _agenda = agenda,
         _feedback = feedback,
         _state = initialState;
 
   final OportunidadesDataSource _oportunidades;
   final CatalogDataSource _catalog;
+  final AgendaDataSource _agenda;
   final FeedbackSink _feedback;
   final int pageSize;
 
@@ -45,6 +50,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   String? _prospectErrorTitle;
   String? _editError;
   String? _editErrorTitle;
+  List<DateTime> _bookedSlots = const [];
   int _page = 1;
   AppSortState _sort = const AppSortState();
   List<DimItemDto> _accionesDim = const [];
@@ -63,6 +69,7 @@ class NegociosActivosViewModel extends ChangeNotifier {
   bool get tableBusy => _tableBusy;
   bool get initialLoading => _initialLoading;
   bool get loadError => _loadError;
+
   /// Primera carga fallida (sin datos que mostrar): título + mensaje.
   String? get loadErrorTitle => _loadErrorTitle;
   String? get loadErrorMessage => _loadErrorMessage;
@@ -95,6 +102,10 @@ class NegociosActivosViewModel extends ChangeNotifier {
     _editErrorTitle = null;
     notifyListeners();
   }
+
+  /// Inicios de citas ya agendadas (para deshabilitar horas ocupadas).
+  List<DateTime> get bookedSlots => _bookedSlots;
+
   int get page => _page;
   AppSortState get sort => _sort;
   List<DimItemDto> get accionesDim => _accionesDim;
@@ -111,7 +122,8 @@ class NegociosActivosViewModel extends ChangeNotifier {
 
   /// Opciones de filtro: solo lo que hay en las filas activas cargadas
   /// (un catálogo completo ofrecería valores que nunca darían resultados).
-  OpportunityFilterOptions get filterOptions => OpportunityFilterOptions.fromRows(
+  OpportunityFilterOptions get filterOptions =>
+      OpportunityFilterOptions.fromRows(
         _rows.where((o) => o.status.isActive),
       );
 
@@ -200,6 +212,19 @@ class NegociosActivosViewModel extends ChangeNotifier {
     _editError = null;
     _state = NegociosActivosUiState.editClient;
     notifyListeners();
+    _loadBookedSlots();
+  }
+
+  Future<void> _loadBookedSlots() async {
+    final result = await _agenda.listEvents();
+    result.when(
+      ok: (events) {
+        _bookedSlots = [for (final e in events) e.start];
+        notifyListeners();
+      },
+      // Sin la lista no se pueden marcar horas; el guardado revalida.
+      err: (_) {},
+    );
   }
 
   void setTab(ClientDetailTab tab) {
@@ -229,7 +254,8 @@ class NegociosActivosViewModel extends ChangeNotifier {
         );
       },
       // No se pudo validar: no es lo mismo que "cliente nuevo".
-      err: (_) => AddProspectClientHint(clientId: id, clientName: '', failed: true),
+      err: (_) =>
+          AddProspectClientHint(clientId: id, clientName: '', failed: true),
     );
   }
 
@@ -463,11 +489,28 @@ class NegociosActivosViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> applyManagement(Opportunity updated) async {
+  /// Guarda la gestión. Con [visit] (esp "Agendado por visitar") además crea
+  /// la visita en la Agenda, tras validar grupo y horario para no dejar la
+  /// gestión a medias.
+  Future<void> applyManagement(Opportunity updated,
+      [VisitSchedule? visit]) async {
     _tableBusy = true;
     _editError = null;
     _editErrorTitle = null;
     notifyListeners();
+    String? codGrupo;
+    if (visit != null) {
+      final check = await _validateVisit(updated, visit);
+      if (check.error != null) {
+        _tableBusy = false;
+        _editErrorTitle = check.title;
+        _editError = check.error;
+        _state = NegociosActivosUiState.editClient;
+        notifyListeners();
+        return;
+      }
+      codGrupo = check.codGrupo;
+    }
     final before = selected;
     final result = await _oportunidades.updateGestion(
       updated,
@@ -492,8 +535,91 @@ class NegociosActivosViewModel extends ChangeNotifier {
     _state = NegociosActivosUiState.listDefault;
     notifyListeners();
     await reload();
+    if (visit == null || codGrupo == null) {
+      _feedback.success(
+        FeedbackMessages.managementSaved,
+        title: FeedbackMessages.managementSavedTitle,
+      );
+      return;
+    }
+    await _createVisit(updated, visit, codGrupo);
+  }
+
+  /// Valida antes de guardar: grupo del cliente y hora libre en la Agenda.
+  Future<({String? codGrupo, String? title, String? error})> _validateVisit(
+    Opportunity o,
+    VisitSchedule visit,
+  ) async {
+    final cliente = await _oportunidades.findCliente(
+      normalizeIdClteForApi(o.clientId),
+    );
+    if (cliente.isError) {
+      final m = ApiErrorPresenter.present(
+        cliente.errorOrNull,
+        fallback: 'No se pudo validar al cliente para agendar la visita.',
+      );
+      return (codGrupo: null, title: m.title, error: m.message);
+    }
+    final cod = (cliente.valueOrNull?.codGrupo ?? '').trim();
+    if (cod.isEmpty) {
+      return (
+        codGrupo: null,
+        title: FeedbackMessages.visitNoGroupTitle,
+        error: FeedbackMessages.visitNoGroup,
+      );
+    }
+    final events = await _agenda.listEvents();
+    if (events.isError) {
+      final m = ApiErrorPresenter.present(
+        events.errorOrNull,
+        fallback: 'No se pudo revisar la Agenda para agendar la visita.',
+      );
+      return (codGrupo: null, title: m.title, error: m.message);
+    }
+    final day = AgendaDate.dateOnly(visit.start);
+    final taken = events.valueOrNull!.any(
+      (e) => e.isSameDay(day) && e.startsAtHour(visit.start.hour),
+    );
+    if (taken) {
+      return (
+        codGrupo: null,
+        title: FeedbackMessages.visitSlotTakenTitle,
+        error: FeedbackMessages.visitSlotTaken(
+          AgendaDate.hourLabel(visit.start.hour),
+        ),
+      );
+    }
+    return (codGrupo: cod, title: null, error: null);
+  }
+
+  Future<void> _createVisit(
+    Opportunity o,
+    VisitSchedule visit,
+    String codGrupo,
+  ) async {
+    final result = await _agenda.createEvent(
+      AgendaEventDraft(
+        start: visit.start,
+        end: visit.start.add(const Duration(hours: 1)),
+        clientName: codGrupo,
+        topic: DataDefaults.visitaMasivaTopic,
+        notes: o.comments,
+      ),
+    );
+    if (result.isError) {
+      // La gestión ya quedó guardada: solo se reintenta la visita.
+      _feedback.failure(
+        result.errorOrNull,
+        fallback: FeedbackMessages.visitFailed,
+        onRetry: () => _createVisit(o, visit, codGrupo),
+      );
+      return;
+    }
+    _bookedSlots = [..._bookedSlots, visit.start];
+    final when =
+        '${AgendaDate.longDate(visit.start)} a las ${AgendaDate.hourLabel(visit.start.hour)}';
     _feedback.success(
-      FeedbackMessages.managementSaved,
+      FeedbackMessages.managementSavedWithVisit(when),
       title: FeedbackMessages.managementSavedTitle,
     );
   }

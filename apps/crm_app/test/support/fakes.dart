@@ -27,6 +27,9 @@ class FakeOportunidades implements OportunidadesDataSource {
   /// Si es true, el próximo detalle de cliente falla.
   bool failNextEnrich = false;
 
+  /// Si no es null, indCliente responde un cliente con este codGrupo.
+  String? clienteCodGrupo;
+
   /// Última gestión guardada (para verificar lo que envía la vista).
   Opportunity? lastSaved;
 
@@ -101,8 +104,11 @@ class FakeOportunidades implements OportunidadesDataSource {
   }
 
   @override
-  Future<Result<ClienteResumenDto?>> findCliente(String idClte) async =>
-      const Ok(null);
+  Future<Result<ClienteResumenDto?>> findCliente(String idClte) async {
+    final cod = clienteCodGrupo;
+    if (cod == null) return const Ok(null);
+    return Ok(ClienteResumenDto(idClte: idClte, nomClte: 'Cliente', codGrupo: cod));
+  }
 
   @override
   Future<Result<Opportunity>> updateGestion(

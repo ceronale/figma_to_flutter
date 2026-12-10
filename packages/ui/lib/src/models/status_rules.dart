@@ -45,6 +45,10 @@ abstract final class StatusRules {
     7: StatusRule(StatusStage.logrado, StatusTone.logrado),
   };
 
+  /// idStatusEsp (`dim-status-especificos`) que implica agendar una visita:
+  /// "Agendado por visitar". Al elegirlo la gestión pide fecha y hora.
+  static const visitScheduledEspId = 401;
+
   /// `null` si el estatus no está configurado.
   static StatusStage? stageOf(int idStatus) => _rules[idStatus]?.stage;
 

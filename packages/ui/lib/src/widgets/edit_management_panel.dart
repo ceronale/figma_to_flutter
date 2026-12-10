@@ -2,8 +2,10 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/agenda_models.dart';
 import '../models/app_feedback.dart';
 import '../models/opportunity.dart';
+import '../models/status_rules.dart';
 import '../utils/app_input.dart';
 import 'app_alert.dart';
 import 'app_close_button.dart';
@@ -36,6 +38,8 @@ class EditManagementPanel extends StatefulWidget {
     this.statusOptions = const [],
     this.statusEspOptions = const [],
     this.statusTernas = const [],
+    this.visitBookedSlots = const [],
+    this.now,
   });
 
   final Opportunity opportunity;
@@ -43,7 +47,10 @@ class EditManagementPanel extends StatefulWidget {
   final VoidCallback? onClose;
 
   /// Puede ser async (PATCH API); el panel espera antes de quitar el loading.
-  final Future<void> Function(Opportunity updated)? onSaveIndividual;
+  /// `visit` viene con fecha y hora cuando el esp elegido es "Agendado por
+  /// visitar" (la visita se crea en la Agenda).
+  final Future<void> Function(Opportunity updated, VisitSchedule? visit)?
+      onSaveIndividual;
   final Future<void> Function(List<Opportunity> updated)? onSaveBulk;
 
   /// Error de guardado (ej. 403 API); se muestra dentro del modal.
@@ -61,6 +68,12 @@ class EditManagementPanel extends StatefulWidget {
   /// Se usan para preseleccionar un esp que la API acepte.
   final List<StatusTerna> statusTernas;
 
+  /// Horas ya ocupadas en la Agenda (se deshabilitan al elegir hora).
+  final List<DateTime> visitBookedSlots;
+
+  /// Reloj inyectable (tests); por defecto ahora.
+  final DateTime? now;
+
   @override
   State<EditManagementPanel> createState() => _EditManagementPanelState();
 }
@@ -77,6 +90,10 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
   late List<Opportunity> _bulkRows =
       List<Opportunity>.of(widget.clientOpportunities);
   OpportunityStatus? _bulkStatus;
+
+  /// Fecha y hora de la visita (solo con esp "Agendado por visitar").
+  DateTime? _visitDay;
+  int? _visitHour;
 
   /// Acción con el editor individual abierto (una a la vez; idReg o índice).
   int? _bulkOpenKey;
@@ -277,7 +294,41 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
         _commentsCtrl.text,
       );
 
+  /// Pide agendar al pasar a "Agendado por visitar" (no si ya lo estaba).
+  bool get _needsVisit =>
+      _statusEspId == StatusRules.visitScheduledEspId &&
+      widget.opportunity.idStatusEsp != StatusRules.visitScheduledEspId;
+
+  DateTime get _clock => widget.now ?? DateTime.now();
+
+  /// Próximos 30 días reservables.
+  List<DateTime> get _visitDays {
+    final today = AgendaDate.dateOnly(_clock);
+    return [for (var i = 0; i < 30; i++) today.add(Duration(days: i))];
+  }
+
+  bool _hourUnavailable(DateTime day, int hour) {
+    final booked = widget.visitBookedSlots.any(
+      (s) => AgendaDate.isSameDay(s, day) && s.hour == hour,
+    );
+    final past = AgendaDate.isSameDay(day, _clock) && hour <= _clock.hour;
+    return booked || past;
+  }
+
+  String? get _visitDayError => _attempted && _needsVisit && _visitDay == null
+      ? 'Elige la fecha de la visita'
+      : null;
+  String? get _visitHourError =>
+      _attempted && _needsVisit && _visitHour == null ? 'Elige la hora' : null;
+
+  VisitSchedule? get _visit {
+    if (!_needsVisit || _visitDay == null || _visitHour == null) return null;
+    final d = _visitDay!;
+    return VisitSchedule(start: DateTime(d.year, d.month, d.day, _visitHour!));
+  }
+
   bool get _individualValid =>
+      (!_needsVisit || _visit != null) &&
       AppInput.validate(
             AppInputKind.personName,
             _nameCtrl.text,
@@ -316,7 +367,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
           amountAchieved: _amountCtrl.text.trim(),
           comments: _commentsCtrl.text.trim(),
         );
-        await widget.onSaveIndividual?.call(updated);
+        await widget.onSaveIndividual?.call(updated, _visit);
       } else {
         await widget.onSaveBulk?.call(_bulkRows);
       }
@@ -460,6 +511,10 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
                   if (v != null) setState(() => _statusEspId = v);
                 },
         ),
+        if (_needsVisit) ...[
+          const SizedBox(height: AppSpacing.md),
+          _visitSection(context),
+        ],
         const SizedBox(height: AppSpacing.md),
         AppTextField(
           label: 'Nombre de contacto',
@@ -488,6 +543,92 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
           minLines: 3,
         ),
       ],
+    );
+  }
+
+  /// Fecha y hora de la visita: aparece al elegir "Agendado por visitar" y
+  /// la visita se crea en el calendario de la Agenda al guardar.
+  Widget _visitSection(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final day = _visitDay;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: AppRadii.borderMd,
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.event_available_outlined,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text('Agendar visita', style: textTheme.titleSmall),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Se agregará al calendario de la Agenda al guardar.',
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppSelectField<DateTime>(
+            label: 'Fecha de la visita',
+            value: day == null
+                ? null
+                : _visitDays
+                    .where((d) => AgendaDate.isSameDay(d, day))
+                    .firstOrNull,
+            errorText: _visitDayError,
+            items: [
+              for (final d in _visitDays)
+                DropdownMenuItem(
+                  value: d,
+                  child: Text(AgendaDate.longDate(d)),
+                ),
+            ],
+            onChanged: _loading
+                ? null
+                : (v) => setState(() {
+                      _visitDay = v;
+                      final h = _visitHour;
+                      if (v != null && h != null && _hourUnavailable(v, h)) {
+                        _visitHour = null;
+                      }
+                    }),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppSelectField<int>(
+            label: 'Hora',
+            value: _visitHour,
+            errorText: _visitHourError,
+            hint: day == null ? 'Elige primero la fecha' : 'Selecciona...',
+            items: [
+              for (final h in AgendaDate.hours)
+                DropdownMenuItem(
+                  value: h,
+                  enabled: day == null || !_hourUnavailable(day, h),
+                  child: Text(
+                    day != null && _hourUnavailable(day, h)
+                        ? '${AgendaDate.hourLabel(h)} · no disponible'
+                        : AgendaDate.hourLabel(h),
+                  ),
+                ),
+            ],
+            onChanged: _loading || day == null
+                ? null
+                : (v) => setState(() => _visitHour = v),
+          ),
+        ],
+      ),
     );
   }
 
