@@ -16,7 +16,10 @@ class StatusChip extends StatelessWidget {
   final bool dense;
 
   /// El color se configura en [StatusRules]; el nombre viene de la BD.
-  Color _bg(AppTokens tokens) => switch (StatusRules.toneOf(status.id)) {
+  Color _bg(AppTokens tokens) => statusToneColor(tokens, status);
+
+  static Color statusToneColor(AppTokens tokens, OpportunityStatus status) =>
+      switch (StatusRules.toneOf(status.id)) {
         StatusTone.prospecto => tokens.statusProspecto,
         StatusTone.analisis => tokens.statusAnalisis,
         StatusTone.negociacion => tokens.statusNegociacion,
@@ -24,6 +27,7 @@ class StatusChip extends StatelessWidget {
         StatusTone.logrado => tokens.statusLogrado,
         StatusTone.predeterminado => AppColors.surfaceAlt,
       };
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;

@@ -13,7 +13,6 @@ servers:
 tags:
 - name: dim-acciones-comerciales
 - name: dim-grupos-economicos
-- name: dim-hh
 - name: dim-mega-grupos-economicos
 - name: dim-oficiales
 - name: dim-status
@@ -168,75 +167,6 @@ paths:
                       const: Consulta realizada con éxito
                     data:
                       $ref: '#/components/schemas/DimGrupoEconomico'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-  /dim-hh:
-    get:
-      tags:
-      - dim-hh
-      operationId: listDimHh
-      summary: Listar dim-hh
-      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
-      parameters:
-      - $ref: '#/components/parameters/Authorization'
-      - $ref: '#/components/parameters/Page'
-      - $ref: '#/components/parameters/Limit'
-      - $ref: '#/components/parameters/Sort'
-      responses:
-        '200':
-          description: Consulta realizada con éxito (listado paginado).
-          content:
-            application/json:
-              schema:
-                allOf:
-                - $ref: '#/components/schemas/SuccessBase'
-                - type: object
-                  required:
-                  - meta
-                  properties:
-                    message:
-                      type: string
-                      const: Consulta realizada con éxito
-                    meta:
-                      $ref: '#/components/schemas/Meta'
-                    data:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/DimHh'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-  /dim-hh/{idHh}:
-    parameters:
-    - $ref: '#/components/parameters/IdHh'
-    get:
-      tags:
-      - dim-hh
-      operationId: getDimHh
-      summary: Ver dim-hh
-      description: Solo GET. RN-001, RN-002. GET sin body (RN-067, RN-083).
-      parameters:
-      - $ref: '#/components/parameters/Authorization'
-      responses:
-        '200':
-          description: Consulta realizada con éxito
-          content:
-            application/json:
-              schema:
-                allOf:
-                - $ref: '#/components/schemas/SuccessBase'
-                - type: object
-                  properties:
-                    message:
-                      type: string
-                      const: Consulta realizada con éxito
-                    data:
-                      $ref: '#/components/schemas/DimHh'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -2912,22 +2842,6 @@ components:
           type: string
           maxLength: 200
         fchActualiz:
-          type: string
-          format: date
-    DimHh:
-      type: object
-      additionalProperties: false
-      required:
-      - idHh
-      - hh
-      - fchUltActualiz
-      properties:
-        idHh:
-          type: integer
-        hh:
-          type: string
-          maxLength: 10
-        fchUltActualiz:
           type: string
           format: date
     DimMegaGrupoEconomico:
@@ -6034,12 +5948,6 @@ components:
       schema:
         type: string
         maxLength: 32
-    IdHh:
-      name: idHh
-      in: path
-      required: true
-      schema:
-        type: integer
     IdStatus:
       name: idStatus
       in: path

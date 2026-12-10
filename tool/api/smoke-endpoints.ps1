@@ -78,7 +78,6 @@ $paths = @(
     "/dim-grupos-economicos?page=1&limit=20",
     "/dim-mega-grupos-economicos?page=1&limit=20",
     "/dim-oficiales?page=1&limit=20",
-    "/dim-hh?page=1&limit=20",
     "/dim-status-especificos?page=1&limit=20",
     "/dim-status-accion-comercial?page=1&limit=20",
 

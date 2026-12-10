@@ -2,14 +2,14 @@ USE dbintnegocios_dev;
 GO
 /* Seed from GesCom_datos_prueba.xlsx — Ana Torres OF-10421, periodo 2026-11 */
 GO
-INSERT INTO GesCom.INT_NEG_DIM_GRUPO_ECONOMICO (COD_GRUPO, NOM_GRUPO, FCH_ACTUALIZ)
-SELECT v.COD_GRUPO, v.NOM_GRUPO, v.FCH_ACTUALIZ FROM (VALUES
-    (N'1323124', N'Grupo Prueba 1', CAST('2026-11-30' AS date)),
-    (N'1323125', N'Grupo Prueba 2', CAST('2026-11-30' AS date)),
-    (N'1323126', N'Grupo Prueba 3', CAST('2026-11-30' AS date)),
-    (N'1323127', N'Grupo Prueba 4', CAST('2026-11-30' AS date)),
-    (N'1323128', N'Grupo Prueba 5', CAST('2026-11-30' AS date))
-) AS v(COD_GRUPO, NOM_GRUPO, FCH_ACTUALIZ)
+INSERT INTO GesCom.INT_NEG_DIM_GRUPO_ECONOMICO (COD_GRUPO, NOM_GRUPO, COD_MEGA_GRUPO, FCH_ACTUALIZ)
+SELECT v.COD_GRUPO, v.NOM_GRUPO, v.COD_MEGA_GRUPO, v.FCH_ACTUALIZ FROM (VALUES
+    (N'1323124', N'Grupo Prueba 1', N'12345', CAST('2026-11-30' AS date)),
+    (N'1323125', N'Grupo Prueba 2', N'12346', CAST('2026-11-30' AS date)),
+    (N'1323126', N'Grupo Prueba 3', N'12347', CAST('2026-11-30' AS date)),
+    (N'1323127', N'Grupo Prueba 4', N'12348', CAST('2026-11-30' AS date)),
+    (N'1323128', N'Grupo Prueba 5', N'12349', CAST('2026-11-30' AS date))
+) AS v(COD_GRUPO, NOM_GRUPO, COD_MEGA_GRUPO, FCH_ACTUALIZ)
 WHERE NOT EXISTS (SELECT 1 FROM GesCom.INT_NEG_DIM_GRUPO_ECONOMICO t WHERE t.COD_GRUPO = v.COD_GRUPO);
 GO
 INSERT INTO GesCom.INT_NEG_DIM_MEGA_GRUPO_ECONOMICO (COD_MEGA_GRUPO, NOM_MEGA_GRUPO, FCH_ACTUALIZ)
@@ -34,16 +34,6 @@ INSERT INTO GesCom.INT_NEG_DIM_TIPO_CONTACTO (ID_TIPO_CONTACTO, TIPO_CONTACTO, F
 SELECT 5, N'Mensaje de Texto', CAST('2026-11-01' AS date)
 WHERE NOT EXISTS (SELECT 1 FROM GesCom.INT_NEG_DIM_TIPO_CONTACTO WHERE ID_TIPO_CONTACTO = 5);
 GO
-INSERT INTO GesCom.INT_NEG_DIM_HH (ID_HH, HH, FCH_ULT_ACTUALIZ)
-SELECT v.ID_HH, v.HH, v.FCH_ULT_ACTUALIZ FROM (VALUES
-    (1, N'08:00', CAST('2026-11-01' AS date)),
-    (2, N'09:00', CAST('2026-11-01' AS date)),
-    (3, N'10:00', CAST('2026-11-01' AS date)),
-    (4, N'11:00', CAST('2026-11-01' AS date)),
-    (5, N'14:00', CAST('2026-11-01' AS date))
-) AS v(ID_HH, HH, FCH_ULT_ACTUALIZ)
-WHERE NOT EXISTS (SELECT 1 FROM GesCom.INT_NEG_DIM_HH t WHERE t.ID_HH = v.ID_HH);
-GO
 INSERT INTO GesCom.INT_NEG_DIM_OFICIAL (CARNET_OFICIAL, CORREO, NOM_OFICIAL, DESCRIP_COD_SEG, COD_UNIDAD, NOM_UNIDAD, FCH_ACTUALIZ)
 SELECT v.CARNET_OFICIAL, v.CORREO, v.NOM_OFICIAL, v.DESCRIP_COD_SEG, v.COD_UNIDAD, v.NOM_UNIDAD, v.FCH_ACTUALIZ FROM (VALUES
     (N'B724790', N'oficial1@bancomercantil.com', N'Oficial Prueba 1', N'Empresas Medianas', 901, N'Negocios Centro Occidente', CAST('2026-11-30' AS date)),
@@ -55,47 +45,47 @@ SELECT v.CARNET_OFICIAL, v.CORREO, v.NOM_OFICIAL, v.DESCRIP_COD_SEG, v.COD_UNIDA
 WHERE NOT EXISTS (SELECT 1 FROM GesCom.INT_NEG_DIM_OFICIAL t WHERE t.CARNET_OFICIAL = v.CARNET_OFICIAL);
 GO
 INSERT INTO GesCom.INT_NEG_BD_CLIENTE (
-    ID_CLTE, TIPO_CLTE, NOM_CLTE, COD_GRUPO, COD_MEGA_GRUPO, NOM_OFICIAL,
+    ID_CLTE, TIPO_CLTE, NOM_CLTE, COD_GRUPO,
     CLASIF_SISTEMATICA, DESCRIP_COD_SEG, DESCRIP_COD_SUBSEG, COD_OFIC,
     DESCRIP_OFIC_CLUSTER, DESCRIP_REGION, FCH_ACTUALIZ
 )
-SELECT v.ID_CLTE, v.TIPO_CLTE, v.NOM_CLTE, v.COD_GRUPO, v.COD_MEGA_GRUPO, v.NOM_OFICIAL,
+SELECT v.ID_CLTE, v.TIPO_CLTE, v.NOM_CLTE, v.COD_GRUPO,
     v.CLASIF_SISTEMATICA, v.DESCRIP_COD_SEG, v.DESCRIP_COD_SUBSEG, v.COD_OFIC,
     v.DESCRIP_OFIC_CLUSTER, v.DESCRIP_REGION, v.FCH_ACTUALIZ
 FROM (VALUES
-    (N'J990000011', N'J', N'Alimentos Ensayo Caracas, C.A.', N'1323124', N'12345', N'Ana Torres', N'Alto Facturador', N'Empresas Medianas', NULL, 901, N'Gerencia de Metropolitana I', N'Metro I', CAST('2026-11-30' AS date)),
-    (N'J990000029', N'J', N'Logistica Ensayo Valencia, C.A.', N'1323125', N'12346', N'Ana Torres', N'Transadores', N'Empresas Medianas', NULL, 902, N'Gerencia de Oriente', N'Oriente', CAST('2026-11-30' AS date)),
-    (N'J990000037', N'J', N'Ferreteria Ensayo Lara, C.A.', N'1323126', N'12347', N'Ana Torres', N'Cliente a Desarrollar', N'Empresas Medianas', NULL, 903, N'Oficina Prueba Barquisimeto', N'Centro Occidental', CAST('2026-11-30' AS date)),
-    (N'V99000004', N'N', N'Persona Ensayo Cuatro', NULL, NULL, N'Ana Torres', NULL, N'Banca Premium', N'Relacion Estrategica', 904, N'Oficina Prueba Caracas', N'Metro II', CAST('2026-11-30' AS date)),
-    (N'V99000005', N'N', N'Persona Ensayo Cinco', NULL, NULL, N'Ana Torres', NULL, N'Banca Premium', N'Banca Privada', 905, N'Oficina Prueba Valencia', N'Metro II', CAST('2026-11-30' AS date))
+    (N'J990000011', N'J', N'Alimentos Ensayo Caracas, C.A.', N'1323124', N'Alto Facturador', N'Empresas Medianas', NULL, 901, N'Gerencia de Metropolitana I', N'Metro I', CAST('2026-11-30' AS date)),
+    (N'J990000029', N'J', N'Logistica Ensayo Valencia, C.A.', N'1323125', N'Transadores', N'Empresas Medianas', NULL, 902, N'Gerencia de Oriente', N'Oriente', CAST('2026-11-30' AS date)),
+    (N'J990000037', N'J', N'Ferreteria Ensayo Lara, C.A.', N'1323126', N'Cliente a Desarrollar', N'Empresas Medianas', NULL, 903, N'Oficina Prueba Barquisimeto', N'Centro Occidental', CAST('2026-11-30' AS date)),
+    (N'V99000004', N'N', N'Persona Ensayo Cuatro', NULL, NULL, N'Banca Premium', N'Relacion Estrategica', 904, N'Oficina Prueba Caracas', N'Metro II', CAST('2026-11-30' AS date)),
+    (N'V99000005', N'N', N'Persona Ensayo Cinco', NULL, NULL, N'Banca Premium', N'Banca Privada', 905, N'Oficina Prueba Valencia', N'Metro II', CAST('2026-11-30' AS date))
 ) AS v(
-    ID_CLTE, TIPO_CLTE, NOM_CLTE, COD_GRUPO, COD_MEGA_GRUPO, NOM_OFICIAL,
+    ID_CLTE, TIPO_CLTE, NOM_CLTE, COD_GRUPO,
     CLASIF_SISTEMATICA, DESCRIP_COD_SEG, DESCRIP_COD_SUBSEG, COD_OFIC,
     DESCRIP_OFIC_CLUSTER, DESCRIP_REGION, FCH_ACTUALIZ
 )
 WHERE NOT EXISTS (SELECT 1 FROM GesCom.INT_NEG_BD_CLIENTE t WHERE t.ID_CLTE = v.ID_CLTE);
 GO
 INSERT INTO GesCom.INT_NEG_PERFIL_CLTE_MERCANTIL (
-    ID_CLTE, TIPO_CLTE, INDIC_RFM, CARNET_OFICIAL, NOM_OFICIAL, COD_ACTIV_ECON_CIIU3, DESCRIP_COD_ACTIV_ECON_CIIU3,
+    ID_CLTE, TIPO_CLTE, INDIC_RFM, CARNET_OFICIAL, COD_ACTIV_ECON_CIIU3, DESCRIP_COD_ACTIV_ECON_CIIU3,
     FCH_NACIM, EDAD, SEXO, EDO_CIVIL, PAIS_NACIM, NAC, NIVEL_EDUC, PROF, NRO_HIJO, HOBBY,
     NOM_EMP_TRABAJO, NOM_CARGO_EMP_TRABAJO, COM, INDIC_ACTIV, INDIC_MELE, INDIC_MELP, FCH_INIC_REL,
     INDIC_AUTORIZ_PCLC, ID_TIPO_CONTACTO_PREFER, INDIC_CLTE_NOMDO, VOL_NEG, VTA_ULT_MM,
     CANT_PRODUC_CLTE_CROSSSELING, DIRECC_SITIO_WEB, OBSERV, FCH_ULT_ACTUALIZ
 )
 SELECT
-    v.ID_CLTE, v.TIPO_CLTE, v.INDIC_RFM, v.CARNET_OFICIAL, v.NOM_OFICIAL, v.COD_ACTIV_ECON_CIIU3, v.DESCRIP_COD_ACTIV_ECON_CIIU3,
+    v.ID_CLTE, v.TIPO_CLTE, v.INDIC_RFM, v.CARNET_OFICIAL, v.COD_ACTIV_ECON_CIIU3, v.DESCRIP_COD_ACTIV_ECON_CIIU3,
     v.FCH_NACIM, v.EDAD, v.SEXO, v.EDO_CIVIL, v.PAIS_NACIM, v.NAC, v.NIVEL_EDUC, v.PROF, v.NRO_HIJO, v.HOBBY,
     v.NOM_EMP_TRABAJO, v.NOM_CARGO_EMP_TRABAJO, v.COM, v.INDIC_ACTIV, v.INDIC_MELE, v.INDIC_MELP, v.FCH_INIC_REL,
     v.INDIC_AUTORIZ_PCLC, v.ID_TIPO_CONTACTO_PREFER, v.INDIC_CLTE_NOMDO, v.VOL_NEG, v.VTA_ULT_MM,
     v.CANT_PRODUC_CLTE_CROSSSELING, v.DIRECC_SITIO_WEB, v.OBSERV, v.FCH_ULT_ACTUALIZ
 FROM (VALUES
-    (N'J990000011', N'J', NULL, N'OF-10421', N'Ana Torres', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, N'Altos Facturadores', N'Activo', CAST(1 AS bit), CAST(0 AS bit), CAST('2026-11-15' AS date), CAST(1 AS bit), 1, NULL, 12000, 22000, 5, N'https://empresa1.example.invalid', N'Registro completamente ficticio', CAST('2026-11-30' AS date)),
-    (N'J990000029', N'J', NULL, N'OF-10421', N'Ana Torres', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, N'Activo', CAST(1 AS bit), CAST(0 AS bit), CAST('2026-11-15' AS date), CAST(1 AS bit), 2, NULL, 8000, 18000, 2, N'https://empresa2.example.invalid', N'Registro completamente ficticio', CAST('2026-11-30' AS date)),
-    (N'J990000037', N'J', NULL, N'OF-10421', N'Ana Torres', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, N'Inactivo', CAST(1 AS bit), CAST(0 AS bit), CAST('2026-11-15' AS date), CAST(1 AS bit), 3, NULL, 15000, 26000, 1, N'https://empresa3.example.invalid', N'Registro completamente ficticio', CAST('2026-11-30' AS date)),
-    (N'V99000004', N'N', NULL, N'OF-10421', N'Ana Torres', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', CAST('2026-11-12' AS date), 40, N'Masculino', N'Casado', N'Venezuela', N'Venezolana', N'Universitario', NULL, 4, N'Golf', N'Alimentos Ensayo Caracas, C.A.', N'Analista de operaciones', N'Banca Premium / Golf', N'Activo', CAST(0 AS bit), CAST(1 AS bit), CAST('2026-11-15' AS date), CAST(1 AS bit), 4, CAST(1 AS bit), NULL, NULL, 1, NULL, N'Registro completamente ficticio', CAST('2026-11-30' AS date)),
-    (N'V99000005', N'N', NULL, N'OF-10421', N'Ana Torres', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', CAST('2026-11-20' AS date), 35, N'Femenino', N'Soltero', N'Venezuela', N'Suizo', N'Bachiller', N'Ingeniero', 1, N'Padel', N'Logistica Ensayo Valencia, C.A.', N'Gerente', N'Medicos', N'Inactivo', CAST(0 AS bit), CAST(1 AS bit), CAST('2026-11-15' AS date), CAST(0 AS bit), 5, CAST(0 AS bit), NULL, NULL, 6, NULL, N'Registro completamente ficticio', CAST('2026-11-30' AS date))
+    (N'J990000011', N'J', NULL, N'OF-10421', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, N'Altos Facturadores', N'Activo', CAST(1 AS bit), CAST(0 AS bit), CAST('2026-11-15' AS date), CAST(1 AS bit), 1, NULL, 12000, 22000, 5, N'https://empresa1.example.invalid', N'Registro completamente ficticio', CAST('2026-11-30' AS date)),
+    (N'J990000029', N'J', NULL, N'OF-10421', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, N'Activo', CAST(1 AS bit), CAST(0 AS bit), CAST('2026-11-15' AS date), CAST(1 AS bit), 2, NULL, 8000, 18000, 2, N'https://empresa2.example.invalid', N'Registro completamente ficticio', CAST('2026-11-30' AS date)),
+    (N'J990000037', N'J', NULL, N'OF-10421', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, N'Inactivo', CAST(1 AS bit), CAST(0 AS bit), CAST('2026-11-15' AS date), CAST(1 AS bit), 3, NULL, 15000, 26000, 1, N'https://empresa3.example.invalid', N'Registro completamente ficticio', CAST('2026-11-30' AS date)),
+    (N'V99000004', N'N', NULL, N'OF-10421', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', CAST('2026-11-12' AS date), 40, N'Masculino', N'Casado', N'Venezuela', N'Venezolana', N'Universitario', NULL, 4, N'Golf', N'Alimentos Ensayo Caracas, C.A.', N'Analista de operaciones', N'Banca Premium / Golf', N'Activo', CAST(0 AS bit), CAST(1 AS bit), CAST('2026-11-15' AS date), CAST(1 AS bit), 4, CAST(1 AS bit), NULL, NULL, 1, NULL, N'Registro completamente ficticio', CAST('2026-11-30' AS date)),
+    (N'V99000005', N'N', NULL, N'OF-10421', N'5272', N'Comercio al por mayor y al por menor, reparación de vehículos y enseres', CAST('2026-11-20' AS date), 35, N'Femenino', N'Soltero', N'Venezuela', N'Suizo', N'Bachiller', N'Ingeniero', 1, N'Padel', N'Logistica Ensayo Valencia, C.A.', N'Gerente', N'Medicos', N'Inactivo', CAST(0 AS bit), CAST(1 AS bit), CAST('2026-11-15' AS date), CAST(0 AS bit), 5, CAST(0 AS bit), NULL, NULL, 6, NULL, N'Registro completamente ficticio', CAST('2026-11-30' AS date))
 ) AS v(
-    ID_CLTE, TIPO_CLTE, INDIC_RFM, CARNET_OFICIAL, NOM_OFICIAL, COD_ACTIV_ECON_CIIU3, DESCRIP_COD_ACTIV_ECON_CIIU3,
+    ID_CLTE, TIPO_CLTE, INDIC_RFM, CARNET_OFICIAL, COD_ACTIV_ECON_CIIU3, DESCRIP_COD_ACTIV_ECON_CIIU3,
     FCH_NACIM, EDAD, SEXO, EDO_CIVIL, PAIS_NACIM, NAC, NIVEL_EDUC, PROF, NRO_HIJO, HOBBY,
     NOM_EMP_TRABAJO, NOM_CARGO_EMP_TRABAJO, COM, INDIC_ACTIV, INDIC_MELE, INDIC_MELP, FCH_INIC_REL,
     INDIC_AUTORIZ_PCLC, ID_TIPO_CONTACTO_PREFER, INDIC_CLTE_NOMDO, VOL_NEG, VTA_ULT_MM,
@@ -142,39 +132,39 @@ WHERE NOT EXISTS (
 GO
 INSERT INTO GesCom.INT_NEG_FORM_ACCION_COMERCIAL (
     NRO_PER, ID_CLTE, ID_ACCION_COMERC, ID_STATUS, ID_STATUS_ESP, FCH_CITA, HH_CITA, ID_TIPO_CONTACTO,
-    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, NOM_OFICIAL, INDIC_OPORT_CONCRETA_EFECT, ID_REG, FCH_PROC
+    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, CARNET_OFICIAL, CORREO, INDIC_OPORT_CONCRETA_EFECT, ID_REG, FCH_PROC
 )
 SELECT
     v.NRO_PER, v.ID_CLTE, v.ID_ACCION_COMERC, v.ID_STATUS, v.ID_STATUS_ESP, v.FCH_CITA, v.HH_CITA, v.ID_TIPO_CONTACTO,
-    v.NOM_CONTACTO, v.COMENT, v.MTO_OPORT, v.TIPO_CARGA, v.NOM_OFICIAL, v.INDIC_OPORT_CONCRETA_EFECT, v.ID_REG, v.FCH_PROC
+    v.NOM_CONTACTO, v.COMENT, v.MTO_OPORT, v.TIPO_CARGA, v.CARNET_OFICIAL, v.CORREO, v.INDIC_OPORT_CONCRETA_EFECT, v.ID_REG, v.FCH_PROC
 FROM (VALUES
-    (CAST(202611001 AS bigint), N'J990000011', 4, 1, 1, CAST('2026-11-11' AS date), N'08:00', 1, N'Contacto Prueba 1', N'Pendiente de contacto para incremento de saldo', 5000, N'MASIVA', N'Ana Torres', CAST(0 AS bit), 10001, CAST('2026-11-01' AS date)),
-    (CAST(202611002 AS bigint), N'J990000029', 1, 2, 2, CAST('2026-11-12' AS date), N'09:00', 2, N'Contacto Prueba 2', N'Ampliacion propuesta; limite vigente sin modificar', 8000, N'MANUAL', N'Ana Torres', CAST(0 AS bit), 10002, CAST('2026-11-01' AS date)),
-    (CAST(202611003 AS bigint), N'J990000037', 3, 4, 5, CAST('2026-11-13' AS date), N'10:00', 3, N'Contacto Prueba 3', N'Mesa de cambio habilitada y en uso desde 15/09/2026', 12000, N'MASIVA', N'Ana Torres', CAST(0 AS bit), 10003, CAST('2026-11-01' AS date)),
-    (CAST(202611004 AS bigint), N'V99000004', 6, 2, 3, CAST('2026-11-14' AS date), N'11:00', 4, N'Persona Prueba Cuatro', N'Cliente no interesado en incrementar saldo', 500, N'MANUAL', N'Ana Torres', CAST(0 AS bit), 10004, CAST('2026-11-01' AS date)),
-    (CAST(202611005 AS bigint), N'V99000005', 5, 3, 4, CAST('2026-11-15' AS date), N'14:00', 5, N'Persona Prueba Cinco', N'Solicitud de incremento de limite retirada', 300, N'MASIVA', N'Ana Torres', CAST(1 AS bit), 10005, CAST('2026-11-01' AS date))
+    (CAST(202611001 AS bigint), N'J990000011', 4, 1, 1, CAST('2026-11-11' AS date), N'08:00', 1, N'Contacto Prueba 1', N'Pendiente de contacto para incremento de saldo', 5000, N'MASIVA', N'OF-10421', N'ana.torres@example.com', CAST(0 AS bit), 10001, CAST('2026-11-01' AS date)),
+    (CAST(202611002 AS bigint), N'J990000029', 1, 2, 2, CAST('2026-11-12' AS date), N'09:00', 2, N'Contacto Prueba 2', N'Ampliacion propuesta; limite vigente sin modificar', 8000, N'MANUAL', N'OF-10421', N'ana.torres@example.com', CAST(0 AS bit), 10002, CAST('2026-11-01' AS date)),
+    (CAST(202611003 AS bigint), N'J990000037', 3, 1, 1, CAST('2026-11-13' AS date), N'10:00', 3, N'Contacto Prueba 3', N'Mesa de cambio habilitada y en uso desde 15/09/2026', 12000, N'MASIVA', N'OF-10421', N'ana.torres@example.com', CAST(0 AS bit), 10003, CAST('2026-11-01' AS date)),
+    (CAST(202611004 AS bigint), N'V99000004', 6, 2, 3, CAST('2026-11-14' AS date), N'11:00', 4, N'Persona Prueba Cuatro', N'Cliente no interesado en incrementar saldo', 500, N'MANUAL', N'OF-10421', N'ana.torres@example.com', CAST(0 AS bit), 10004, CAST('2026-11-01' AS date)),
+    (CAST(202611005 AS bigint), N'V99000005', 5, 3, 4, CAST('2026-11-15' AS date), N'14:00', 5, N'Persona Prueba Cinco', N'Solicitud de incremento de limite retirada', 300, N'MASIVA', N'OF-10421', N'ana.torres@example.com', CAST(1 AS bit), 10005, CAST('2026-11-01' AS date))
 ) AS v(
     NRO_PER, ID_CLTE, ID_ACCION_COMERC, ID_STATUS, ID_STATUS_ESP, FCH_CITA, HH_CITA, ID_TIPO_CONTACTO,
-    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, NOM_OFICIAL, INDIC_OPORT_CONCRETA_EFECT, ID_REG, FCH_PROC
+    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, CARNET_OFICIAL, CORREO, INDIC_OPORT_CONCRETA_EFECT, ID_REG, FCH_PROC
 )
 WHERE NOT EXISTS (SELECT 1 FROM GesCom.INT_NEG_FORM_ACCION_COMERCIAL t WHERE t.ID_REG = v.ID_REG);
 GO
 INSERT INTO GesCom.INT_NEG_FORM_ACCION_COMERC_BITACORA (
     NRO_PER, ID_CLTE, ID_ACCION_COMERC, ID_STATUS, ID_STATUS_ESP, FCH_CITA, HH_CITA, ID_TIPO_CONTACTO,
-    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, NOM_OFICIAL, INDIC_OPORT_CONCRETA_EFECT, FCH_PROC, FCH_HH_ACTUALIZ
+    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, CARNET_OFICIAL, CORREO, INDIC_OPORT_CONCRETA_EFECT, FCH_PROC, FCH_HH_ACTUALIZ
 )
 SELECT
     v.NRO_PER, v.ID_CLTE, v.ID_ACCION_COMERC, v.ID_STATUS, v.ID_STATUS_ESP, v.FCH_CITA, v.HH_CITA, v.ID_TIPO_CONTACTO,
-    v.NOM_CONTACTO, v.COMENT, v.MTO_OPORT, v.TIPO_CARGA, v.NOM_OFICIAL, v.INDIC_OPORT_CONCRETA_EFECT, v.FCH_PROC, v.FCH_HH_ACTUALIZ
+    v.NOM_CONTACTO, v.COMENT, v.MTO_OPORT, v.TIPO_CARGA, v.CARNET_OFICIAL, v.CORREO, v.INDIC_OPORT_CONCRETA_EFECT, v.FCH_PROC, v.FCH_HH_ACTUALIZ
 FROM (VALUES
-    (CAST(202611001 AS bigint), N'J990000011', 4, 1, 1, CAST('2026-11-11' AS date), N'08:00', 1, N'Contacto Prueba 1', N'Pendiente de contacto para incremento de saldo', 5000, N'MASIVA', N'Ana Torres', CAST(0 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:01:00' AS datetime2)),
-    (CAST(202611002 AS bigint), N'J990000029', 1, 2, 2, CAST('2026-11-12' AS date), N'09:00', 2, N'Contacto Prueba 2', N'Ampliacion propuesta; limite vigente sin modificar', 8000, N'MANUAL', N'Ana Torres', CAST(0 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:02:00' AS datetime2)),
-    (CAST(202611003 AS bigint), N'J990000037', 3, 4, 5, CAST('2026-11-13' AS date), N'10:00', 3, N'Contacto Prueba 3', N'Mesa de cambio habilitada y en uso desde 15/09/2026', 12000, N'MASIVA', N'Ana Torres', CAST(0 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:03:00' AS datetime2)),
-    (CAST(202611004 AS bigint), N'V99000004', 6, 2, 3, CAST('2026-11-14' AS date), N'11:00', 4, N'Persona Prueba Cuatro', N'Cliente no interesado en incrementar saldo', 500, N'MANUAL', N'Ana Torres', CAST(0 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:04:00' AS datetime2)),
-    (CAST(202611005 AS bigint), N'V99000005', 5, 3, 4, CAST('2026-11-15' AS date), N'14:00', 5, N'Persona Prueba Cinco', N'Solicitud de incremento de limite retirada', 300, N'MASIVA', N'Ana Torres', CAST(1 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:05:00' AS datetime2))
+    (CAST(202611001 AS bigint), N'J990000011', 4, 1, 1, CAST('2026-11-11' AS date), N'08:00', 1, N'Contacto Prueba 1', N'Pendiente de contacto para incremento de saldo', 5000, N'MASIVA', N'OF-10421', N'ana.torres@example.com', CAST(0 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:01:00' AS datetime2)),
+    (CAST(202611002 AS bigint), N'J990000029', 1, 2, 2, CAST('2026-11-12' AS date), N'09:00', 2, N'Contacto Prueba 2', N'Ampliacion propuesta; limite vigente sin modificar', 8000, N'MANUAL', N'OF-10421', N'ana.torres@example.com', CAST(0 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:02:00' AS datetime2)),
+    (CAST(202611003 AS bigint), N'J990000037', 3, 1, 1, CAST('2026-11-13' AS date), N'10:00', 3, N'Contacto Prueba 3', N'Mesa de cambio habilitada y en uso desde 15/09/2026', 12000, N'MASIVA', N'OF-10421', N'ana.torres@example.com', CAST(0 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:03:00' AS datetime2)),
+    (CAST(202611004 AS bigint), N'V99000004', 6, 2, 3, CAST('2026-11-14' AS date), N'11:00', 4, N'Persona Prueba Cuatro', N'Cliente no interesado en incrementar saldo', 500, N'MANUAL', N'OF-10421', N'ana.torres@example.com', CAST(0 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:04:00' AS datetime2)),
+    (CAST(202611005 AS bigint), N'V99000005', 5, 3, 4, CAST('2026-11-15' AS date), N'14:00', 5, N'Persona Prueba Cinco', N'Solicitud de incremento de limite retirada', 300, N'MASIVA', N'OF-10421', N'ana.torres@example.com', CAST(1 AS bit), CAST('2026-11-01' AS date), CAST('2026-11-20T15:05:00' AS datetime2))
 ) AS v(
     NRO_PER, ID_CLTE, ID_ACCION_COMERC, ID_STATUS, ID_STATUS_ESP, FCH_CITA, HH_CITA, ID_TIPO_CONTACTO,
-    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, NOM_OFICIAL, INDIC_OPORT_CONCRETA_EFECT, FCH_PROC, FCH_HH_ACTUALIZ
+    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, CARNET_OFICIAL, CORREO, INDIC_OPORT_CONCRETA_EFECT, FCH_PROC, FCH_HH_ACTUALIZ
 )
 WHERE NOT EXISTS (
     SELECT 1 FROM GesCom.INT_NEG_FORM_ACCION_COMERC_BITACORA t
@@ -267,13 +257,14 @@ GO
 INSERT INTO GesCom.INT_NEG_PARETO_CLTE (ID_CLTE, TIPO_CLTE, PERIODO, TIPO_PARETO, INDIC_PARETO, FCH_ULT_ACTUALIZ)
 SELECT v.ID_CLTE, v.TIPO_CLTE, v.PERIODO, v.TIPO_PARETO, v.INDIC_PARETO, v.FCH_ULT_ACTUALIZ
 FROM (VALUES
-    (N'J990000029', N'J', CAST('2026-11-01' AS date), NULL, CAST(0 AS bit), CAST('2026-11-30' AS date)),
+    (N'J990000029', N'J', CAST('2026-11-01' AS date), N'Cartera', CAST(0 AS bit), CAST('2026-11-30' AS date)),
     (N'J990000037', N'J', CAST('2026-11-01' AS date), N'Region', CAST(1 AS bit), CAST('2026-11-30' AS date)),
     (N'V99000004', N'N', CAST('2026-11-01' AS date), N'Cartera', CAST(1 AS bit), CAST('2026-11-30' AS date)),
-    (N'V99000005', N'N', CAST('2026-11-01' AS date), NULL, CAST(0 AS bit), CAST('2026-11-30' AS date))
+    (N'V99000005', N'N', CAST('2026-11-01' AS date), N'Region', CAST(0 AS bit), CAST('2026-11-30' AS date))
 ) AS v(ID_CLTE, TIPO_CLTE, PERIODO, TIPO_PARETO, INDIC_PARETO, FCH_ULT_ACTUALIZ)
 WHERE NOT EXISTS (
-    SELECT 1 FROM GesCom.INT_NEG_PARETO_CLTE t WHERE t.ID_CLTE = v.ID_CLTE AND t.PERIODO = v.PERIODO
+    SELECT 1 FROM GesCom.INT_NEG_PARETO_CLTE t
+    WHERE t.ID_CLTE = v.ID_CLTE AND t.PERIODO = v.PERIODO AND t.TIPO_PARETO = v.TIPO_PARETO
 );
 GO
 IF OBJECT_ID(N'GesCom.SEQ_FORM_ACCION_COMERCIAL_ID_REG', N'SO') IS NOT NULL
@@ -284,6 +275,6 @@ BEGIN
 END
 GO
 SELECT 'clientes_ana' AS metric, COUNT(*) AS n FROM GesCom.INT_NEG_PERFIL_CLTE_MERCANTIL WHERE CARNET_OFICIAL = N'OF-10421'
-UNION ALL SELECT 'forms_ana', COUNT(*) FROM GesCom.INT_NEG_FORM_ACCION_COMERCIAL WHERE NOM_OFICIAL = N'Ana Torres'
+UNION ALL SELECT 'forms_ana', COUNT(*) FROM GesCom.INT_NEG_FORM_ACCION_COMERCIAL WHERE CORREO = N'ana.torres@example.com'
 UNION ALL SELECT 'forms_excel', COUNT(*) FROM GesCom.INT_NEG_FORM_ACCION_COMERCIAL WHERE ID_REG BETWEEN 10001 AND 10005;
 GO

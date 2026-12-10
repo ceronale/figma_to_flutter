@@ -107,23 +107,34 @@ class OpportunityTable extends StatelessWidget {
       String label,
       String? columnId, {
       int flex = 2,
+      bool lastColumn = false,
     }) {
       return Expanded(
         flex: flex,
-        child: columnId == null || onSortChanged == null
-            ? Text(
-                label,
-                style: headerStyle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              )
-            : AppSortHeader(
-                label: label,
-                columnId: columnId,
-                sort: sort,
-                onSort: handleSort,
-                style: headerStyle,
-              ),
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: AppSpacing.md,
+            bottom: AppSpacing.md,
+            right: lastColumn ? AppSpacing.xl : 0,
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: columnId == null || onSortChanged == null
+                ? Text(
+                    label,
+                    style: headerStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  )
+                : AppSortHeader(
+                    label: label,
+                    columnId: columnId,
+                    sort: sort,
+                    onSort: handleSort,
+                    style: headerStyle,
+                  ),
+          ),
+        ),
       );
     }
 
@@ -146,17 +157,16 @@ class OpportunityTable extends StatelessWidget {
           children: [
             Container(
               color: AppColors.surfaceAlt,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xl,
-                vertical: AppSpacing.md,
-              ),
-              child: Row(
+              // El padding derecho vive en la última celda (la que queda fija).
+              padding: const EdgeInsets.only(left: AppSpacing.xl),
+              child: IntrinsicHeight(
+                child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!logrados)
                     headerCell(
                       'Campaña',
                       OpportunitySortColumns.campaign,
-                      flex: 3,
                     ),
                   headerCell(
                     'Cliente',
@@ -187,11 +197,33 @@ class OpportunityTable extends StatelessWidget {
                     'Última gestión',
                     OpportunitySortColumns.lastManagement,
                   ),
-                  headerCell(
-                    logrados ? 'Monto' : 'Acción',
-                    logrados ? OpportunitySortColumns.amount : null,
-                  ),
+                  if (logrados)
+                    headerCell(
+                      'Monto',
+                      OpportunitySortColumns.amount,
+                      lastColumn: true,
+                    )
+                  else
+                    Expanded(
+                      flex: 2,
+                      child: StickyEndCell(
+                        backgroundColor: AppColors.surfaceAlt,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.sm,
+                            AppSpacing.md,
+                            AppSpacing.xl,
+                            AppSpacing.md,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text('Acción', style: headerStyle),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
+              ),
               ),
             ),
             ...rows.map(

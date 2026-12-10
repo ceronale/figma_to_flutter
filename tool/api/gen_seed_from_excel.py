@@ -12,12 +12,12 @@ XLSX = Path(r"C:\Users\alexa\Downloads\GesCom_datos_prueba.xlsx")
 OUT = Path(__file__).with_name("seed-from-excel.sql")
 
 CARNET = "OF-10421"
-NOM = "Ana Torres"
-# RN-055 / RN-036: formularios.NOM_OFICIAL debe ser el correo del actor para PATCH.
-NOM_FORM = "ana.torres@example.com"
+# RN-055 / RN-036: formularios.CORREO = correo del actor (antes NOM_OFICIAL).
+CORREO_FORM = "ana.torres@example.com"
 
-STATUS_MAP = {1: 1, 2: 2, 3: 4, 4: 3}
-STATUS_ESP_MAP = {101: 1, 201: 2, 202: 3, 301: 5, 401: 4}
+# Excel 3 Completado → producto 1 Por Contactar (status 4 eliminado del modelo).
+STATUS_MAP = {1: 1, 2: 2, 3: 1, 4: 3}
+STATUS_ESP_MAP = {101: 1, 201: 2, 202: 3, 301: 1, 401: 4}
 ACCION_MAP = {1: 4, 2: 1, 3: 3, 4: 6, 5: 5}
 
 
@@ -131,16 +131,7 @@ def main() -> None:
     A("WHERE NOT EXISTS (SELECT 1 FROM GesCom.INT_NEG_DIM_TIPO_CONTACTO WHERE ID_TIPO_CONTACTO = 5);")
     A("GO")
 
-    A("INSERT INTO GesCom.INT_NEG_DIM_HH (ID_HH, HH, FCH_ULT_ACTUALIZ)")
-    A("SELECT v.ID_HH, v.HH, v.FCH_ULT_ACTUALIZ FROM (VALUES")
-    vals = []
-    for r in dict_rows(wb, "03_DIM_HH"):
-        hh = str(r["HH"])[:5] if r["HH"] else "08:00"
-        vals.append(f"    ({int(r['ID_HH'])}, {sql_str(hh)}, CAST('2026-11-01' AS date))")
-    A(",\n".join(vals))
-    A(") AS v(ID_HH, HH, FCH_ULT_ACTUALIZ)")
-    A("WHERE NOT EXISTS (SELECT 1 FROM GesCom.INT_NEG_DIM_HH t WHERE t.ID_HH = v.ID_HH);")
-    A("GO")
+    # DIM_HH eliminada (2026-12-07): no usada por Flutter; hora en HH_CITA / FCH_HH_VISITA.
 
     A(
         "INSERT INTO GesCom.INT_NEG_DIM_OFICIAL (CARNET_OFICIAL, CORREO, NOM_OFICIAL, DESCRIP_COD_SEG, COD_UNIDAD, NOM_UNIDAD, FCH_ACTUALIZ)"
@@ -163,11 +154,11 @@ def main() -> None:
 
     A(
         """INSERT INTO GesCom.INT_NEG_BD_CLIENTE (
-    ID_CLTE, TIPO_CLTE, NOM_CLTE, COD_GRUPO, COD_MEGA_GRUPO, NOM_OFICIAL,
+    ID_CLTE, TIPO_CLTE, NOM_CLTE, COD_GRUPO,
     CLASIF_SISTEMATICA, DESCRIP_COD_SEG, DESCRIP_COD_SUBSEG, COD_OFIC,
     DESCRIP_OFIC_CLUSTER, DESCRIP_REGION, FCH_ACTUALIZ
 )
-SELECT v.ID_CLTE, v.TIPO_CLTE, v.NOM_CLTE, v.COD_GRUPO, v.COD_MEGA_GRUPO, v.NOM_OFICIAL,
+SELECT v.ID_CLTE, v.TIPO_CLTE, v.NOM_CLTE, v.COD_GRUPO,
     v.CLASIF_SISTEMATICA, v.DESCRIP_COD_SEG, v.DESCRIP_COD_SUBSEG, v.COD_OFIC,
     v.DESCRIP_OFIC_CLUSTER, v.DESCRIP_REGION, v.FCH_ACTUALIZ
 FROM (VALUES"""
@@ -175,9 +166,8 @@ FROM (VALUES"""
     vals = []
     for r in dict_rows(wb, "10_BD_CLIENTE"):
         cg = f"N'{r['COD_GRUPO']}'" if r["COD_GRUPO"] is not None else "NULL"
-        cm = f"N'{r['COD_MEGA_GRUPO']}'" if r["COD_MEGA_GRUPO"] is not None else "NULL"
         vals.append(
-            f"    ({sql_str(r['ID_CLTE'])}, {sql_str(r['TIPO_CLTE'])}, {sql_str(r['NOM_CLTE'])}, {cg}, {cm}, {sql_str(NOM)}, "
+            f"    ({sql_str(r['ID_CLTE'])}, {sql_str(r['TIPO_CLTE'])}, {sql_str(r['NOM_CLTE'])}, {cg}, "
             f"{sql_str(r['CLASIF_SISTEMATICA'])}, {sql_str(r['DESCRIP_COD_SEG'])}, {sql_str(r['DESCRIP_COD_SUBSEG'])}, "
             f"{sql_num(r['COD_OFIC'])}, {sql_str(r['DESCRIP_OFIC_CLUSTER'])}, {sql_str(r['DESCRIP_REGION'])}, "
             f"{sql_date(r['FCH_ACTUALIZ'])})"
@@ -185,7 +175,7 @@ FROM (VALUES"""
     A(",\n".join(vals))
     A(
         """) AS v(
-    ID_CLTE, TIPO_CLTE, NOM_CLTE, COD_GRUPO, COD_MEGA_GRUPO, NOM_OFICIAL,
+    ID_CLTE, TIPO_CLTE, NOM_CLTE, COD_GRUPO,
     CLASIF_SISTEMATICA, DESCRIP_COD_SEG, DESCRIP_COD_SUBSEG, COD_OFIC,
     DESCRIP_OFIC_CLUSTER, DESCRIP_REGION, FCH_ACTUALIZ
 )
@@ -195,14 +185,14 @@ GO"""
 
     A(
         """INSERT INTO GesCom.INT_NEG_PERFIL_CLTE_MERCANTIL (
-    ID_CLTE, TIPO_CLTE, INDIC_RFM, CARNET_OFICIAL, NOM_OFICIAL, COD_ACTIV_ECON_CIIU3, DESCRIP_COD_ACTIV_ECON_CIIU3,
+    ID_CLTE, TIPO_CLTE, INDIC_RFM, CARNET_OFICIAL, COD_ACTIV_ECON_CIIU3, DESCRIP_COD_ACTIV_ECON_CIIU3,
     FCH_NACIM, EDAD, SEXO, EDO_CIVIL, PAIS_NACIM, NAC, NIVEL_EDUC, PROF, NRO_HIJO, HOBBY,
     NOM_EMP_TRABAJO, NOM_CARGO_EMP_TRABAJO, COM, INDIC_ACTIV, INDIC_MELE, INDIC_MELP, FCH_INIC_REL,
     INDIC_AUTORIZ_PCLC, ID_TIPO_CONTACTO_PREFER, INDIC_CLTE_NOMDO, VOL_NEG, VTA_ULT_MM,
     CANT_PRODUC_CLTE_CROSSSELING, DIRECC_SITIO_WEB, OBSERV, FCH_ULT_ACTUALIZ
 )
 SELECT
-    v.ID_CLTE, v.TIPO_CLTE, v.INDIC_RFM, v.CARNET_OFICIAL, v.NOM_OFICIAL, v.COD_ACTIV_ECON_CIIU3, v.DESCRIP_COD_ACTIV_ECON_CIIU3,
+    v.ID_CLTE, v.TIPO_CLTE, v.INDIC_RFM, v.CARNET_OFICIAL, v.COD_ACTIV_ECON_CIIU3, v.DESCRIP_COD_ACTIV_ECON_CIIU3,
     v.FCH_NACIM, v.EDAD, v.SEXO, v.EDO_CIVIL, v.PAIS_NACIM, v.NAC, v.NIVEL_EDUC, v.PROF, v.NRO_HIJO, v.HOBBY,
     v.NOM_EMP_TRABAJO, v.NOM_CARGO_EMP_TRABAJO, v.COM, v.INDIC_ACTIV, v.INDIC_MELE, v.INDIC_MELP, v.FCH_INIC_REL,
     v.INDIC_AUTORIZ_PCLC, v.ID_TIPO_CONTACTO_PREFER, v.INDIC_CLTE_NOMDO, v.VOL_NEG, v.VTA_ULT_MM,
@@ -214,7 +204,7 @@ FROM (VALUES"""
         prefer = r["ID_TIPO_CONTACTO_PREFER"]
         observ = r["NOTA_COMPLE_UNO"] or r["OBSERV"] or "Excel GesCom prueba"
         vals.append(
-            f"    ({sql_str(r['ID_CLTE'])}, {sql_str(r['TIPO_CLTE'])}, {sql_str(r['INDIC_RFM'])}, {sql_str(CARNET)}, {sql_str(NOM)}, "
+            f"    ({sql_str(r['ID_CLTE'])}, {sql_str(r['TIPO_CLTE'])}, {sql_str(r['INDIC_RFM'])}, {sql_str(CARNET)}, "
             f"{sql_str(r['COD_ACTIV_ECON_CIIU3'])}, {sql_str(r['DESCRIP_COD_ACTIV_ECON_CIIU3'])}, "
             f"{sql_date(r['FCH_NACIM'])}, {sql_num(r['EDAD'])}, {sql_str(r['SEXO'])}, {sql_str(r['EDO_CIVIL'])}, "
             f"{sql_str(r['PAIS_NACIM'])}, {sql_str(r['NAC'])}, {sql_str(r['NIVEL_EDUC'])}, {sql_str(r['PROF'])}, "
@@ -227,7 +217,7 @@ FROM (VALUES"""
     A(",\n".join(vals))
     A(
         """) AS v(
-    ID_CLTE, TIPO_CLTE, INDIC_RFM, CARNET_OFICIAL, NOM_OFICIAL, COD_ACTIV_ECON_CIIU3, DESCRIP_COD_ACTIV_ECON_CIIU3,
+    ID_CLTE, TIPO_CLTE, INDIC_RFM, CARNET_OFICIAL, COD_ACTIV_ECON_CIIU3, DESCRIP_COD_ACTIV_ECON_CIIU3,
     FCH_NACIM, EDAD, SEXO, EDO_CIVIL, PAIS_NACIM, NAC, NIVEL_EDUC, PROF, NRO_HIJO, HOBBY,
     NOM_EMP_TRABAJO, NOM_CARGO_EMP_TRABAJO, COM, INDIC_ACTIV, INDIC_MELE, INDIC_MELP, FCH_INIC_REL,
     INDIC_AUTORIZ_PCLC, ID_TIPO_CONTACTO_PREFER, INDIC_CLTE_NOMDO, VOL_NEG, VTA_ULT_MM,
@@ -307,11 +297,11 @@ GO"""
     A(
         """INSERT INTO GesCom.INT_NEG_FORM_ACCION_COMERCIAL (
     NRO_PER, ID_CLTE, ID_ACCION_COMERC, ID_STATUS, ID_STATUS_ESP, FCH_CITA, HH_CITA, ID_TIPO_CONTACTO,
-    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, NOM_OFICIAL, INDIC_OPORT_CONCRETA_EFECT, ID_REG, FCH_PROC
+    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, CARNET_OFICIAL, CORREO, INDIC_OPORT_CONCRETA_EFECT, ID_REG, FCH_PROC
 )
 SELECT
     v.NRO_PER, v.ID_CLTE, v.ID_ACCION_COMERC, v.ID_STATUS, v.ID_STATUS_ESP, v.FCH_CITA, v.HH_CITA, v.ID_TIPO_CONTACTO,
-    v.NOM_CONTACTO, v.COMENT, v.MTO_OPORT, v.TIPO_CARGA, v.NOM_OFICIAL, v.INDIC_OPORT_CONCRETA_EFECT, v.ID_REG, v.FCH_PROC
+    v.NOM_CONTACTO, v.COMENT, v.MTO_OPORT, v.TIPO_CARGA, v.CARNET_OFICIAL, v.CORREO, v.INDIC_OPORT_CONCRETA_EFECT, v.ID_REG, v.FCH_PROC
 FROM (VALUES"""
     )
     vals = []
@@ -327,14 +317,14 @@ FROM (VALUES"""
         vals.append(
             f"    (CAST({nro} AS bigint), {sql_str(r['ID_CLTE'])}, {ac}, {st}, {sql_num(se)}, {sql_date(r['FCH_CITA'])}, "
             f"{sql_hh(r['HH_CITA'])}, {sql_num(tc)}, {sql_str(r['NOM_CONTACTO'])}, {sql_str(r['COMENT'])}, "
-            f"{sql_num(r['MTO_OPORT'])}, {sql_str(carga)}, {sql_str(NOM_FORM)}, {sql_bit(r['INDIC_OPORT_CONCRETA_EFECT'])}, "
+            f"{sql_num(r['MTO_OPORT'])}, {sql_str(carga)}, {sql_str(CARNET)}, {sql_str(CORREO_FORM)}, {sql_bit(r['INDIC_OPORT_CONCRETA_EFECT'])}, "
             f"{int(r['ID_REG'])}, {sql_date(r['FCH_PROC'])})"
         )
     A(",\n".join(vals))
     A(
         """) AS v(
     NRO_PER, ID_CLTE, ID_ACCION_COMERC, ID_STATUS, ID_STATUS_ESP, FCH_CITA, HH_CITA, ID_TIPO_CONTACTO,
-    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, NOM_OFICIAL, INDIC_OPORT_CONCRETA_EFECT, ID_REG, FCH_PROC
+    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, CARNET_OFICIAL, CORREO, INDIC_OPORT_CONCRETA_EFECT, ID_REG, FCH_PROC
 )
 WHERE NOT EXISTS (SELECT 1 FROM GesCom.INT_NEG_FORM_ACCION_COMERCIAL t WHERE t.ID_REG = v.ID_REG);
 GO"""
@@ -343,11 +333,11 @@ GO"""
     A(
         """INSERT INTO GesCom.INT_NEG_FORM_ACCION_COMERC_BITACORA (
     NRO_PER, ID_CLTE, ID_ACCION_COMERC, ID_STATUS, ID_STATUS_ESP, FCH_CITA, HH_CITA, ID_TIPO_CONTACTO,
-    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, NOM_OFICIAL, INDIC_OPORT_CONCRETA_EFECT, FCH_PROC, FCH_HH_ACTUALIZ
+    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, CARNET_OFICIAL, CORREO, INDIC_OPORT_CONCRETA_EFECT, FCH_PROC, FCH_HH_ACTUALIZ
 )
 SELECT
     v.NRO_PER, v.ID_CLTE, v.ID_ACCION_COMERC, v.ID_STATUS, v.ID_STATUS_ESP, v.FCH_CITA, v.HH_CITA, v.ID_TIPO_CONTACTO,
-    v.NOM_CONTACTO, v.COMENT, v.MTO_OPORT, v.TIPO_CARGA, v.NOM_OFICIAL, v.INDIC_OPORT_CONCRETA_EFECT, v.FCH_PROC, v.FCH_HH_ACTUALIZ
+    v.NOM_CONTACTO, v.COMENT, v.MTO_OPORT, v.TIPO_CARGA, v.CARNET_OFICIAL, v.CORREO, v.INDIC_OPORT_CONCRETA_EFECT, v.FCH_PROC, v.FCH_HH_ACTUALIZ
 FROM (VALUES"""
     )
     vals = []
@@ -363,14 +353,14 @@ FROM (VALUES"""
         vals.append(
             f"    (CAST({nro} AS bigint), {sql_str(r['ID_CLTE'])}, {ac}, {st}, {sql_num(se)}, {sql_date(r['FCH_CITA'])}, "
             f"{sql_hh(r['HH_CITA'])}, {sql_num(tc)}, {sql_str(r['NOM_CONTACTO'])}, {sql_str(r['COMENT'])}, "
-            f"{sql_num(r['MTO_OPORT'])}, {sql_str(carga)}, {sql_str(NOM_FORM)}, {sql_bit(r['INDIC_OPORT_CONCRETA_EFECT'])}, "
+            f"{sql_num(r['MTO_OPORT'])}, {sql_str(carga)}, {sql_str(CARNET)}, {sql_str(CORREO_FORM)}, {sql_bit(r['INDIC_OPORT_CONCRETA_EFECT'])}, "
             f"{sql_date(r['FCH_PROC'])}, {sql_dt(r['FCH_HH_ACTUALIZ'])})"
         )
     A(",\n".join(vals))
     A(
         """) AS v(
     NRO_PER, ID_CLTE, ID_ACCION_COMERC, ID_STATUS, ID_STATUS_ESP, FCH_CITA, HH_CITA, ID_TIPO_CONTACTO,
-    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, NOM_OFICIAL, INDIC_OPORT_CONCRETA_EFECT, FCH_PROC, FCH_HH_ACTUALIZ
+    NOM_CONTACTO, COMENT, MTO_OPORT, TIPO_CARGA, CARNET_OFICIAL, CORREO, INDIC_OPORT_CONCRETA_EFECT, FCH_PROC, FCH_HH_ACTUALIZ
 )
 WHERE NOT EXISTS (
     SELECT 1 FROM GesCom.INT_NEG_FORM_ACCION_COMERC_BITACORA t
@@ -545,7 +535,7 @@ GO"""
 
     A(
         """SELECT 'clientes_ana' AS metric, COUNT(*) AS n FROM GesCom.INT_NEG_PERFIL_CLTE_MERCANTIL WHERE CARNET_OFICIAL = N'OF-10421'
-UNION ALL SELECT 'forms_ana', COUNT(*) FROM GesCom.INT_NEG_FORM_ACCION_COMERCIAL WHERE NOM_OFICIAL = N'ana.torres@example.com'
+UNION ALL SELECT 'forms_ana', COUNT(*) FROM GesCom.INT_NEG_FORM_ACCION_COMERCIAL WHERE CORREO = N'ana.torres@example.com'
 UNION ALL SELECT 'forms_excel', COUNT(*) FROM GesCom.INT_NEG_FORM_ACCION_COMERCIAL WHERE ID_REG BETWEEN 10001 AND 10005;
 GO"""
     )

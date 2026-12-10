@@ -16,7 +16,7 @@ Estado actual: **UI + capa data**; mocks por defecto (`USE_MOCK_DATA=true`); Neg
 | Drawer `ClientDetailDrawer` | `detalleCliente` | Tabs info / posición / productos | `GET …/cartera` (ficha) **o** satélites: `/cliente-productos`, `/posiciones-diarias`, `/cliente-contactos`, formularios/bitácoras | Sí |
 | `EditManagementPanel` | edit | Editar gestión | `PUT/PATCH /formularios-accion-comercial/{idReg}` | Sí |
 | `AddProspectModal` | `altaProspecto` | Draft local | `POST …/registro-cliente-accion-comercial` | Sí (mapear campos) |
-| `AgendaPage` | `agenda` | `AgendaEvent` mock | `GET/POST/PATCH /visitas-mensuales` (+ `dim-hh`, `dim-tipos-contacto`) | Parcial — visita = grupo, no cliente; gestiones traen `fchCita`/`hhCita` |
+| `AgendaPage` | `agenda` | `AgendaEvent` mock | `GET/POST/PATCH /visitas-mensuales` (+ `dim-tipos-contacto`) | Parcial — visita = grupo, no cliente; gestiones traen `fchCita`/`hhCita` (texto/datetime; sin dim-hh) |
 | Filtros / selects | — | listas hardcode | `dim-acciones-comerciales`, `dim-status`, `dim-tipos-contacto`, `dim-grupos-economicos` | Sí |
 | Shell / oficial | — | estático | `dim-oficiales` + sesión (`carnet` + `correo`) | Falta auth/sesión en Flutter |
 

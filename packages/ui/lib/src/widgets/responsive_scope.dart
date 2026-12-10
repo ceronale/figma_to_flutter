@@ -22,8 +22,88 @@ class ContentMaxWidth extends StatelessWidget {
   }
 }
 
-/// Horizontal scroll host for dense tables. Shows a visible scrollbar when
-/// the viewport is narrower than [minWidth].
+/// Datos del scroll horizontal de una tabla, para que sus celdas puedan
+/// quedarse fijas (ver [StickyEndCell]).
+class TableScrollScope extends InheritedWidget {
+  const TableScrollScope({
+    super.key,
+    required this.controller,
+    required this.viewportWidth,
+    required this.contentWidth,
+    required super.child,
+  });
+
+  final ScrollController controller;
+  final double viewportWidth;
+  final double contentWidth;
+
+  static TableScrollScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TableScrollScope>();
+
+  @override
+  bool updateShouldNotify(TableScrollScope old) =>
+      old.controller != controller ||
+      old.viewportWidth != viewportWidth ||
+      old.contentWidth != contentWidth;
+}
+
+/// Última celda de una fila que se queda fija al borde derecho de la tabla
+/// mientras el resto se desplaza horizontalmente.
+///
+/// Sin scroll horizontal (tabla que cabe) se comporta como un contenedor
+/// normal. Pinta [backgroundColor] opaco para tapar lo que pasa por debajo y
+/// una sombra a la izquierda mientras haya contenido oculto detrás.
+class StickyEndCell extends StatelessWidget {
+  const StickyEndCell({
+    super.key,
+    required this.child,
+    required this.backgroundColor,
+  });
+
+  final Widget child;
+  final Color backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = TableScrollScope.maybeOf(context);
+    if (scope == null) return child;
+
+    final maxExtent =
+        math.max(0.0, scope.contentWidth - scope.viewportWidth);
+    return AnimatedBuilder(
+      animation: scope.controller,
+      child: child,
+      builder: (context, child) {
+        final offset = scope.controller.hasClients
+            ? scope.controller.offset.clamp(0.0, maxExtent)
+            : 0.0;
+        final hidden = maxExtent - offset;
+        return Transform.translate(
+          offset: Offset(-hidden, 0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              boxShadow: hidden > 0.5
+                  ? [
+                      BoxShadow(
+                        color: AppColors.textPrimary.withValues(alpha: 0.10),
+                        blurRadius: 8,
+                        offset: const Offset(-3, 0),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Horizontal scroll host for dense tables. When the viewport is narrower than
+/// [minWidth] it scrolls horizontally with an always-visible scrollbar placed
+/// **above** the table (so it is seen without scrolling the page down).
 class ScrollableTableHost extends StatefulWidget {
   const ScrollableTableHost({
     super.key,
@@ -61,31 +141,46 @@ class _ScrollableTableHostState extends State<ScrollableTableHost> {
         final tableWidth = math.max(width, widget.minWidth);
         final needsScroll = tableWidth > width + 0.5;
 
-        final table = SizedBox(
-          width: tableWidth,
-          child: widget.child,
-        );
+        final table = SizedBox(width: tableWidth, child: widget.child);
 
         if (!needsScroll) return table;
 
-        return Scrollbar(
-          controller: _controller,
-          thumbVisibility: true,
-          trackVisibility: true,
-          interactive: true,
-          notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
-          child: SingleChildScrollView(
+        return ScrollbarTheme(
+          data: ScrollbarTheme.of(context).copyWith(
+            thickness: const WidgetStatePropertyAll(10),
+            radius: const Radius.circular(AppRadii.sm),
+            thumbColor: const WidgetStatePropertyAll(AppColors.primary),
+            trackColor: const WidgetStatePropertyAll(AppColors.surfaceAlt),
+            trackBorderColor: const WidgetStatePropertyAll(AppColors.border),
+            crossAxisMargin: 0,
+            minThumbLength: 48,
+          ),
+          child: Scrollbar(
             controller: _controller,
-            scrollDirection: Axis.horizontal,
-            primary: false,
-            child: table,
+            thumbVisibility: true,
+            trackVisibility: true,
+            interactive: true,
+            scrollbarOrientation: ScrollbarOrientation.top,
+            notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+            child: SingleChildScrollView(
+              controller: _controller,
+              scrollDirection: Axis.horizontal,
+              primary: false,
+              // Espacio para la barra, encima de la tabla.
+              padding: const EdgeInsets.only(top: AppSpacing.lg),
+              child: TableScrollScope(
+                controller: _controller,
+                viewportWidth: width,
+                contentWidth: tableWidth,
+                child: table,
+              ),
+            ),
           ),
         );
       },
     );
   }
 }
-
 /// Page title + trailing actions. Stacks/wraps under ~720px.
 class CrmPageToolbar extends StatelessWidget {
   const CrmPageToolbar({

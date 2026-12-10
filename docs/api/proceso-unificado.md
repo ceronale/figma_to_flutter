@@ -43,7 +43,6 @@ Todo lo que la oficial “gestiona” es una **fila de formulario** (acción com
 | `INT_NEG_DIM_TIPO_CONTACTO` | `ID_TIPO_CONTACTO` | Canal de contacto |
 | `INT_NEG_DIM_GRUPO_ECONOMICO` | `COD_GRUPO` | Grupo |
 | `INT_NEG_DIM_MEGA_GRUPO_ECONOMICO` | `COD_MEGA_GRUPO` | Mega |
-| `INT_NEG_DIM_HH` | `ID_HH` | Horarios agenda |
 
 ### Maestros / hechos
 

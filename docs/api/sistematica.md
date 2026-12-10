@@ -84,7 +84,6 @@ Artefactos en repo:
 | `GET /dim-grupos-economicos` | Grupo económico |
 | `GET /dim-mega-grupos-economicos` | Mega grupo |
 | `GET /dim-oficiales` | Oficiales |
-| `GET /dim-hh` | Horarios (agenda) |
 
 ### Maestros mutables (C/R/U)
 

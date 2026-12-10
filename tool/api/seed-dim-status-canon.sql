@@ -1,15 +1,15 @@
 USE dbintnegocios_dev;
 GO
 
-/* Canon GET /dim-status — 4 estados reales (sin Negociación Figma). */
+/* Preferir tool/api/seed-pipeline-dims-canon.sql (status + esp + ternas juntos).
+   Canon GET /dim-status — 3 estados de producto. */
 UPDATE GesCom.INT_NEG_DIM_STATUS
 SET DESCRIP_STATUS = v.d,
     FCH_ULT_ACTUALIZ = CAST('2026-09-30' AS date)
 FROM (VALUES
     (1, N'Por Contactar'),
     (2, N'En Proceso'),
-    (3, N'Negocio Logrado'),
-    (4, N'Completado')
+    (3, N'Negocio Logrado')
 ) AS v(id, d)
 WHERE GesCom.INT_NEG_DIM_STATUS.ID_STATUS = v.id;
 GO
