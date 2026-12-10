@@ -59,6 +59,19 @@ Future<void> _open(
   await tester.pumpAndSettle();
 }
 
+/// Abre el editor individual de la acción [i] (botón Personalizar).
+Future<void> _openRow(WidgetTester tester, [int i = 0]) async {
+  await tester.tap(find.text('Personalizar').at(i));
+  await tester.pumpAndSettle();
+}
+
+/// Baja el contenido del modal hasta que [finder] se construya y sea visible.
+Future<void> _reveal(WidgetTester tester, Finder finder) => tester.scrollUntilVisible(
+      finder,
+      80,
+      scrollable: find.byType(Scrollable).last,
+    );
+
 Finder _espSelect(int i) => find.byType(DropdownButton<int>).at(i);
 
 void main() {
@@ -73,22 +86,51 @@ void main() {
     final semantics = tester.ensureSemantics();
 
     await _open(tester, rows, onSave: (_) {});
+    await _openRow(tester, 0);
 
     expect(find.bySemanticsLabel(RegExp('Estatus · Crédito')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Estatus esp · Crédito')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('Estatus esp · Cuenta')), findsOneWidget);
-    expect(find.text('Estatus esp'), findsNWidgets(2));
+    expect(find.text('Estatus esp'), findsOneWidget);
     semantics.dispose();
-    // 2 filas + el "para todas".
-    expect(find.byType(DropdownButton<int>), findsNWidgets(3));
-    expect(find.text('Agendado por visitar'), findsOneWidget);
+    // La fila abierta + el "para todas".
+    expect(find.byType(DropdownButton<int>), findsNWidgets(2));
+    await _reveal(tester, find.text('Interesado'));
     expect(find.text('Interesado'), findsOneWidget);
+    expect(find.text('Agendado por visitar'), findsWidgets);
+  });
+
+  testWidgets('las acciones muestran resumen y solo se editan al personalizar',
+      (tester) async {
+    await _open(tester, rows, onSave: (_) {});
+
+    // Resumen visible, selectores individuales ocultos.
+    expect(find.text('Crédito'), findsOneWidget);
+    expect(find.text('Cuenta'), findsOneWidget);
+    expect(find.text('Personalizar'), findsNWidgets(2));
+    expect(find.byType(DropdownButton<int>), findsOneWidget); // solo "para todas"
+
+    await tester.tap(find.text('Personalizar').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DropdownButton<int>), findsNWidgets(2));
+    expect(find.text('Listo'), findsOneWidget);
+
+    // Abrir otra cierra la anterior.
+    await _reveal(tester, find.text('Personalizar'));
+    await tester.tap(find.text('Personalizar').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DropdownButton<int>), findsNWidgets(2));
+    expect(find.text('Listo'), findsOneWidget);
+
+    await tester.tap(find.text('Listo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DropdownButton<int>), findsOneWidget);
   });
 
   testWidgets('cambiar solo el esp de una fila lo guarda con su label',
       (tester) async {
     List<Opportunity>? saved;
     await _open(tester, rows, onSave: (r) => saved = r);
+    await _openRow(tester);
 
     // Índice 0 = "para todas" (deshabilitado); fila 1 = índice 1.
     await tester.tap(_espSelect(1));
@@ -113,6 +155,7 @@ void main() {
       (tester) async {
     List<Opportunity>? saved;
     await _open(tester, rows, onSave: (r) => saved = r);
+    await _openRow(tester);
 
     await tester.tap(find.byType(DropdownButton<OpportunityStatus>).at(1));
     await tester.pumpAndSettle();
@@ -144,7 +187,7 @@ void main() {
     await tester.tap(find.text('En proceso').last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(AppTextButton, 'Aplicar'));
+    await tester.tap(find.widgetWithText(AppSecondaryButton, 'Aplicar a todas'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(AppPrimaryButton, 'Guardar'));
     await tester.pumpAndSettle();

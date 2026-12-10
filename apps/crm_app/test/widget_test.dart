@@ -191,12 +191,13 @@ void main() {
     await tester.tap(find.text('Gestión masiva'));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Ajusta el estatus y el estatus esp de cada acción'),
+      find.textContaining('Aplicar a todas ('),
       findsOneWidget,
     );
     expect(find.text('Estatus para todas'), findsOneWidget);
     expect(find.text('Estatus esp para todas'), findsOneWidget);
-    expect(find.text('Aplicar'), findsOneWidget);
+    expect(find.text('Aplicar a todas'), findsWidgets);
+    expect(find.text('Personalizar'), findsWidgets);
     expect(find.text('Crédito hipotecario'), findsWidgets);
   });
 

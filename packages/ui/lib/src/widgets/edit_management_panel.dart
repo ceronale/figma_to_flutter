@@ -11,6 +11,7 @@ import 'app_inline_select.dart';
 import 'app_overlay_focus.dart';
 import 'app_primary_button.dart';
 import 'app_secondary_button.dart';
+import 'status_chip.dart';
 import 'app_section_tabs.dart';
 import 'app_select_field.dart';
 import 'app_text_button.dart';
@@ -40,17 +41,22 @@ class EditManagementPanel extends StatefulWidget {
   final Opportunity opportunity;
   final List<Opportunity> clientOpportunities;
   final VoidCallback? onClose;
+
   /// Puede ser async (PATCH API); el panel espera antes de quitar el loading.
   final Future<void> Function(Opportunity updated)? onSaveIndividual;
   final Future<void> Function(List<Opportunity> updated)? onSaveBulk;
+
   /// Error de guardado (ej. 403 API); se muestra dentro del modal.
   final String? submitError;
   final String? submitErrorTitle;
   final VoidCallback? onDismissError;
+
   /// Catálogo `dim-status` (estatus seleccionables).
   final List<OpportunityStatus> statusOptions;
+
   /// Catálogo `dim-status-especificos` (grupo de esp por estatus).
   final List<StatusEspChoice> statusEspOptions;
+
   /// `dim-status-accion-comercial`: combinaciones válidas por acción.
   /// Se usan para preseleccionar un esp que la API acepte.
   final List<StatusTerna> statusTernas;
@@ -71,6 +77,9 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
   late List<Opportunity> _bulkRows =
       List<Opportunity>.of(widget.clientOpportunities);
   OpportunityStatus? _bulkStatus;
+
+  /// Acción con el editor individual abierto (una a la vez; idReg o índice).
+  int? _bulkOpenKey;
   int? _bulkEspId;
   bool _loading = false;
   bool _attempted = false;
@@ -105,7 +114,10 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
     var common = _statusFor(_bulkRows.first);
     for (final r in _bulkRows.skip(1)) {
       final next = _statusFor(r);
-      common = [for (final s in common) if (next.contains(s)) s];
+      common = [
+        for (final s in common)
+          if (next.contains(s)) s
+      ];
     }
     return common;
   }
@@ -159,7 +171,10 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
     var common = _espGroup(statusId, _bulkRows.first.idAccionComerc);
     for (final r in _bulkRows.skip(1)) {
       final ids = {for (final e in _espGroup(statusId, r.idAccionComerc)) e.id};
-      common = [for (final e in common) if (ids.contains(e.id)) e];
+      common = [
+        for (final e in common)
+          if (ids.contains(e.id)) e
+      ];
     }
     return common;
   }
@@ -191,11 +206,13 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
       statusEspLabel: _espLabelOf(esp, row),
     );
   }
+
   @override
   void initState() {
     super.initState();
     _nameCtrl = TextEditingController(text: widget.opportunity.companyContact);
-    _amountCtrl = TextEditingController(text: widget.opportunity.amountAchieved);
+    _amountCtrl =
+        TextEditingController(text: widget.opportunity.amountAchieved);
     _commentsCtrl = TextEditingController(text: widget.opportunity.comments);
     _nameCtrl.addListener(_onFieldChanged);
     _amountCtrl.addListener(_onFieldChanged);
@@ -294,8 +311,7 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
           status: _status,
           idStatusEsp: _statusEspId,
           clearIdStatusEsp: _statusEspId == null,
-          statusEspLabel:
-              _espLabelOf(_statusEspId, widget.opportunity),
+          statusEspLabel: _espLabelOf(_statusEspId, widget.opportunity),
           companyContact: _nameCtrl.text.trim(),
           amountAchieved: _amountCtrl.text.trim(),
           comments: _commentsCtrl.text.trim(),
@@ -323,7 +339,8 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
           child: Center(
             child: OverlayMotion(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520, maxHeight: 680),
+                constraints:
+                    const BoxConstraints(maxWidth: 520, maxHeight: 720),
                 child: Container(
                   margin: const EdgeInsets.all(AppSpacing.xl),
                   padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -517,148 +534,283 @@ class _EditManagementPanelState extends State<EditManagementPanel> {
     final bulkEsp = _bulkStatus == null
         ? const <StatusEspChoice>[]
         : _bulkCommonEsp(_bulkStatus!.id);
-    final bulkEspValue = bulkEsp.any((e) => e.id == _bulkEspId)
-        ? _bulkEspId
-        : null;
+    final bulkEspValue =
+        bulkEsp.any((e) => e.id == _bulkEspId) ? _bulkEspId : null;
+    final count = _bulkRows.length;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ModalScrollView(
       children: [
-        Text(
-          'Ajusta el estatus y el estatus esp de cada acción, o elige uno y '
-          'aplícalo a todas.',
-          style: textTheme.bodySmall,
-        ),
-        const SizedBox(height: AppSpacing.lg),
+        // Con una sola acción no hay nada que aplicar a todas.
+        if (count > 1) ...[
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: AppRadii.borderMd,
+              border:
+                  Border.all(color: AppColors.border.withValues(alpha: 0.6)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Aplicar a todas ($count acciones)',
+                  style: textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _labeledSelect(
+                        context,
+                        label: 'Estatus para todas',
+                        select: AppInlineSelect<OpportunityStatus>(
+                          value: _bulkStatus,
+                          hint: 'Selecciona…',
+                          enabled: !_loading,
+                          items: _itemsOf(_bulkCommonStatuses),
+                          onChanged: (v) => setState(() {
+                            _bulkStatus = v;
+                            _bulkEspId = null;
+                          }),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: _labeledSelect(
+                        context,
+                        label: 'Estatus esp para todas',
+                        select: AppInlineSelect<int>(
+                          value: bulkEspValue,
+                          hint: _bulkStatus == null
+                              ? 'Elige un estatus'
+                              : (bulkEsp.isEmpty
+                                  ? 'Sin opción común'
+                                  : 'Selecciona…'),
+                          enabled: !_loading && bulkEsp.isNotEmpty,
+                          items: [
+                            for (final e in bulkEsp)
+                              DropdownMenuItem(
+                                value: e.id,
+                                child: Text(e.label),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() => _bulkEspId = v),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: AppSecondaryButton(
+                    label: 'Aplicar a todas',
+                    icon: Icons.done_all,
+                    onPressed: _loading || _bulkStatus == null
+                        ? null
+                        : _applyBulkStatus,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+        ],
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: _labeledSelect(
-                context,
-                label: 'Estatus para todas',
-                select: AppInlineSelect<OpportunityStatus>(
-                  value: _bulkStatus,
-                  hint: 'Selecciona…',
-                  enabled: !_loading,
-                  items: _itemsOf(_bulkCommonStatuses),
-                  onChanged: (v) => setState(() {
-                    _bulkStatus = v;
-                    _bulkEspId = null;
-                  }),
-                ),
+              child: Text(
+                count == 1
+                    ? 'Acción del cliente'
+                    : 'Acciones del cliente ($count)',
+                style: textTheme.titleSmall,
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _labeledSelect(
-                context,
-                label: 'Estatus esp para todas',
-                select: AppInlineSelect<int>(
-                  value: bulkEspValue,
-                  hint: _bulkStatus == null
-                      ? 'Elige un estatus'
-                      : (bulkEsp.isEmpty ? 'Sin opción común' : 'Selecciona…'),
-                  enabled: !_loading && bulkEsp.isNotEmpty,
-                  items: [
-                    for (final e in bulkEsp)
-                      DropdownMenuItem(value: e.id, child: Text(e.label)),
-                  ],
-                  onChanged: (v) => setState(() => _bulkEspId = v),
+            if (_bulkChangedCount > 0)
+              Text(
+                _bulkChangedCount == 1
+                    ? '1 con cambios'
+                    : '$_bulkChangedCount con cambios',
+                style: textTheme.bodySmall?.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
           ],
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: AppTextButton(
-            label: 'Aplicar',
-            onPressed:
-                _loading || _bulkStatus == null ? null : _applyBulkStatus,
-          ),
-        ),
-        const Divider(height: 1),
-        Expanded(
-          child: ModalScrollbar(
-            builder: (controller, padding) => ListView.separated(
-              controller: controller,
-              padding: padding,
-              itemCount: _bulkRows.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, i) => _bulkRowTile(context, i),
-            ),
-          ),
-        ),
+
+        const SizedBox(height: AppSpacing.sm),
+        for (var i = 0; i < _bulkRows.length; i++) ...[
+          if (i > 0) const Divider(height: 1),
+          _bulkRowTile(context, i),
+        ],
       ],
     );
   }
+
+  bool _bulkRowChanged(int i) {
+    final original = widget.clientOpportunities;
+    if (i >= original.length) return false;
+    return _bulkRows[i].status != original[i].status ||
+        _bulkRows[i].idStatusEsp != original[i].idStatusEsp;
+  }
+
+  int get _bulkChangedCount => [
+        for (var i = 0; i < _bulkRows.length; i++)
+          if (_bulkRowChanged(i)) i
+      ].length;
 
   Widget _bulkRowTile(BuildContext context, int i) {
     final textTheme = Theme.of(context).textTheme;
     final row = _bulkRows[i];
     final espGroup = _espGroup(row.status.id, row.idAccionComerc);
-    final espValue = espGroup.any((e) => e.id == row.idStatusEsp)
-        ? row.idStatusEsp
-        : null;
+    final espValue =
+        espGroup.any((e) => e.id == row.idStatusEsp) ? row.idStatusEsp : null;
+    final open = _bulkOpenKey == (row.idReg ?? i);
+    final changed = _bulkRowChanged(i);
+    final espLabel = _espLabelOf(row.idStatusEsp, row);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            row.product,
-            style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: AppSpacing.sm),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: _labeledSelect(
-                  context,
-                  label: 'Estatus',
-                  semanticLabel: 'Estatus · ${row.product}',
-                  select: AppInlineSelect<OpportunityStatus>(
-                    value: row.status,
-                    enabled: !_loading,
-                    items: _itemsOf(_statusFor(row)),
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setState(() => _bulkRows[i] = _bulkWithStatus(row, v));
-                    },
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            row.product,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        if (changed) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          Semantics(
+                            label: 'Con cambios',
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: AppColors.accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        StatusChip(status: row.status, dense: true),
+                        Text(
+                          espLabel.isEmpty ? 'Sin estatus esp' : espLabel,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: espLabel.isEmpty
+                                ? AppColors.textMuted
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _labeledSelect(
-                  context,
-                  label: 'Estatus esp',
-                  semanticLabel: 'Estatus esp · ${row.product}',
-                  select: AppInlineSelect<int>(
-                    value: espValue,
-                    hint: espGroup.isEmpty ? 'Sin opciones' : 'Selecciona…',
-                    enabled: !_loading && espGroup.isNotEmpty,
-                    items: [
-                      for (final e in espGroup)
-                        DropdownMenuItem(value: e.id, child: Text(e.label)),
-                    ],
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setState(() {
-                        _bulkRows[i] = row.copyWith(
-                          idStatusEsp: v,
-                          statusEspLabel: _espLabelOf(v, row),
-                        );
-                      });
-                    },
-                  ),
+              Semantics(
+                label: '${open ? 'Cerrar' : 'Personalizar'} · ${row.product}',
+                expanded: open,
+                child: AppTextButton(
+                  label: open ? 'Listo' : 'Personalizar',
+                  icon: open ? Icons.expand_less : Icons.tune,
+                  onPressed: _loading
+                      ? null
+                      : () => setState(() {
+                            final key = row.idReg ?? i;
+                            _bulkOpenKey = _bulkOpenKey == key ? null : key;
+                          }),
                 ),
               ),
             ],
           ),
+          if (open) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceMuted,
+                borderRadius: AppRadii.borderSm,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _labeledSelect(
+                      context,
+                      label: 'Estatus',
+                      semanticLabel: 'Estatus · ${row.product}',
+                      select: AppInlineSelect<OpportunityStatus>(
+                        value: row.status,
+                        enabled: !_loading,
+                        items: _itemsOf(_statusFor(row)),
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setState(
+                            () => _bulkRows[i] = _bulkWithStatus(row, v),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: _labeledSelect(
+                      context,
+                      label: 'Estatus esp',
+                      semanticLabel: 'Estatus esp · ${row.product}',
+                      select: AppInlineSelect<int>(
+                        value: espValue,
+                        hint: espGroup.isEmpty ? 'Sin opciones' : 'Selecciona…',
+                        enabled: !_loading && espGroup.isNotEmpty,
+                        items: [
+                          for (final e in espGroup)
+                            DropdownMenuItem(
+                              value: e.id,
+                              child: Text(e.label),
+                            ),
+                        ],
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setState(() {
+                            _bulkRows[i] = row.copyWith(
+                              idStatusEsp: v,
+                              statusEspLabel: _espLabelOf(v, row),
+                            );
+                          });
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
