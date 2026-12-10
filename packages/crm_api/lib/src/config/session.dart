@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Quién opera la app: credencial + oficial (correo y carnet).
 ///
 /// Es lo único que cambia entre usuarios. Los servicios nunca guardan estos
@@ -8,7 +10,12 @@ class Session {
     required this.authorization,
     required this.userId,
     required this.carnetOficial,
+    this.displayName = '',
   });
+
+  /// Sin credencial ni oficial (antes de iniciar sesión).
+  static const empty =
+      Session(authorization: '', userId: '', carnetOficial: '');
 
   /// Valor completo de la cabecera `Authorization` (p. ej. `Bearer xyz`).
   final String authorization;
@@ -17,6 +24,9 @@ class Session {
   final String userId;
 
   final String carnetOficial;
+
+  /// Nombre del oficial (solo para mostrar en la UI).
+  final String displayName;
 
   bool get hasAuth => authorization.trim().isNotEmpty;
   bool get hasActor =>
@@ -33,11 +43,34 @@ class Session {
         if (carnetOficial.trim().isNotEmpty)
           'carnetOficial': carnetOficial.trim(),
       };
+
+  Session copyWith({String? authorization}) => Session(
+        authorization: authorization ?? this.authorization,
+        userId: userId,
+        carnetOficial: carnetOficial,
+        displayName: displayName,
+      );
+
+  /// Nunca imprime la credencial (logs / errores / depurador).
+  @override
+  String toString() =>
+      'Session(userId: $userId, carnet: $carnetOficial, auth: ${hasAuth ? '***' : '-'})';
 }
 
 /// Fuente de la sesión vigente. Se lee en cada petición.
 abstract interface class SessionProvider {
   Session get current;
+}
+
+/// Sesión que puede renovar su credencial y reaccionar a un 401.
+///
+/// [ApiClient] llama [refresh] antes de cada petición y, ante un 401, fuerza
+/// una renovación y reintenta una vez; si sigue fallando avisa con
+/// [onUnauthorized] (la app vuelve al login).
+abstract interface class RefreshableSession implements SessionProvider {
+  Future<void> refresh({bool force = false});
+
+  void onUnauthorized();
 }
 
 /// Sesión fija (tests o integraciones sin login).
@@ -83,5 +116,84 @@ class ConfigSessionProvider implements SessionProvider {
       userId: user.isNotEmpty ? user : demo.userId,
       carnetOficial: carnet.isNotEmpty ? carnet : demo.carnetOficial,
     );
+  }
+}
+
+/// Entrega la credencial vigente (`Bearer <jwt>`) o `null` si ya no hay.
+///
+/// Con Entra ID será cquireTokenSilent; con [force] ignora cualquier caché.
+typedef TokenRefresher = Future<String?> Function({bool force});
+
+/// Sesión de la app con login/logout (reemplaza la sesión fija de compilación).
+///
+/// Mientras nadie inicia sesión conserva solo la credencial base (para poder
+/// consultar el directorio de oficiales al hacer login) y ningún oficial. Al
+/// cerrar sesión se borra todo el rastro del usuario anterior.
+class MutableSessionProvider extends ChangeNotifier
+    implements RefreshableSession {
+  MutableSessionProvider({
+    String baseAuthorization = '',
+    TokenRefresher? tokenRefresher,
+  })  : _base = baseAuthorization,
+        _refresher = tokenRefresher,
+        _current = Session(
+          authorization: baseAuthorization,
+          userId: '',
+          carnetOficial: '',
+        );
+
+  final String _base;
+  final TokenRefresher? _refresher;
+  Session _current;
+  String? _expiredReason;
+  bool _refreshing = false;
+
+  @override
+  Session get current => _current;
+
+  bool get isSignedIn => _current.hasActor;
+
+  /// Motivo si la sesión terminó sola (401); la pantalla de login lo muestra.
+  String? get expiredReason => _expiredReason;
+
+  void signIn(Session session) {
+    _expiredReason = null;
+    _current =
+        session.hasAuth ? session : session.copyWith(authorization: _base);
+    notifyListeners();
+  }
+
+  void signOut({String? reason}) {
+    _expiredReason = reason;
+    _current = Session(authorization: _base, userId: '', carnetOficial: '');
+    notifyListeners();
+  }
+
+  @override
+  Future<void> refresh({bool force = false}) async {
+    final refresher = _refresher;
+    if (refresher == null || !isSignedIn || _refreshing) return;
+    _refreshing = true;
+    try {
+      final token = await refresher(force: force);
+      if (!isSignedIn) return; // cerró sesión mientras se renovaba
+      if (token == null || token.trim().isEmpty) {
+        onUnauthorized();
+        return;
+      }
+      if (token != _current.authorization) {
+        _current = _current.copyWith(authorization: token);
+      }
+    } catch (_) {
+      // Sin red al renovar: se deja la credencial actual; la API decidirá.
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  @override
+  void onUnauthorized() {
+    if (!isSignedIn) return;
+    signOut(reason: 'Tu sesión expiró. Inicia sesión de nuevo.');
   }
 }

@@ -29,6 +29,8 @@ export 'src/widgets/crm_page_frame.dart';
 export 'src/widgets/crm_refresh_alert.dart';
 export 'src/widgets/crm_page_title.dart';
 export 'src/widgets/crm_shell.dart';
+export 'src/widgets/crm_user_menu.dart';
+export 'src/widgets/login_screen.dart';
 export 'src/widgets/crm_sidebar.dart';
 export 'src/widgets/edit_management_panel.dart';
 export 'src/widgets/app_filter_bar.dart';

@@ -113,16 +113,18 @@ class ApiClient {
     final uri = Uri.parse('${_config.baseUrl}$path').replace(
       queryParameters: query == null || query.isEmpty ? null : query,
     );
-    final headers = <String, String>{
-      'Accept': 'application/json',
-      if (body != null) 'Content-Type': 'application/json',
-      if (session.current.hasAuth)
-        'Authorization': session.current.authorization,
-    };
-
     final canRetry = method == 'GET';
     var attempt = 0;
+    var reauthTried = false;
     while (true) {
+      // La credencial se lee en cada intento: puede haberse renovado.
+      final s = session;
+      if (s is RefreshableSession) await s.refresh();
+      final headers = <String, String>{
+        'Accept': 'application/json',
+        if (body != null) 'Content-Type': 'application/json',
+        if (s.current.hasAuth) 'Authorization': s.current.authorization,
+      };
       try {
         final response = await _request(
           method,
@@ -136,9 +138,16 @@ class ApiClient {
           final map = decodeJsonObject(raw);
           return Ok(parseSuccess(map, mapData));
         }
-        if (canRetry &&
-            response.statusCode >= 500 &&
-            attempt < retries) {
+        if (response.statusCode == 401 && s is RefreshableSession) {
+          // Token vencido: una renovación forzada y un único reintento.
+          if (!reauthTried) {
+            reauthTried = true;
+            await s.refresh(force: true);
+            if (s.current.hasAuth) continue;
+          }
+          s.onUnauthorized();
+        }
+        if (canRetry && response.statusCode >= 500 && attempt < retries) {
           attempt++;
           await Future<void>.delayed(Duration(milliseconds: 250 * attempt));
           continue;

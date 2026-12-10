@@ -15,6 +15,7 @@ export 'src/core/result.dart';
 export 'src/crm_api_client_factory.dart';
 export 'src/models/dtos.dart';
 export 'src/models/envelope.dart';
+export 'src/models/oficial_dto.dart';
 export 'src/models/totales_dto.dart';
 export 'src/repositories/agenda_repository.dart';
 export 'src/repositories/catalog_repository.dart';

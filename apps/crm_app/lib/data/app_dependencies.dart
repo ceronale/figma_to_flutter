@@ -1,4 +1,5 @@
 import 'package:crm_api/crm_api.dart';
+import 'package:flutter/foundation.dart';
 
 import '../core/feedback/feedback_sink.dart';
 import 'repositories/agenda_app_repository.dart';
@@ -18,12 +19,14 @@ class AppDependencies {
     required this.catalog,
     required this.session,
     this.feedback = const SilentFeedbackSink(),
+    this.onSignOut,
   });
 
   /// Cableado de producción sobre el contenedor de crm_api.
   factory AppDependencies.fromContainer(
     CrmApiContainer container, {
     FeedbackSink feedback = const SilentFeedbackSink(),
+    VoidCallback? onSignOut,
   }) =>
       AppDependencies(
         oportunidades: OportunidadesAppRepository(container: container),
@@ -32,6 +35,7 @@ class AppDependencies {
         catalog: CatalogAppRepository(container),
         session: container.session,
         feedback: feedback,
+        onSignOut: onSignOut,
       );
 
   final OportunidadesDataSource oportunidades;
@@ -42,4 +46,7 @@ class AppDependencies {
 
   /// Avisos al usuario (toasts) que disparan los ViewModels.
   final FeedbackSink feedback;
+
+  /// Cierra la sesión del oficial (null = sin login, p. ej. tests).
+  final VoidCallback? onSignOut;
 }

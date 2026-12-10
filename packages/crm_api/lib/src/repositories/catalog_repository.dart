@@ -2,6 +2,7 @@ import '../core/fetch_all_pages.dart';
 import '../core/page_query.dart';
 import '../core/result.dart';
 import '../models/dtos.dart';
+import '../models/oficial_dto.dart';
 import '../services/catalog_api.dart';
 
 /// Source of truth for dimension catalogs.
@@ -14,6 +15,26 @@ class CatalogRepository {
   final CatalogApi _api;
 
   final Map<String, List<Object>> _cache = {};
+
+  /// Oficial con ese correo (sin distinguir mayúsculas ni espacios), o
+  /// null si no existe en dim-oficiales. No usa caché: es validación de
+  /// acceso y debe reflejar el estado actual del directorio.
+  Future<Result<OficialDto?>> findOficialByCorreo(String correo) async {
+    final wanted = correo.trim().toLowerCase();
+    if (wanted.isEmpty) return const Ok(null);
+    final result = await fetchAllPages<OficialDto>(
+      fetchPage: (q) => _api.listOficiales(page: q),
+    );
+    return result.when(
+      ok: (items) {
+        for (final o in items) {
+          if (o.correo.trim().toLowerCase() == wanted) return Ok(o);
+        }
+        return const Ok(null);
+      },
+      err: Err.new,
+    );
+  }
 
   Future<Result<List<DimItemDto>>> getAcciones({bool force = false}) =>
       _load('acciones', _api.listAcciones, force);

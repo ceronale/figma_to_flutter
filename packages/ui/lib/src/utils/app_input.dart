@@ -4,16 +4,24 @@ import 'package:flutter/services.dart';
 enum AppInputKind {
   /// Texto libre corto (motivo, etc.).
   text,
+
   /// Persona / contacto: letras, espacios, acentos.
   personName,
+
   /// Empresa / cliente: letras, números, espacios y signos básicos.
   companyName,
+
   /// Cédula/RIF venezolano: letra + dígitos.
   rif,
+
   /// Monto numérico (entero o decimal).
   amount,
+
   /// Comentarios / notas largas.
   comments,
+
+  /// Correo electrónico (login).
+  email,
 }
 
 /// Mensajes de error estándar (siempre iguales en UI).
@@ -25,13 +33,13 @@ abstract final class AppInputMessages {
   static const personName = 'Solo letras, espacios y acentos';
   static const companyName = 'Caracteres no permitidos en el nombre';
   static const amount = 'Ingresa un monto válido (solo números)';
+  static const email = 'Ingresa un correo válido, ej. nombre@empresa.com';
   static const maxLength = 'Supera el máximo de caracteres permitido';
 }
 
 /// API única para teclado, máscaras y validación de [AppTextField].
 abstract final class AppInput {
-  static const _letters =
-      r"a-zA-ZáéíóúÁÉÍÓÚñÑüÜàèìòùÀÈÌÒÙäëïöÄËÏÖçÇ";
+  static const _letters = r"a-zA-ZáéíóúÁÉÍÓÚñÑüÜàèìòùÀÈÌÒÙäëïöÄËÏÖçÇ";
 
   static int maxLength(AppInputKind kind) => switch (kind) {
         AppInputKind.rif => 12,
@@ -40,12 +48,14 @@ abstract final class AppInput {
         AppInputKind.amount => 18,
         AppInputKind.text => 120,
         AppInputKind.comments => 500,
+        AppInputKind.email => 254,
       };
 
   static TextInputType? keyboardType(AppInputKind kind) => switch (kind) {
         AppInputKind.amount =>
           const TextInputType.numberWithOptions(decimal: true),
         AppInputKind.rif => TextInputType.visiblePassword,
+        AppInputKind.email => TextInputType.emailAddress,
         _ => TextInputType.text,
       };
 
@@ -66,6 +76,9 @@ abstract final class AppInput {
             ),
           ],
         AppInputKind.amount => const [_AmountInputFormatter()],
+        AppInputKind.email => [
+            FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9._%+@\-]')),
+          ],
         AppInputKind.text || AppInputKind.comments => const [],
       },
     ];
@@ -88,17 +101,19 @@ abstract final class AppInput {
       AppInputKind.rif =>
         _rifValid.hasMatch(value.toUpperCase()) ? null : AppInputMessages.rif,
       AppInputKind.personName => RegExp(
-            '^[$_letters]+(?:[ \'\\-][$_letters]+)*\$',
-          ).hasMatch(value)
-          ? null
-          : AppInputMessages.personName,
+          '^[$_letters]+(?:[ \'\\-][$_letters]+)*\$',
+        ).hasMatch(value)
+            ? null
+            : AppInputMessages.personName,
       AppInputKind.companyName => RegExp(
-            '^[$_letters\\d][$_letters\\d .,&\'\\-]{0,119}\$',
-          ).hasMatch(value)
-          ? null
-          : AppInputMessages.companyName,
+          '^[$_letters\\d][$_letters\\d .,&\'\\-]{0,119}\$',
+        ).hasMatch(value)
+            ? null
+            : AppInputMessages.companyName,
       AppInputKind.amount =>
         _amountValid.hasMatch(value) ? null : AppInputMessages.amount,
+      AppInputKind.email =>
+        _emailValid.hasMatch(value) ? null : AppInputMessages.email,
       AppInputKind.text || AppInputKind.comments => null,
     };
   }
@@ -113,6 +128,9 @@ abstract final class AppInput {
   }
 
   static final _rifValid = RegExp(r'^[VEJGPvejgp]\d{5,10}$');
+  static final _emailValid = RegExp(
+    r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$',
+  );
   static final _amountValid = RegExp(r'^\d{1,15}([.,]\d{1,2})?$');
 }
 

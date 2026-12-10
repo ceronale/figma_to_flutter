@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'crm_header.dart';
 import 'crm_sidebar.dart';
+import 'crm_user_menu.dart';
 import 'responsive_scope.dart';
 
 /// Adaptive CRM chrome: drawer &lt; 600; desktop con hamburger para fullscreen.
@@ -12,11 +13,17 @@ class CrmShell extends StatefulWidget {
     required this.selected,
     required this.body,
     this.onSelect,
+    this.userName = 'Usuario',
+    this.userEmail = '',
+    this.onSignOut,
   });
 
   final CrmNavItem selected;
   final Widget body;
   final ValueChanged<CrmNavItem>? onSelect;
+  final String userName;
+  final String userEmail;
+  final VoidCallback? onSignOut;
 
   @override
   State<CrmShell> createState() => _CrmShellState();
@@ -54,6 +61,14 @@ class _CrmShellState extends State<CrmShell> {
                 'Mercantil · Gestión de Negocios DESA',
                 style: TextStyle(fontSize: 14),
               ),
+              actions: [
+                CrmUserMenu(
+                  name: widget.userName,
+                  email: widget.userEmail,
+                  onSignOut: widget.onSignOut,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+              ],
             ),
             drawer: Drawer(
               child: SafeArea(
@@ -76,6 +91,9 @@ class _CrmShellState extends State<CrmShell> {
           body: Column(
             children: [
               CrmHeader(
+                userName: widget.userName,
+                userEmail: widget.userEmail,
+                onSignOut: widget.onSignOut,
                 navExpanded: _navExpanded,
                 onToggleNav: _toggleNav,
               ),

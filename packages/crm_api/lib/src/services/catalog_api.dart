@@ -1,6 +1,7 @@
 import '../core/page_query.dart';
 import '../core/result.dart';
 import '../models/dtos.dart';
+import '../models/oficial_dto.dart';
 import '../models/envelope.dart';
 import 'api_client.dart';
 
@@ -9,6 +10,28 @@ class CatalogApi {
   CatalogApi(this._client);
 
   final ApiClient _client;
+
+  /// Directorio de oficiales (carnet + correo).
+  Future<Result<PageResult<OficialDto>>> listOficiales({
+    PageQuery page = const PageQuery(limit: 100),
+  }) async {
+    final result = await _client.get<List<OficialDto>>(
+      '/dim-oficiales',
+      query: page.toQuery(),
+      mapData: (raw) {
+        if (raw is! List) return const <OficialDto>[];
+        return [
+          for (final e in raw)
+            if (e is Map<String, dynamic>)
+              if (OficialDto.tryParse(e) case final o?) o,
+        ];
+      },
+    );
+    return result.when(
+      ok: (s) => Ok(pageFromSuccess(s)),
+      err: Err.new,
+    );
+  }
 
   Future<Result<PageResult<DimItemDto>>> listAcciones({
     PageQuery page = const PageQuery(limit: 100),

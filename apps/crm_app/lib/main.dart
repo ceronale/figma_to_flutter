@@ -10,6 +10,11 @@ import 'core/feedback/feedback_sink.dart';
 import 'data/app_dependencies.dart';
 import 'data/app_scope.dart';
 import 'debug/data_source_badge.dart';
+import 'features/auth/auth_config.dart';
+import 'features/auth/auth_gate.dart';
+import 'features/auth/auth_service.dart';
+import 'features/auth/auth_view_model.dart';
+import 'features/auth/session_storage.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,14 +22,15 @@ void main() {
   if (kIsWeb) {
     SemanticsBinding.instance.ensureSemantics();
   }
-  final api = CrmApiContainer.fromEnvironment();
-  runApp(CrmApp(api: api));
+  runApp(const CrmApp());
 }
 
 class CrmApp extends StatefulWidget {
-  const CrmApp({super.key, required this.api});
+  const CrmApp({super.key, this.authService, this.config});
 
-  final CrmApiContainer api;
+  /// Para tests/integraciones; por defecto según `AUTH_MODE`.
+  final AuthService? authService;
+  final ApiConfig? config;
 
   @override
   State<CrmApp> createState() => _CrmAppState();
@@ -32,44 +38,109 @@ class CrmApp extends StatefulWidget {
 
 class _CrmAppState extends State<CrmApp> {
   final AppFeedbackController _feedback = AppFeedbackController();
-  late final AppDependencies _deps = AppDependencies.fromContainer(
-    widget.api,
-    feedback: ControllerFeedbackSink(_feedback),
+  late final ApiConfig _config = widget.config ?? ApiConfig.fromEnvironment();
+  final MutableSessionProvider _session =
+      MutableSessionProvider(baseAuthorization: AuthConfig.baseAuthorization);
+
+  /// Solo para consultar el directorio al iniciar sesión; la app autenticada
+  /// usa su propio contenedor (ver [_buildAuthed]).
+  late final CrmApiContainer _loginApi =
+      CrmApiContainer(_config, session: _session);
+  late final AuthViewModel _auth = AuthViewModel(
+    service: widget.authService ?? _defaultService(),
+    session: _session,
+    devSession: AuthConfig.devSession,
   );
+
+  AuthService _defaultService() => AuthConfig.mode == 'entra'
+      ? EntraAuthService(EntraConfig.fromEnvironment())
+      : ApiOficialAuthService(
+          directory: CatalogOficialDirectory(_loginApi.catalogRepository),
+          storage: SharedPrefsSessionStorage(),
+          baseAuthorization: AuthConfig.baseAuthorization,
+        );
 
   @override
   void dispose() {
-    widget.api.dispose();
+    _auth.dispose();
+    _session.dispose();
+    _loginApi.dispose();
     _feedback.dispose();
     super.dispose();
   }
 
+  Widget _buildAuthed(BuildContext context, Session _) => _AuthedApp(
+        config: _config,
+        session: _session,
+        feedback: ControllerFeedbackSink(_feedback),
+        onSignOut: _auth.signOut,
+      );
+
   @override
   Widget build(BuildContext context) {
-    return AppScope(
-      dependencies: _deps,
-      child: MaterialApp(
-        title: 'Gestión de Negocios DESA',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        home: const AppHome(),
-        builder: (context, child) {
-          return AppFeedbackHost(
-            controller: _feedback,
-            child: Stack(
-              children: [
-                if (child != null) child,
-                const Positioned(
-                  right: 10,
-                  bottom: 10,
-                  child: DataSourceDebugBadge(),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+    return MaterialApp(
+      title: 'Gestión de Negocios DESA',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      home: AuthGate(viewModel: _auth, signedInBuilder: _buildAuthed),
+      builder: (context, child) {
+        return AppFeedbackHost(
+          controller: _feedback,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }
 
+/// App autenticada: contenedor y dependencias propios de esta sesión, así un
+/// cierre de sesión no deja datos ni cachés del oficial anterior.
+class _AuthedApp extends StatefulWidget {
+  const _AuthedApp({
+    required this.config,
+    required this.session,
+    required this.feedback,
+    required this.onSignOut,
+  });
+
+  final ApiConfig config;
+  final SessionProvider session;
+  final FeedbackSink feedback;
+  final VoidCallback onSignOut;
+
+  @override
+  State<_AuthedApp> createState() => _AuthedAppState();
+}
+
+class _AuthedAppState extends State<_AuthedApp> {
+  late final CrmApiContainer _api =
+      CrmApiContainer(widget.config, session: widget.session);
+  late final AppDependencies _deps = AppDependencies.fromContainer(
+    _api,
+    feedback: widget.feedback,
+    onSignOut: widget.onSignOut,
+  );
+
+  @override
+  void dispose() {
+    _api.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppScope(
+        dependencies: _deps,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: AppHome()),
+            // Solo en desarrollo: nunca muestra el carnet en builds release.
+            if (!kReleaseMode)
+              const Positioned(
+                right: 10,
+                bottom: 10,
+                child: DataSourceDebugBadge(),
+              ),
+          ],
+        ),
+      );
+}

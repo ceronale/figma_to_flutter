@@ -2,19 +2,26 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import 'crm_brand_assets.dart';
+import 'crm_user_menu.dart';
 
 /// Barra superior elegante: menú + marca Mercantil + producto + usuario.
 class CrmHeader extends StatelessWidget {
   const CrmHeader({
     super.key,
     this.productName = 'Gestión de Negocios DESA',
-    this.userInitials = 'AA',
+    this.userName = 'Usuario',
+    this.userEmail = '',
+    this.onSignOut,
     this.navExpanded = true,
     this.onToggleNav,
   });
 
   final String productName;
-  final String userInitials;
+  final String userName;
+  final String userEmail;
+
+  /// Si no es null, el avatar abre un menú con "Cerrar sesión".
+  final VoidCallback? onSignOut;
 
   /// Sidebar visible (desktop). Controla el ícono del hamburger.
   final bool navExpanded;
@@ -67,7 +74,8 @@ class CrmHeader extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                   child: Container(
                     width: 1,
                     height: 20,
@@ -86,20 +94,10 @@ class CrmHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                Semantics(
-                  label: 'Usuario $userInitials',
-                  child: CircleAvatar(
-                    radius: 14,
-                    backgroundColor: AppColors.surface.withValues(alpha: 0.95),
-                    child: Text(
-                      userInitials,
-                      style: const TextStyle(
-                        color: AppColors.primaryDeep,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                CrmUserMenu(
+                  name: userName,
+                  email: userEmail,
+                  onSignOut: onSignOut,
                 ),
               ],
             ),
