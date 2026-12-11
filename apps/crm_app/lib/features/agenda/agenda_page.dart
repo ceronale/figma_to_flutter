@@ -119,6 +119,7 @@ class _AgendaPageState extends State<AgendaPage> {
               existingEvents: vm.events,
               onClose: vm.closeReserve,
               onConfirm: vm.saveEvent,
+              now: vm.now,
             ),
           ),
       ],

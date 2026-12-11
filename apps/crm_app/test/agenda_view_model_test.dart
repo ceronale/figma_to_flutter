@@ -202,7 +202,7 @@ void main() {
 
     await vm.saveMass(
       day,
-      const [AgendaMassSlot(prospectId: 'p1', hour: 9, notes: 'n')],
+      const [AgendaMassSlot(prospectId: 'p1', hour: 8, notes: 'n')],
       updated,
     );
 
@@ -233,4 +233,129 @@ void main() {
     expect(vm.mode, AgendaViewMode.masiva);
     expect(vm.loading, isFalse);
   });
+
+  group('robustez', () {
+    test('no crea citas en una hora que ya pasó', () async {
+      await vm.reload();
+      vm.openReserve(day: DateTime(2026, 11, 30), hour: 10);
+      final before = source.events.length;
+
+      await vm.saveEvent(draftAt(DateTime(2026, 11, 30), 10));
+
+      expect(source.events.length, before);
+      expect(feedback.warnings.single, contains('ya pasó'));
+    });
+
+    test('no mueve una cita al pasado', () async {
+      await vm.reload();
+      final e = vm.events.first;
+
+      await vm.moveEvent(e, DateTime(2026, 11, 30), 12);
+
+      expect(feedback.warnings.single, contains('ya pasó'));
+      expect(vm.events.firstWhere((x) => x.id == e.id).start, e.start);
+    });
+
+    test('masivo: dos prospectos a la misma hora no se guardan', () async {
+      await vm.reload();
+      final day = DateTime(2026, 12, 4);
+      final before = source.events.length;
+
+      await vm.saveMass(
+        day,
+        const [
+          AgendaMassSlot(prospectId: 'p1', hour: 16),
+          AgendaMassSlot(prospectId: 'p2', hour: 16),
+        ],
+        vm.prospects,
+      );
+
+      expect(source.events.length, before);
+      expect(feedback.warnings.single, contains('dos prospectos'));
+    });
+
+    test('masivo: si falla a medias, el reintento solo envía las que faltan',
+        () async {
+      await vm.reload();
+      final day = DateTime(2026, 12, 4);
+      final failing = _FailSecondCreate(source);
+      final vm2 = AgendaViewModel(
+        agenda: failing,
+        now: today,
+        feedback: feedback,
+      );
+      addTearDown(vm2.dispose);
+      await vm2.reload();
+      final free = [
+        for (var h = 8; h <= 16; h++)
+          if (!vm2.events.any((e) => e.isSameDay(day) && e.startsAtHour(h))) h,
+      ];
+      expect(free.length, greaterThanOrEqualTo(2));
+
+      await vm2.saveMass(
+        day,
+        [
+          AgendaMassSlot(prospectId: 'p1', hour: free[0]),
+          AgendaMassSlot(prospectId: 'p2', hour: free[1]),
+        ],
+        vm2.prospects,
+      );
+
+      // Se creó la primera; la segunda falló. Se recargó y se avisa.
+      expect(
+        vm2.events.where((e) => e.isSameDay(day) && e.startsAtHour(free[0])),
+        isNotEmpty,
+      );
+      expect(feedback.warnings.any((w) => w.contains('1 de 2')), isTrue);
+      expect(feedback.errors, hasLength(1));
+      expect(feedback.retries.single, isNotNull);
+
+      // Reintento: ya no falla y no duplica la primera.
+      failing.failOn = -1;
+      feedback.retries.single!();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(
+        vm2.events.where((e) => e.isSameDay(day) && e.startsAtHour(free[0])),
+        hasLength(1),
+      );
+      expect(
+        vm2.events.where((e) => e.isSameDay(day) && e.startsAtHour(free[1])),
+        isNotEmpty,
+      );
+    });
+  });}
+
+/// Agenda que falla en la segunda creación del lote (guardado a medias).
+class _FailSecondCreate extends FakeAgenda {
+  _FailSecondCreate(FakeAgenda base)
+      : super(events: base.events, prospects: base.prospects);
+
+  int failOn = 2;
+  int _creates = 0;
+
+  @override
+  Future<Result<bool>> createMass(
+    DateTime day,
+    List<AgendaMassSlot> slots,
+    List<AgendaProspect> prospects,
+  ) async {
+    final byId = {for (final p in prospects) p.id: p};
+    for (final s in slots) {
+      _creates++;
+      if (_creates == failOn) {
+        return const Err(NetworkFailure('Sin conexión'));
+      }
+      final p = byId[s.prospectId]!;
+      final start = DateTime(day.year, day.month, day.day, s.hour);
+      await createEvent(
+        AgendaEventDraft(
+          start: start,
+          end: start.add(const Duration(hours: 1)),
+          clientName: p.economicGroup.isNotEmpty ? p.economicGroup : p.rif,
+          topic: 'Visita',
+        ),
+      );
+    }
+    return const Ok(true);
+  }
 }

@@ -17,6 +17,7 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
     FeedbackSink feedback = const SilentFeedbackSink(),
   })  : _agenda = agenda,
         _feedback = feedback,
+        _fixedNow = now,
         today = AgendaDate.dateOnly(now ?? DateTime.now()),
         _state = initialState,
         _mode = initialMode {
@@ -27,8 +28,13 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
   final AgendaDataSource _agenda;
   final FeedbackSink _feedback;
 
+  final DateTime? _fixedNow;
+
   /// "Hoy" (reloj inyectable en tests).
   final DateTime today;
+
+  /// Ahora mismo (reloj inyectable en tests).
+  DateTime get now => _fixedNow ?? DateTime.now();
 
   late DateTime _weekStart;
   late DateTime _selectedDay;
@@ -204,6 +210,14 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
 
   Future<void> _saveEvent(AgendaEventDraft draft) async {
     final editing = _editing;
+    final moved = editing == null || !editing.start.isAtSameMomentAs(draft.start);
+    if (moved && AgendaDate.isPast(draft.start, now)) {
+      _feedback.warning(
+        'No se puede agendar en una fecha u hora que ya pasó.',
+        title: 'Horario no válido',
+      );
+      return;
+    }
     if (_hasSlotConflict(draft.start, excludeId: editing?.id)) {
       _feedback.warning(
         'Ya existe una cita a las ${AgendaDate.hourLabel(draft.start.hour)}. Elige otra hora.',
@@ -264,6 +278,13 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
     final duration = event.end.difference(event.start);
     final start =
         DateTime(day.year, day.month, day.day, hour, event.start.minute);
+    if (AgendaDate.isPast(start, now)) {
+      _feedback.warning(
+        'No se puede mover una cita a una fecha u hora que ya pasó.',
+        title: 'Horario no válido',
+      );
+      return;
+    }
     final end = start.add(duration);
     final clash = _events.any(
       (e) => e.id != event.id && e.isSameDay(day) && e.startsAtHour(hour),
@@ -324,20 +345,59 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
     }
   }
 
+  /// Clave con la que el repositorio etiqueta la cita de un prospecto.
+  static String _groupKey(AgendaProspect p) =>
+      p.economicGroup.isNotEmpty ? p.economicGroup : p.rif;
+
+  bool _massSlotDone(DateTime day, AgendaMassSlot s, AgendaProspect? p) {
+    if (p == null) return false;
+    final key = _groupKey(p);
+    return _events.any(
+      (e) =>
+          e.isSameDay(day) &&
+          e.startsAtHour(s.hour) &&
+          (e.codGrupo?.isNotEmpty == true ? e.codGrupo! : e.clientName) == key,
+    );
+  }
+
   Future<void> _saveMass(
     DateTime day,
     List<AgendaMassSlot> slots,
     List<AgendaProspect> updated,
   ) async {
+    // Antes de crear nada: nada de pasado, de horas repetidas en el lote ni de
+    // horas ya ocupadas. Así el guardado no queda a medias por algo evitable.
+    final problem = _massProblem(day, slots);
+    if (problem != null) {
+      _feedback.warning(problem, title: 'Horario no válido');
+      return;
+    }
+
     _loading = true;
     notifyListeners();
 
     final result = await _agenda.createMass(day, slots, updated);
     if (result.isError) {
+      // Pudo crear algunas antes de fallar: se recarga y el reintento solo
+      // envía las que faltan (si no, se duplicarían las ya creadas).
+      await reload();
+      final byId = {for (final p in updated) p.id: p};
+      final remaining = [
+        for (final s in slots)
+          if (!_massSlotDone(day, s, byId[s.prospectId])) s,
+      ];
+      final done = slots.length - remaining.length;
+      if (done > 0) {
+        _feedback.warning(
+          'Se agendaron $done de ${slots.length}. Reintenta para completar el resto.',
+          title: 'Agendado parcial',
+        );
+      }
       _feedback.failure(
         result.errorOrNull,
         fallback: 'No se pudo completar el agendado masivo.',
-        onRetry: () => saveMass(day, slots, updated),
+        onRetry:
+            remaining.isEmpty ? null : () => saveMass(day, remaining, updated),
       );
       _loading = false;
       notifyListeners();
@@ -354,5 +414,22 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
       title: FeedbackMessages.massCreatedTitle,
     );
     notifyListeners();
+  }
+
+  String? _massProblem(DateTime day, List<AgendaMassSlot> slots) {
+    final hours = <int>{};
+    for (final s in slots) {
+      final start = DateTime(day.year, day.month, day.day, s.hour);
+      if (AgendaDate.isPast(start, now)) {
+        return 'No se puede agendar en una fecha u hora que ya pasó.';
+      }
+      if (!hours.add(s.hour)) {
+        return 'Hay dos prospectos a las ${AgendaDate.hourLabel(s.hour)}. Asigna horas distintas.';
+      }
+      if (_hasSlotConflict(start)) {
+        return 'Ya existe una cita a las ${AgendaDate.hourLabel(s.hour)}. Elige otra hora.';
+      }
+    }
+    return null;
   }
 }

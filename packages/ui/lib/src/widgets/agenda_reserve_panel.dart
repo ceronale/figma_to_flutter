@@ -25,6 +25,7 @@ class AgendaReservePanel extends StatefulWidget {
     this.existingEvents = const [],
     this.onClose,
     this.onConfirm,
+    this.now,
   });
 
   final DateTime initialDay;
@@ -38,6 +39,10 @@ class AgendaReservePanel extends StatefulWidget {
   /// Eventos existentes para validar solape de horario al crear/editar.
   final List<AgendaEvent> existingEvents;
   final VoidCallback? onClose;
+
+  /// Reloj (inyectable en tests). Por defecto, la hora actual.
+  final DateTime? now;
+
   /// Puede devolver un Future: mientras dura, el botón queda bloqueado.
   final dynamic Function(AgendaEventDraft draft)? onConfirm;
 
@@ -174,6 +179,17 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
     if (widget.isEditing && !_hasChanges) return;
     if (_endHour <= _startHour) {
       setState(() => _error = 'La hora fin debe ser posterior al inicio.');
+      return;
+    }
+    final changedSlot = !widget.isEditing ||
+        !AgendaDate.isSameDay(_day, _initialDay) ||
+        _startHour != _initialStartHour;
+    final start = DateTime(_day.year, _day.month, _day.day, _startHour);
+    if (changedSlot && AgendaDate.isPast(start, widget.now ?? DateTime.now())) {
+      setState(
+        () => _error =
+            'No se puede agendar en una fecha u hora que ya pasó. Elige otra.',
+      );
       return;
     }
     if (_slotTaken(day: _day, hour: _startHour)) {
@@ -314,12 +330,12 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                               Expanded(
                                 child: AppSelectField<int>(
                                   label: 'Fin',
-                                  value: _endHour > 16 ? 16 : _endHour,
+                                  value: _endHour,
                                   items: [
                                     for (final h in [
                                       ...AgendaDate.hours
                                           .where((h) => h > _startHour),
-                                      if (_startHour < 16) 17,
+                                      17,
                                     ])
                                       DropdownMenuItem(
                                         value: h,
@@ -352,6 +368,11 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                             errorText: _notesError,
                             maxLines: 4,
                             minLines: 3,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            'Hora fin, motivo y notas aún no se guardan en el servidor: solo se conservan fecha, hora de inicio y cliente.',
+                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                           if (_error != null) ...[
                             const SizedBox(height: AppSpacing.md),

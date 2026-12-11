@@ -209,6 +209,10 @@ abstract final class AgendaDate {
 
   static DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  /// La hora de [start] ya pasó respecto a [now] (la hora en curso aún vale).
+  static bool isPast(DateTime start, DateTime now) =>
+      start.isBefore(DateTime(now.year, now.month, now.day, now.hour));
+
   /// Lunes 00:00 de la semana que contiene [d].
   static DateTime weekStart(DateTime d) {
     final day = dateOnly(d);
