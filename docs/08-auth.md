@@ -34,7 +34,7 @@ Por defecto el login es **Microsoft Entra ID** (redirect a `login.microsoftonlin
 | Variable | Uso |
 | --- | --- |
 | `API_BASE` | URL de la API (`/sistematica` en Vercel). |
-| `AUTH_MODE` | `entra` (default) o `api` (dev: login por correo). |
+| `AUTH_MODE` | `entra` (default), `api` (dev: login por correo) u `off` (sin login: entra como `API_USER_ID`/`API_CARNET`, default ana.torres / OF-10421, sin "Cerrar sesión"; solo con la API en `APP_AUTH_ENABLED=false`). |
 | `ENTRA_TENANT_ID` | Default `0a4d4c81-3291-4ca2-bb8b-b84fe254f1a8`. |
 | `ENTRA_CLIENT_ID` | Default `6cc1dd7b-ceba-4d13-897f-da88396cf720`. |
 | `ENTRA_API_SCOPE` | Default `api://6cc1dd7b-ceba-4d13-897f-da88396cf720/access_as_user`. |
@@ -62,4 +62,4 @@ flutter run -d chrome --dart-define=AUTH_MODE=api --dart-define=API_BASE=http://
 
 ## Deploy web (Vercel)
 
-`flutter build web --release --dart-define=API_BASE=/sistematica` y desplegar `build/web` con el rewrite `/sistematica/:path*` → API.
+`flutter build web --release --dart-define=API_BASE=/sistematica` (+ `--dart-define=AUTH_MODE=off` mientras el login esté apagado; quitarlo para reactivar Microsoft) y desplegar `build/web` con el rewrite `/sistematica/:path*` → API.

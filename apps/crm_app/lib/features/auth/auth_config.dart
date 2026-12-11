@@ -9,7 +9,19 @@ abstract final class AuthConfig {
   static const mode =
       String.fromEnvironment('AUTH_MODE', defaultValue: 'entra');
 
-  static bool get usesMicrosoft => mode != 'api';
+  /// `off`: login apagado (pruebas con la API sin auth). Entra directo como el
+  /// oficial de demostración y oculta "Cerrar sesión". Solo mientras la API
+  /// tenga `APP_AUTH_ENABLED=false`; para reactivar basta quitar el define.
+  static bool get isOff => mode == 'off';
+
+  static bool get usesMicrosoft => mode == 'entra';
+
+  static const _offUser = String.fromEnvironment(
+    'API_USER_ID',
+    defaultValue: 'ana.torres@example.com',
+  );
+  static const _offCarnet =
+      String.fromEnvironment('API_CARNET', defaultValue: 'OF-10421');
 
   /// Credencial que se envía como `Authorization` antes de tener un JWT (la
   /// API con auth apagada la ignora). Con Microsoft no hay valor previo: el
@@ -20,12 +32,21 @@ abstract final class AuthConfig {
     if (usesMicrosoft) return '';
     const token = String.fromEnvironment('API_AUTH_TOKEN');
     if (token.isNotEmpty) return token;
-    return kReleaseMode ? '' : 'Bearer local';
+    return (kReleaseMode && !isOff) ? '' : 'Bearer local';
   }
 
   /// Sesión fija de desarrollo (`API_USER_ID` + `API_CARNET`): omite el login.
   /// Se ignora en release para que ningún build público arranque "logueado".
   static Session? get devSession {
+    if (isOff) {
+      const token = String.fromEnvironment('API_AUTH_TOKEN');
+      return Session(
+        authorization: token.isNotEmpty ? token : 'Bearer local',
+        userId: _offUser,
+        carnetOficial: _offCarnet,
+        displayName: _offUser,
+      );
+    }
     if (kReleaseMode) return null;
     const user = String.fromEnvironment('API_USER_ID');
     const carnet = String.fromEnvironment('API_CARNET');

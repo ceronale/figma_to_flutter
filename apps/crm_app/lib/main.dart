@@ -86,7 +86,8 @@ class _CrmAppState extends State<CrmApp> {
         config: _config,
         session: _session,
         feedback: ControllerFeedbackSink(_feedback),
-        onSignOut: _auth.signOut,
+        // Con el login apagado no hay a dónde salir.
+        onSignOut: AuthConfig.isOff ? null : _auth.signOut,
       );
 
   @override
@@ -117,13 +118,13 @@ class _AuthedApp extends StatefulWidget {
     required this.config,
     required this.session,
     required this.feedback,
-    required this.onSignOut,
+    this.onSignOut,
   });
 
   final ApiConfig config;
   final SessionProvider session;
   final FeedbackSink feedback;
-  final VoidCallback onSignOut;
+  final VoidCallback? onSignOut;
 
   @override
   State<_AuthedApp> createState() => _AuthedAppState();
