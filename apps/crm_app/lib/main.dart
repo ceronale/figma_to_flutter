@@ -104,7 +104,7 @@ class _CrmAppState extends State<CrmApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Gestión de Negocios DESA',
+      title: 'Gestión de Negocios',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       home: AuthGate(

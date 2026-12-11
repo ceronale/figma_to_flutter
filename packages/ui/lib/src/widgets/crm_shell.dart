@@ -58,7 +58,7 @@ class _CrmShellState extends State<CrmShell> {
               backgroundColor: AppColors.primaryDeep,
               foregroundColor: AppColors.surface,
               title: const Text(
-                'Mercantil · Gestión de Negocios DESA',
+                'Mercantil · Gestión de Negocios',
                 style: TextStyle(fontSize: 14),
               ),
               actions: [

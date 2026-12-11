@@ -8,7 +8,7 @@ import 'crm_user_menu.dart';
 class CrmHeader extends StatelessWidget {
   const CrmHeader({
     super.key,
-    this.productName = 'Gestión de Negocios DESA',
+    this.productName = 'Gestión de Negocios',
     this.userName = 'Usuario',
     this.userEmail = '',
     this.onSignOut,
