@@ -31,7 +31,8 @@ int compareOpportunityColumn(Opportunity a, Opportunity b, String columnId) {
         '${b.clientName} ${b.clientId}',
       ),
     OpportunitySortColumns.product => compareText(a.product, b.product),
-    OpportunitySortColumns.status => compareText(a.status.label, b.status.label),
+    OpportunitySortColumns.status =>
+      compareText(a.status.label, b.status.label),
     OpportunitySortColumns.statusEsp =>
       compareText(a.statusEspLabel, b.statusEspLabel),
     OpportunitySortColumns.sector => compareText(a.sector, b.sector),
@@ -153,115 +154,123 @@ class OpportunityTable extends StatelessWidget {
 
     // Con altura acotada (páginas), las filas scrollean dentro de la tabla y el
     // scroll horizontal queda siempre a la vista, al pie del área.
-    Widget buildTable(bool bounded) => DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
-        borderRadius: AppRadii.borderSm,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+    Widget buildTable(BuildContext context, bool bounded) => DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.border),
+            borderRadius: AppRadii.borderSm,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.textPrimary.withValues(alpha: 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: AppRadii.borderSm,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              color: AppColors.surfaceAlt,
-              // El padding derecho vive en la última celda (la que queda fija).
-              padding: const EdgeInsets.only(left: AppSpacing.xl),
-              child: IntrinsicHeight(
-                child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!logrados)
-                    headerCell(
-                      'Campaña',
-                      OpportunitySortColumns.campaign,
-                    ),
-                  headerCell(
-                    'Cliente',
-                    OpportunitySortColumns.client,
-                    flex: 3,
-                  ),
-                  headerCell(
-                    'Producto',
-                    OpportunitySortColumns.product,
-                    flex: 3,
-                  ),
-                  headerCell(
-                    'Estatus',
-                    OpportunitySortColumns.status,
-                    flex: 3,
-                  ),
-                  headerCell(
-                    'Estatus esp',
-                    OpportunitySortColumns.statusEsp,
-                    flex: 3,
-                  ),
-                  headerCell('Sector', OpportunitySortColumns.sector),
-                  headerCell(
-                    'Grupo económico',
-                    OpportunitySortColumns.group,
-                  ),
-                  headerCell(
-                    'Última gestión',
-                    OpportunitySortColumns.lastManagement,
-                  ),
-                  if (logrados)
-                    headerCell(
-                      'Monto',
-                      OpportunitySortColumns.amount,
-                      lastColumn: true,
-                    )
-                  else
-                    Expanded(
-                      flex: 2,
-                      child: StickyEndCell(
-                        backgroundColor: AppColors.surfaceAlt,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.sm,
-                            AppSpacing.md,
-                            AppSpacing.xl,
-                            AppSpacing.md,
+          child: ClipRRect(
+            borderRadius: AppRadii.borderSm,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  color: AppColors.surfaceAlt,
+                  // El padding derecho vive en la última celda (la que queda fija).
+                  padding: const EdgeInsets.only(left: AppSpacing.xl),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!logrados)
+                          headerCell(
+                            'Campaña',
+                            OpportunitySortColumns.campaign,
                           ),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text('Acción', style: headerStyle),
-                          ),
+                        headerCell(
+                          'Cliente',
+                          OpportunitySortColumns.client,
+                          flex: 3,
                         ),
+                        headerCell(
+                          'Producto',
+                          OpportunitySortColumns.product,
+                          flex: 3,
+                        ),
+                        headerCell(
+                          'Estatus',
+                          OpportunitySortColumns.status,
+                          flex: 3,
+                        ),
+                        headerCell(
+                          'Estatus esp',
+                          OpportunitySortColumns.statusEsp,
+                          flex: 3,
+                        ),
+                        headerCell('Sector', OpportunitySortColumns.sector),
+                        headerCell(
+                          'Grupo económico',
+                          OpportunitySortColumns.group,
+                        ),
+                        headerCell(
+                          'Última gestión',
+                          OpportunitySortColumns.lastManagement,
+                        ),
+                        if (logrados)
+                          headerCell(
+                            'Monto',
+                            OpportunitySortColumns.amount,
+                            lastColumn: true,
+                          )
+                        else
+                          Expanded(
+                            flex: 2,
+                            child: StickyEndCell(
+                              backgroundColor: AppColors.surfaceAlt,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.sm,
+                                  AppSpacing.md,
+                                  AppSpacing.xl,
+                                  AppSpacing.md,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text('Acción', style: headerStyle),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (bounded)
+                  Flexible(
+                    // La barra vertical la pinta el host (fija al borde visible).
+                    child: ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(context)
+                          .copyWith(scrollbars: false),
+                      child: ListView(
+                        controller:
+                            TableVerticalScope.maybeOf(context)?.controller,
+                        shrinkWrap: true,
+                        primary: false,
+                        padding: EdgeInsets.zero,
+                        children: rowWidgets,
                       ),
                     ),
-                ],
-              ),
-              ),
+                  )
+                else
+                  ...rowWidgets,
+              ],
             ),
-            if (bounded)
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  primary: false,
-                  padding: EdgeInsets.zero,
-                  children: rowWidgets,
-                ),
-              )
-            else
-              ...rowWidgets,
-          ],
-        ),
-      ),
-    );
+          ),
+        );
 
     return ScrollableTableHost(
       minWidth: logrados ? 1160 : 1360,
+      verticalScrollbar: true,
       child: LayoutBuilder(
-        builder: (context, c) => buildTable(c.hasBoundedHeight),
+        builder: (context, c) => buildTable(context, c.hasBoundedHeight),
       ),
     );
   }

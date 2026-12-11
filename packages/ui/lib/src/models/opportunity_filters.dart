@@ -1,17 +1,4 @@
-﻿import '../utils/app_table_sort.dart';
 import 'opportunity.dart';
-
-/// Ventana de "Última gestión" para filtrar por antigüedad.
-enum LastManagementPeriod {
-  days7(7, 'Últimos 7 días'),
-  days30(30, 'Últimos 30 días'),
-  days90(90, 'Últimos 90 días');
-
-  const LastManagementPeriod(this.days, this.label);
-
-  final int days;
-  final String label;
-}
 
 /// Criterios de búsqueda de Negocios activos / logrados.
 ///
@@ -23,9 +10,6 @@ class OpportunityFilters {
     this.product,
     this.status,
     this.idStatusEsp,
-    this.sector,
-    this.contactType,
-    this.lastManagement,
   });
 
   /// Sentinel in the grupo filter for rows with blank / missing group.
@@ -37,9 +21,6 @@ class OpportunityFilters {
 
   /// `dim-status-especificos.idStatusEsp`.
   final int? idStatusEsp;
-  final String? sector;
-  final String? contactType;
-  final LastManagementPeriod? lastManagement;
 
   bool get isEmpty => activeCount == 0;
 
@@ -48,9 +29,6 @@ class OpportunityFilters {
         product,
         status,
         idStatusEsp,
-        sector,
-        contactType,
-        lastManagement,
       ].where((e) => e != null).length;
 
   /// Esta fila cumple todos los criterios activos.
@@ -59,19 +37,6 @@ class OpportunityFilters {
     if (product != null && o.product != product) return false;
     if (status != null && o.status != status) return false;
     if (idStatusEsp != null && o.idStatusEsp != idStatusEsp) return false;
-    if (sector != null && o.sector.trim() != sector) return false;
-    if (contactType != null && o.contactType.trim() != contactType) {
-      return false;
-    }
-    final period = lastManagement;
-    if (period != null) {
-      final date = parseDateLabel(o.lastManagementDate);
-      if (date == null) return false;
-      final today = now ?? DateTime.now();
-      final limit = DateTime(today.year, today.month, today.day)
-          .subtract(Duration(days: period.days));
-      if (date.isBefore(limit)) return false;
-    }
     return true;
   }
 
@@ -96,28 +61,16 @@ class OpportunityFilters {
     String? product,
     OpportunityStatus? status,
     int? idStatusEsp,
-    String? sector,
-    String? contactType,
-    LastManagementPeriod? lastManagement,
     bool clearGroup = false,
     bool clearProduct = false,
     bool clearStatus = false,
     bool clearStatusEsp = false,
-    bool clearSector = false,
-    bool clearContactType = false,
-    bool clearLastManagement = false,
   }) {
     return OpportunityFilters(
       economicGroup: clearGroup ? null : (economicGroup ?? this.economicGroup),
       product: clearProduct ? null : (product ?? this.product),
       status: clearStatus ? null : (status ?? this.status),
       idStatusEsp: clearStatusEsp ? null : (idStatusEsp ?? this.idStatusEsp),
-      sector: clearSector ? null : (sector ?? this.sector),
-      contactType:
-          clearContactType ? null : (contactType ?? this.contactType),
-      lastManagement: clearLastManagement
-          ? null
-          : (lastManagement ?? this.lastManagement),
     );
   }
 
@@ -127,21 +80,10 @@ class OpportunityFilters {
       other.economicGroup == economicGroup &&
       other.product == product &&
       other.status == status &&
-      other.idStatusEsp == idStatusEsp &&
-      other.sector == sector &&
-      other.contactType == contactType &&
-      other.lastManagement == lastManagement;
+      other.idStatusEsp == idStatusEsp;
 
   @override
-  int get hashCode => Object.hash(
-        economicGroup,
-        product,
-        status,
-        idStatusEsp,
-        sector,
-        contactType,
-        lastManagement,
-      );
+  int get hashCode => Object.hash(economicGroup, product, status, idStatusEsp);
 }
 
 /// Opciones de cada filtro: **solo lo que existe en las filas cargadas**.
@@ -154,8 +96,6 @@ class OpportunityFilterOptions {
     this.products = const [],
     this.statuses = const [],
     this.statusEsp = const [],
-    this.sectors = const [],
-    this.contactTypes = const [],
   });
 
   /// Grupos con [OpportunityFilters.unassignedEconomicGroup] primero si hay
@@ -166,8 +106,6 @@ class OpportunityFilterOptions {
 
   /// `idStatus` = estatus de las filas que lo usan (para filtrar por estatus).
   final List<StatusEspChoice> statusEsp;
-  final List<String> sectors;
-  final List<String> contactTypes;
 
   factory OpportunityFilterOptions.fromRows(Iterable<Opportunity> rows) {
     final groups = <String>{};
@@ -175,8 +113,6 @@ class OpportunityFilterOptions {
     final products = <String>{};
     final statuses = <int, OpportunityStatus>{};
     final esp = <int, StatusEspChoice>{};
-    final sectors = <String>{};
-    final contactTypes = <String>{};
 
     for (final o in rows) {
       final g = o.economicGroup.trim();
@@ -201,10 +137,6 @@ class OpportunityFilterOptions {
           ),
         );
       }
-      final sector = o.sector.trim();
-      if (sector.isNotEmpty) sectors.add(sector);
-      final contact = o.contactType.trim();
-      if (contact.isNotEmpty) contactTypes.add(contact);
     }
 
     List<String> sorted(Set<String> s) =>
@@ -218,8 +150,6 @@ class OpportunityFilterOptions {
       products: sorted(products),
       statuses: statuses.values.toList()..sort((a, b) => a.id - b.id),
       statusEsp: esp.values.toList()..sort((a, b) => a.id - b.id),
-      sectors: sorted(sectors),
-      contactTypes: sorted(contactTypes),
     );
   }
 }

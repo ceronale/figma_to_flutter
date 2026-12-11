@@ -50,9 +50,6 @@ class _FiltersPanelState extends State<FiltersPanel> {
   late String? _product = widget.initial?.product;
   late OpportunityStatus? _status = widget.initial?.status;
   late int? _statusEsp = widget.initial?.idStatusEsp;
-  late String? _sector = widget.initial?.sector;
-  late String? _contactType = widget.initial?.contactType;
-  late LastManagementPeriod? _period = widget.initial?.lastManagement;
   bool _loading = false;
 
   OpportunityFilters get _current => OpportunityFilters(
@@ -60,9 +57,6 @@ class _FiltersPanelState extends State<FiltersPanel> {
         product: _product,
         status: widget.showStatusFilter ? _status : null,
         idStatusEsp: widget.showStatusFilter ? _statusEsp : null,
-        sector: _sector,
-        contactType: _contactType,
-        lastManagement: _period,
       );
 
   OpportunityFilters get _initial {
@@ -96,9 +90,6 @@ class _FiltersPanelState extends State<FiltersPanel> {
       _product = null;
       _status = null;
       _statusEsp = null;
-      _sector = null;
-      _contactType = null;
-      _period = null;
     });
   }
 
@@ -182,30 +173,6 @@ class _FiltersPanelState extends State<FiltersPanel> {
           ],
           onChanged: _loading ? null : (v) => setState(() => _statusEsp = v),
         ),
-      if (o.sectors.isNotEmpty || _sector != null)
-        _textSelect(
-          label: 'Sector',
-          options: o.sectors,
-          value: _sector,
-          onChanged: (v) => setState(() => _sector = v),
-        ),
-      if (o.contactTypes.isNotEmpty || _contactType != null)
-        _textSelect(
-          label: 'Tipo de contacto',
-          options: o.contactTypes,
-          value: _contactType,
-          onChanged: (v) => setState(() => _contactType = v),
-        ),
-      AppFilterSelect<LastManagementPeriod>(
-        label: 'Última gestión',
-        value: _period,
-        enabled: !_loading,
-        items: [
-          for (final p in LastManagementPeriod.values)
-            DropdownMenuItem(value: p, child: Text(p.label)),
-        ],
-        onChanged: _loading ? null : (v) => setState(() => _period = v),
-      ),
     ];
   }
 

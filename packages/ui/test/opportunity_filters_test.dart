@@ -1,4 +1,4 @@
-﻿import 'package:design_tokens/design_tokens.dart';
+import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ui/ui.dart';
@@ -45,9 +45,7 @@ void main() {
           product: 'Otra',
           status: TestStatus.negociacion,
           esp: 506,
-          espLabel: 'Interesado',
-          sector: 'Personas',
-          contact: 'Telefónico');
+          espLabel: 'Interesado');
       bool m(OpportunityFilters f) => f.matches(row, now: now);
 
       expect(m(const OpportunityFilters(economicGroup: 'G2')), isTrue);
@@ -56,8 +54,6 @@ void main() {
       expect(m(const OpportunityFilters(status: TestStatus.analisis)), isFalse);
       expect(m(const OpportunityFilters(idStatusEsp: 506)), isTrue);
       expect(m(const OpportunityFilters(idStatusEsp: 507)), isFalse);
-      expect(m(const OpportunityFilters(sector: 'Personas')), isTrue);
-      expect(m(const OpportunityFilters(contactType: 'Presencial')), isFalse);
       expect(
         m(const OpportunityFilters(
           economicGroup: 'G2',
@@ -81,25 +77,14 @@ void main() {
       expect(f.matches(_o('a', group: 'G1')), isFalse);
     });
 
-    test('Última gestión: ventana de días y fechas ilegibles', () {
-      const f7 = OpportunityFilters(lastManagement: LastManagementPeriod.days7);
-      expect(f7.matches(_o('a', last: '10/12/2026'), now: now), isTrue);
-      expect(f7.matches(_o('a', last: '03/12/2026'), now: now), isTrue);
-      expect(f7.matches(_o('a', last: '02/12/2026'), now: now), isFalse);
-      expect(f7.matches(_o('a', last: ''), now: now), isFalse);
-      const f90 =
-          OpportunityFilters(lastManagement: LastManagementPeriod.days90);
-      expect(f90.matches(_o('a', last: '02/12/2026'), now: now), isTrue);
-    });
-
     test('igualdad y conteo de activos', () {
       expect(
-        const OpportunityFilters(sector: 'x', idStatusEsp: 1).activeCount,
+        const OpportunityFilters(product: 'x', idStatusEsp: 1).activeCount,
         2,
       );
       expect(
-        const OpportunityFilters(sector: 'x'),
-        const OpportunityFilters(sector: 'x'),
+        const OpportunityFilters(product: 'x'),
+        const OpportunityFilters(product: 'x'),
       );
     });
   });
@@ -107,14 +92,12 @@ void main() {
   group('OpportunityFilterOptions.fromRows', () {
     test('solo valores presentes en las filas, sin duplicados ni vacíos', () {
       final o = OpportunityFilterOptions.fromRows([
-        _o('a', group: 'Beta', product: 'Z', sector: 'S2'),
-        _o('b', group: 'alfa', product: 'A', sector: 'S1', contact: ''),
-        _o('c', group: 'Beta', product: 'A', sector: '  '),
+        _o('a', group: 'Beta', product: 'Z'),
+        _o('b', group: 'alfa', product: 'A'),
+        _o('c', group: 'Beta', product: 'A'),
       ]);
       expect(o.groups, ['alfa', 'Beta']); // sin "Sin grupo asignado"
       expect(o.products, ['A', 'Z']);
-      expect(o.sectors, ['S1', 'S2']);
-      expect(o.contactTypes, ['Presencial']);
     });
 
     test('"Sin grupo asignado" solo si hay filas sin grupo', () {
@@ -179,7 +162,7 @@ void main() {
           espLabel: 'Agendado por visitar'),
     ];
 
-    testWidgets('muestra todos los criterios que tienen datos',
+    testWidgets('muestra los criterios que tienen datos (sin sector, tipo de contacto ni última gestión)',
         (tester) async {
       await pump(tester, OpportunityFilterOptions.fromRows(rows));
       for (final label in [
@@ -187,11 +170,11 @@ void main() {
         'Acción comercial',
         'Estatus',
         'Estatus esp',
-        'Sector',
-        'Tipo de contacto',
-        'Última gestión',
       ]) {
         expect(find.textContaining(label), findsWidgets, reason: label);
+      }
+      for (final label in ['Sector', 'Tipo de contacto', 'Última gestión']) {
+        expect(find.textContaining(label), findsNothing, reason: label);
       }
     });
 
@@ -199,11 +182,9 @@ void main() {
         (tester) async {
       await pump(
         tester,
-        OpportunityFilterOptions.fromRows([_o('a', sector: '', contact: '')]),
+        OpportunityFilterOptions.fromRows([_o('a')]),
         showStatus: false,
       );
-      expect(find.textContaining('Sector'), findsNothing);
-      expect(find.textContaining('Tipo de contacto'), findsNothing);
       expect(find.textContaining('Estatus'), findsNothing);
       expect(find.textContaining('Grupo económico'), findsOneWidget);
     });

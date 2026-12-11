@@ -15,7 +15,8 @@ class ContentMaxWidth extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth ?? AppBreakpoints.contentMax),
+        constraints:
+            BoxConstraints(maxWidth: maxWidth ?? AppBreakpoints.contentMax),
         child: child,
       ),
     );
@@ -47,6 +48,29 @@ class TableScrollScope extends InheritedWidget {
       old.contentWidth != contentWidth;
 }
 
+/// Controlador del scroll **vertical** de una tabla con [ScrollableTableHost.verticalScrollbar].
+///
+/// El contenido que scrollea en vertical (filas, horas…) debe usarlo como
+/// controller de su lista para que la barra vertical, fija al borde del
+/// área visible, lo controle (si no, quedaría fuera de pantalla al final de
+/// una tabla ancha).
+class TableVerticalScope extends InheritedWidget {
+  const TableVerticalScope({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
+
+  final ScrollController controller;
+
+  static TableVerticalScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TableVerticalScope>();
+
+  @override
+  bool updateShouldNotify(TableVerticalScope old) =>
+      old.controller != controller;
+}
+
 /// Última celda de una fila que se queda fija al borde derecho de la tabla
 /// mientras el resto se desplaza horizontalmente.
 ///
@@ -68,8 +92,7 @@ class StickyEndCell extends StatelessWidget {
     final scope = TableScrollScope.maybeOf(context);
     if (scope == null) return child;
 
-    final maxExtent =
-        math.max(0.0, scope.contentWidth - scope.viewportWidth);
+    final maxExtent = math.max(0.0, scope.contentWidth - scope.viewportWidth);
     return AnimatedBuilder(
       animation: scope.controller,
       child: child,
@@ -109,10 +132,15 @@ class ScrollableTableHost extends StatefulWidget {
     super.key,
     required this.child,
     this.minWidth = 1100,
+    this.verticalScrollbar = false,
   });
 
   final Widget child;
   final double minWidth;
+
+  /// Barra vertical siempre visible, pegada al borde derecho del área visible
+  /// (no al final de la tabla ancha). El hijo debe usar [TableVerticalScope].
+  final bool verticalScrollbar;
 
   @override
   State<ScrollableTableHost> createState() => _ScrollableTableHostState();
@@ -120,6 +148,7 @@ class ScrollableTableHost extends StatefulWidget {
 
 class _ScrollableTableHostState extends State<ScrollableTableHost> {
   late final ScrollController _controller;
+  final _vertical = ScrollController();
 
   @override
   void initState() {
@@ -127,8 +156,37 @@ class _ScrollableTableHostState extends State<ScrollableTableHost> {
     _controller = ScrollController();
   }
 
+  /// Envuelve [content] con la barra vertical fija y el controlador compartido.
+  Widget _withVertical(Widget content) {
+    if (!widget.verticalScrollbar) return content;
+    return TableVerticalScope(
+      controller: _vertical,
+      child: ScrollbarTheme(
+        data: ScrollbarTheme.of(context).copyWith(
+          thickness: const WidgetStatePropertyAll(10),
+          radius: const Radius.circular(AppRadii.sm),
+          thumbColor: const WidgetStatePropertyAll(AppColors.primary),
+          trackColor: const WidgetStatePropertyAll(AppColors.surfaceAlt),
+          trackBorderColor: const WidgetStatePropertyAll(AppColors.border),
+          crossAxisMargin: 0,
+          mainAxisMargin: AppSpacing.lg,
+          minThumbLength: 48,
+        ),
+        child: Scrollbar(
+          controller: _vertical,
+          thumbVisibility: true,
+          trackVisibility: true,
+          interactive: true,
+          notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+          child: content,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _vertical.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -147,9 +205,9 @@ class _ScrollableTableHostState extends State<ScrollableTableHost> {
           child: SizedBox(width: tableWidth, child: widget.child),
         );
 
-        if (!needsScroll) return table;
+        if (!needsScroll) return _withVertical(table);
 
-        return ScrollbarTheme(
+        return _withVertical(ScrollbarTheme(
           data: ScrollbarTheme.of(context).copyWith(
             thickness: const WidgetStatePropertyAll(10),
             radius: const Radius.circular(AppRadii.sm),
@@ -180,11 +238,12 @@ class _ScrollableTableHostState extends State<ScrollableTableHost> {
               ),
             ),
           ),
-        );
+        ));
       },
     );
   }
 }
+
 /// Page title + trailing actions. Stacks/wraps under ~720px.
 class CrmPageToolbar extends StatelessWidget {
   const CrmPageToolbar({

@@ -36,14 +36,14 @@ void main() {
     '/dim-tipos-contacto': <Map<String, dynamic>>[],
   };
 
-  test('listActivos: solo pipeline abierto (incluye estatus sin regla)',
+  test('listActivos: todo menos logrado (incluye no logrado y estatus sin regla)',
       () async {
     final container = mockContainer(routes);
     addTearDown(container.dispose);
     final result = await OportunidadesAppRepository(container: container)
         .listActivos();
     expect(result.isOk, isTrue, reason: '${result.errorOrNull}');
-    expect(result.valueOrNull!.map((o) => o.idReg), [1, 2, 5]);
+    expect(result.valueOrNull!.map((o) => o.idReg), [1, 2, 3, 5]);
   });
 
   test('listLogrados: solo negocio logrado', () async {

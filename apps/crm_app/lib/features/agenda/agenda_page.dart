@@ -156,6 +156,7 @@ class _AgendaPageState extends State<AgendaPage> {
 
         final weekScrollable = ScrollableTableHost(
           minWidth: 720,
+          verticalScrollbar: true,
           child: week,
         );
         if (AppBreakpoints.isCompact(c.maxWidth) || c.maxWidth < 1000) {

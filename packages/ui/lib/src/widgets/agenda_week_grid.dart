@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/agenda_models.dart';
 import 'app_primary_button.dart';
+import 'responsive_scope.dart';
 
 class AgendaWeekGrid extends StatelessWidget {
   const AgendaWeekGrid({
@@ -148,44 +149,50 @@ class AgendaWeekGrid extends StatelessWidget {
             ),
             const Divider(),
             Expanded(
-              child: ListView.builder(
-                itemCount: AgendaDate.hours.length,
-                itemBuilder: (context, hi) {
-                  final hour = AgendaDate.hours[hi];
-                  return SizedBox(
-                    height: 64,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 56,
-                          child: Text(
-                            AgendaDate.hourLabel(hour),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                        for (final day in _days)
-                          Expanded(
-                            child: _SlotCell(
-                              day: day,
-                              hour: hour,
-                              selected: AgendaDate.isSameDay(day, selectedDay),
-                              event: _eventAt(day, hour),
-                              enabled: slotEnabled?.call(day, hour) ?? true,
-                              onTap: onSlotTap == null
-                                  ? null
-                                  : () => onSlotTap!(day, hour),
-                              onAccept: onEventMoved == null ||
-                                      !(slotEnabled?.call(day, hour) ?? true)
-                                  ? null
-                                  : (e) => onEventMoved!(e, day, hour),
-                              onEventTap: onEventTap,
+              child: ScrollConfiguration(
+                behavior:
+                    ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                child: ListView.builder(
+                  controller: TableVerticalScope.maybeOf(context)?.controller,
+                  itemCount: AgendaDate.hours.length,
+                  itemBuilder: (context, hi) {
+                    final hour = AgendaDate.hours[hi];
+                    return SizedBox(
+                      height: 64,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 56,
+                            child: Text(
+                              AgendaDate.hourLabel(hour),
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
-                      ],
-                    ),
-                  );
-                },
+                          for (final day in _days)
+                            Expanded(
+                              child: _SlotCell(
+                                day: day,
+                                hour: hour,
+                                selected:
+                                    AgendaDate.isSameDay(day, selectedDay),
+                                event: _eventAt(day, hour),
+                                enabled: slotEnabled?.call(day, hour) ?? true,
+                                onTap: onSlotTap == null
+                                    ? null
+                                    : () => onSlotTap!(day, hour),
+                                onAccept: onEventMoved == null ||
+                                        !(slotEnabled?.call(day, hour) ?? true)
+                                    ? null
+                                    : (e) => onEventMoved!(e, day, hour),
+                                onEventTap: onEventTap,
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ],

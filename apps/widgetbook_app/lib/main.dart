@@ -234,8 +234,6 @@ class CrmWidgetbook extends StatelessWidget {
                             'Crédito personal',
                             'Crédito automotriz',
                           ],
-                          sectors: ['Banca personal', 'Comercio'],
-                          contactTypes: ['Presencial', 'Telefónico'],
                         ),
                       ),
                     ),

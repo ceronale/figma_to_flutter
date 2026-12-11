@@ -16,8 +16,8 @@ class OpportunityStatus {
   /// Etapa de negocio (configuración local, ver [StatusRules]).
   StatusStage? get stage => StatusRules.stageOf(id);
 
-  /// Pipeline abierto: todo lo que no es logrado ni perdido.
-  bool get isActive => !isWon && !isLost;
+  /// Negocios activos: todo menos el logrado (el «no logrado» sigue aquí).
+  bool get isActive => !isWon;
 
   bool get isWon => stage == StatusStage.logrado;
 

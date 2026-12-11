@@ -9,7 +9,7 @@ void main() {
     expect(TestStatus.logrado.isWon, isTrue);
     expect(TestStatus.logrado.isActive, isFalse);
     expect(TestStatus.noLogrado.isLost, isTrue);
-    expect(TestStatus.noLogrado.isActive, isFalse);
+    expect(TestStatus.noLogrado.isActive, isTrue);
   });
 
   test('estatus nuevo de la BD (sin config) sigue visible como activo', () {
