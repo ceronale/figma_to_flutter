@@ -1,16 +1,19 @@
 # Levantar la app (imagen ya construida). No compila Flutter.
 # Intranet:
 #   docker load -i crm-web.tar
+#   # PUBLIC_HOST = IP o hostname con el que abren el navegador
+#   $env:PUBLIC_HOST="10.0.17.50"
 #   docker compose up -d
-# Con internet (compilar):
-#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 # Ver docs/10-docker.md
 
 services:
   crm-web:
     image: crm-web:latest
     ports:
-      - "4200:80"
+      - "4200:443"   # HTTPS (usar por IP o localhost)
+      - "4201:80"    # HTTP solo localhost; por IP redirige a https://host:4200
     environment:
       API_UPSTREAM: http://${P_SERVIDOR:-10.0.17.94}:8091
+      # IP/hostname que escribe el usuario en el navegador (SAN del certificado).
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
     restart: unless-stopped

@@ -45,10 +45,17 @@ RUN flutter config --no-analytics >/dev/null 2>&1 || true \
 # ---------- runtime ----------
 FROM nginx:1.27-alpine
 
-ENV API_UPSTREAM=http://10.0.17.94:8091
+ENV API_UPSTREAM=http://10.0.17.94:8091 \
+    PUBLIC_HOST=localhost
+
+RUN apk add --no-cache openssl \
+ && mkdir -p /etc/nginx/certs
 
 COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY docker/40-generate-certs.sh /docker-entrypoint.d/40-generate-certs.sh
+RUN chmod +x /docker-entrypoint.d/40-generate-certs.sh
+
 COPY --from=build /src/apps/crm_app/build/web /usr/share/nginx/html
 
-EXPOSE 80
+EXPOSE 80 443
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1/healthz || exit 1

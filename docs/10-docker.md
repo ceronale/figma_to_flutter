@@ -1,98 +1,56 @@
 # Docker (web)
 
-Imagen = Flutter web compilado + nginx. App en **http://localhost:4200**.
-nginx reenvia `/sistematica/*` a la API (mismo origen, sin CORS).
+Imagen = Flutter web + nginx (HTTP + HTTPS).  
+Login Microsoft necesita **contexto seguro**: `https://…` o `http://localhost`.  
+Por **IP** hay que usar **HTTPS** (si no: error `crypto` / `crypto_nonexistent`).
 
-## Intranet (recomendado en la PC de trabajo)
+## Intranet (recomendado)
 
-`flutter pub get` dentro de Docker necesita internet a **pub.dev**. Si falla con
-**exit code 69**, es firewall/proxy: no compiles ahi.
-
-1. En una PC **con internet** (o pide el archivo a quien ya construyo):
+1. En una PC con internet:
 
 ```
 docker compose -f docker-compose.yml -f docker-compose.build.yml build
 docker save crm-web:latest -o crm-web.tar
 ```
 
-2. Copia `crm-web.tar` + el repo (o al menos `docker-compose.yml` y `docs/`) a la PC de intranet.
+2. Copia a la PC de intranet: `crm-web.tar` + `docker-compose.yml` (y opcional `docs/`).
 
-3. En la PC de intranet:
+3. En la PC de intranet (ejemplo IP del equipo `10.0.17.50`):
 
 ```
 docker load -i crm-web.tar
-docker compose up -d
-```
-
-4. Abre **http://localhost:4200** (siempre `localhost`, no la IP del equipo).
-
-Si la API esta en otra IP:
-
-```
-# Windows PowerShell
+# Windows PowerShell — IP/hostname con el que abren el navegador:
+$env:PUBLIC_HOST="10.0.17.50"
 $env:P_SERVIDOR="10.0.17.94"
 docker compose up -d
 ```
 
-O crea un `.env` junto al compose:
+4. Abrir **`https://10.0.17.50:4200`** (aceptar el aviso del certificado autofirmado).  
+   En la misma PC también vale **`https://localhost:4200`** o `http://localhost:4201`.
 
-```
-P_SERVIDOR=10.0.17.94
-```
+### Azure (obligatorio si entran por IP)
 
-## Con internet (compilar en la misma PC)
+Registrar como **SPA** el redirect exacto, p. ej.:
 
-```
-docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
-```
+`https://10.0.17.50:4200`
 
-La primera vez descarga la imagen de Flutter (varios GB) y corre `pub get` + build.
-
-Si hay **proxy corporativo**:
-
-```
-$env:HTTP_PROXY="http://usuario:clave@proxy:8080"
-$env:HTTPS_PROXY=$env:HTTP_PROXY
-docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
-```
-
-## Solo nginx + carpeta web ya compilada
-
-Si ya tienes `apps/crm_app/build/web` (de un `flutter build web`):
-
-```
-mkdir deploy
-# Windows:
-xcopy /E /I /Y apps\crm_app\build\web deploy\web
-docker build -f Dockerfile.runtime -t crm-web .
-docker compose up -d
-```
+(sin slash final). Si cambia la IP, hay que registrar la nueva URI.
 
 ## Variables
 
-| Variable | Donde | Default | Uso |
-| --- | --- | --- | --- |
-| `P_SERVIDOR` | entorno o `.env` | `10.0.17.94` | IP de la API (puerto 8091). Sin reconstruir. |
-| `API_UPSTREAM` | `environment` | `http://${P_SERVIDOR}:8091` | URL completa si cambia el puerto. |
-| `API_BASE` | build arg | `/sistematica` | Horneado en el JS; cambiar exige rebuild. |
-| `AUTH_MODE` | build arg | `entra` | Login Microsoft real. Rebuild. |
-| `HTTP_PROXY` / `HTTPS_PROXY` | build | vacio | Proxy para `pub get` / descarga de imagenes. |
+| Variable | Default | Uso |
+| --- | --- | --- |
+| `P_SERVIDOR` | `10.0.17.94` | IP de la API (puerto 8091). |
+| `PUBLIC_HOST` | `localhost` | IP/hostname del navegador → SAN del certificado TLS. |
+| `API_UPSTREAM` | `http://${P_SERVIDOR}:8091` | Override completo del backend. |
 
-## Verificar
+Puertos publicados: **4200 → HTTPS (443)**, **4201 → HTTP (80)**.
 
-- `http://localhost:4200/healthz` → `ok`
-- `http://localhost:4200/sistematica/dim-oficiales` → respuesta de la API
+## Error `crypto` / `crypto_nonexistent`
 
-## Login Microsoft (`AUTH_MODE=entra`)
-
-Abrir siempre como `http://localhost:4200` (URI registrada en Azure).
-La API debe aceptar el JWT y el correo debe existir en `dim-oficiales`.
+Causa: abrieron `http://IP:…` (no es contexto seguro).  
+Solucion: `https://IP:4200` + `PUBLIC_HOST` = esa IP + URI en Azure.
 
 ## Error tipico: pub get exit 69
 
-```
-Failed to update packages. / pub failed / exit code: 69
-```
-
-Causa: el contenedor no alcanza `pub.dev` (ni a veces `storage.googleapis.com`).
-Solucion: usar `docker load -i crm-web.tar` (seccion Intranet), no `--build`.
+Sin acceso a pub.dev. Usar `docker load -i crm-web.tar`, no `--build`.
