@@ -1,17 +1,26 @@
 # syntax=docker/dockerfile:1
-# CRM web (Flutter) -> nginx. Build desde la raiz del repo:
-#   docker build -t crm-web .
-# Ver docs/10-docker.md
+# CRM web (Flutter) -> nginx. Build desde la raiz del repo.
+# Requiere salida a internet (pub.dev + storage.googleapis.com) o proxy.
+# En intranet sin eso: usa crm-web.tar + docker-compose.yml (docs/10-docker.md).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml build
 
 ARG FLUTTER_VERSION=stable
 
 # ---------- build ----------
 FROM ghcr.io/cirruslabs/flutter:${FLUTTER_VERSION} AS build
 
-# Se hornean en el JS en tiempo de build (--dart-define). Para cambiarlos hay que reconstruir.
+# Proxy corporativo (opcional). Ejemplo:
+#   docker build --build-arg HTTP_PROXY=http://proxy:8080 --build-arg HTTPS_PROXY=http://proxy:8080 .
+ARG HTTP_PROXY=
+ARG HTTPS_PROXY=
+ENV HTTP_PROXY=${HTTP_PROXY} \
+    HTTPS_PROXY=${HTTPS_PROXY} \
+    http_proxy=${HTTP_PROXY} \
+    https_proxy=${HTTPS_PROXY}
+
 ARG API_BASE=/sistematica
 ARG AUTH_MODE=entra
-# Extras opcionales, p. ej. "--dart-define=ENTRA_CLIENT_ID=... --dart-define=ENTRA_TENANT_ID=..."
 ARG EXTRA_DART_DEFINES=""
 
 WORKDIR /src
@@ -21,6 +30,13 @@ COPY apps/crm_app ./apps/crm_app
 WORKDIR /src/apps/crm_app
 RUN flutter config --no-analytics >/dev/null 2>&1 || true \
  && flutter pub get \
+ || (echo "" \
+     && echo "ERROR: flutter pub get fallo (exit 69 = sin acceso a pub.dev)." \
+     && echo "En intranet: no compiles aqui. Usa la imagen preconstruida:" \
+     && echo "  docker load -i crm-web.tar && docker compose up -d" \
+     && echo "Si hay proxy: HTTP_PROXY / HTTPS_PROXY en el build." \
+     && echo "Ver docs/10-docker.md" \
+     && exit 1) \
  && flutter build web --release \
       --dart-define=API_BASE=${API_BASE} \
       --dart-define=AUTH_MODE=${AUTH_MODE} \
@@ -29,7 +45,6 @@ RUN flutter config --no-analytics >/dev/null 2>&1 || true \
 # ---------- runtime ----------
 FROM nginx:1.27-alpine
 
-# Backend al que nginx reenvia /sistematica/* (misma URL, sin CORS).
 ENV API_UPSTREAM=http://10.0.17.94:8091
 
 COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template

@@ -1,0 +1,18 @@
+# Compose opcional: compilar Flutter dentro de Docker (necesita internet a pub.dev).
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+#
+# En intranet (sin pub.dev) NO uses este archivo: carga la imagen con
+#   docker load -i crm-web.tar
+# y luego solo:
+#   docker compose up -d
+
+services:
+  crm-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        API_BASE: /sistematica
+        AUTH_MODE: ${AUTH_MODE:-entra}
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}

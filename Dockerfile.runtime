@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+# Solo nginx + web ya compilado. No necesita Flutter ni acceso a pub.dev.
+# Uso:
+#   1) En una PC con internet: flutter build web ... y copiar a deploy/web
+#      o: docker compose -f docker-compose.yml -f docker-compose.build.yml build
+#   2) docker build -f Dockerfile.runtime -t crm-web .
+# Ver docs/10-docker.md
+
+FROM nginx:1.27-alpine
+
+ENV API_UPSTREAM=http://10.0.17.94:8091
+
+COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY deploy/web /usr/share/nginx/html
+
+EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1/healthz || exit 1

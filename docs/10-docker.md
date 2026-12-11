@@ -1,30 +1,98 @@
 # Docker (web)
 
-Imagen = Flutter web compilado + nginx. La app queda en **http://localhost:4200** y nginx reenvia `/sistematica/*` a la API (mismo origen, sin CORS).
+Imagen = Flutter web compilado + nginx. App en **http://localhost:4200**.
+nginx reenvia `/sistematica/*` a la API (mismo origen, sin CORS).
 
-## Levantar
+## Intranet (recomendado en la PC de trabajo)
+
+`flutter pub get` dentro de Docker necesita internet a **pub.dev**. Si falla con
+**exit code 69**, es firewall/proxy: no compiles ahi.
+
+1. En una PC **con internet** (o pide el archivo a quien ya construyo):
 
 ```
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.build.yml build
+docker save crm-web:latest -o crm-web.tar
 ```
 
-La primera vez descarga la imagen de Flutter (varios GB) y compila (~2 min).
+2. Copia `crm-web.tar` + el repo (o al menos `docker-compose.yml` y `docs/`) a la PC de intranet.
+
+3. En la PC de intranet:
+
+```
+docker load -i crm-web.tar
+docker compose up -d
+```
+
+4. Abre **http://localhost:4200** (siempre `localhost`, no la IP del equipo).
+
+Si la API esta en otra IP:
+
+```
+# Windows PowerShell
+$env:P_SERVIDOR="10.0.17.94"
+docker compose up -d
+```
+
+O crea un `.env` junto al compose:
+
+```
+P_SERVIDOR=10.0.17.94
+```
+
+## Con internet (compilar en la misma PC)
+
+```
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+La primera vez descarga la imagen de Flutter (varios GB) y corre `pub get` + build.
+
+Si hay **proxy corporativo**:
+
+```
+$env:HTTP_PROXY="http://usuario:clave@proxy:8080"
+$env:HTTPS_PROXY=$env:HTTP_PROXY
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+## Solo nginx + carpeta web ya compilada
+
+Si ya tienes `apps/crm_app/build/web` (de un `flutter build web`):
+
+```
+mkdir deploy
+# Windows:
+xcopy /E /I /Y apps\crm_app\build\web deploy\web
+docker build -f Dockerfile.runtime -t crm-web .
+docker compose up -d
+```
 
 ## Variables
 
 | Variable | Donde | Default | Uso |
 | --- | --- | --- | --- |
-| `P_SERVIDOR` | entorno o `.env` junto al compose | `10.0.17.94` | IP del servidor de la API (puerto 8091). Se aplica al reiniciar, sin reconstruir. |
-| `API_UPSTREAM` | `environment` del servicio | `http://${P_SERVIDOR}:8091` | URL completa si el puerto/host cambia. |
-| `API_BASE` | `build.args` | `/sistematica` | Se hornea en el JS: cambiarla exige `--build`. |
-| `AUTH_MODE` | entorno o `.env` (build arg) | `entra` | `entra` = login Microsoft real (default). `demo` entra como Ana sin validar (solo pruebas). Exige `--build`. |
-| `EXTRA_DART_DEFINES` | `build.args` | vacio | Otros `--dart-define` (p. ej. `ENTRA_*`). |
+| `P_SERVIDOR` | entorno o `.env` | `10.0.17.94` | IP de la API (puerto 8091). Sin reconstruir. |
+| `API_UPSTREAM` | `environment` | `http://${P_SERVIDOR}:8091` | URL completa si cambia el puerto. |
+| `API_BASE` | build arg | `/sistematica` | Horneado en el JS; cambiar exige rebuild. |
+| `AUTH_MODE` | build arg | `entra` | Login Microsoft real. Rebuild. |
+| `HTTP_PROXY` / `HTTPS_PROXY` | build | vacio | Proxy para `pub get` / descarga de imagenes. |
 
 ## Verificar
 
-- `http://localhost:4200/healthz` responde `ok`.
-- `http://localhost:4200/sistematica/dim-oficiales` debe responder la API (si no: red/firewall hacia `P_SERVIDOR`).
+- `http://localhost:4200/healthz` → `ok`
+- `http://localhost:4200/sistematica/dim-oficiales` → respuesta de la API
 
-## Login Microsoft (`AUTH_MODE=entra`, por defecto)
+## Login Microsoft (`AUTH_MODE=entra`)
 
-La redirect URI SPA registrada es `http://localhost:4200`: abrir siempre como `localhost`, no por IP. La API debe tener la autenticacion activa y aceptar el JWT de Microsoft (`Authorization: Bearer`); el correo del usuario debe existir en `dim-oficiales`. Si se publica con otro host, hay que registrarlo en Azure.
+Abrir siempre como `http://localhost:4200` (URI registrada en Azure).
+La API debe aceptar el JWT y el correo debe existir en `dim-oficiales`.
+
+## Error tipico: pub get exit 69
+
+```
+Failed to update packages. / pub failed / exit code: 69
+```
+
+Causa: el contenedor no alcanza `pub.dev` (ni a veces `storage.googleapis.com`).
+Solucion: usar `docker load -i crm-web.tar` (seccion Intranet), no `--build`.
