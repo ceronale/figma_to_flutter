@@ -17,7 +17,7 @@ La primera vez descarga la imagen de Flutter (varios GB) y compila (~2 min).
 | `P_SERVIDOR` | entorno o `.env` junto al compose | `10.0.17.94` | IP del servidor de la API (puerto 8091). Se aplica al reiniciar, sin reconstruir. |
 | `API_UPSTREAM` | `environment` del servicio | `http://${P_SERVIDOR}:8091` | URL completa si el puerto/host cambia. |
 | `API_BASE` | `build.args` | `/sistematica` | Se hornea en el JS: cambiarla exige `--build`. |
-| `AUTH_MODE` | `build.args` | `demo` | `demo`, `api`, `entra`, `off` (ver `docs/08-auth.md`). Exige `--build`. |
+| `AUTH_MODE` | entorno o `.env` (build arg) | `demo` | `demo` (entra como Ana sin validar), `entra` (login Microsoft real), `api`, `off`. Exige `--build`: `AUTH_MODE=entra docker compose up -d --build`. |
 | `EXTRA_DART_DEFINES` | `build.args` | vacio | Otros `--dart-define` (p. ej. `ENTRA_*`). |
 
 ## Verificar
