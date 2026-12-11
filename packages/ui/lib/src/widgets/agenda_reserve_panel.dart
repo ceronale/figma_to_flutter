@@ -38,7 +38,8 @@ class AgendaReservePanel extends StatefulWidget {
   /// Eventos existentes para validar solape de horario al crear/editar.
   final List<AgendaEvent> existingEvents;
   final VoidCallback? onClose;
-  final ValueChanged<AgendaEventDraft>? onConfirm;
+  /// Puede devolver un Future: mientras dura, el botón queda bloqueado.
+  final dynamic Function(AgendaEventDraft draft)? onConfirm;
 
   bool get isEditing => editingEvent != null;
 
@@ -161,7 +162,10 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
     );
   }
 
-  void _submit() {
+  bool _saving = false;
+
+  Future<void> _submit() async {
+    if (_saving) return;
     setState(() {
       _attempted = true;
       _error = null;
@@ -179,15 +183,21 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
       );
       return;
     }
-    widget.onConfirm?.call(
-      AgendaEventDraft(
-        start: DateTime(_day.year, _day.month, _day.day, _startHour),
-        end: DateTime(_day.year, _day.month, _day.day, _endHour),
-        clientName: _client!.trim(),
-        topic: _topicCtrl.text.trim(),
-        notes: _notesCtrl.text.trim(),
-      ),
-    );
+    setState(() => _saving = true);
+    try {
+      final dynamic r = widget.onConfirm?.call(
+        AgendaEventDraft(
+          start: DateTime(_day.year, _day.month, _day.day, _startHour),
+          end: DateTime(_day.year, _day.month, _day.day, _endHour),
+          clientName: _client!.trim(),
+          topic: _topicCtrl.text.trim(),
+          notes: _notesCtrl.text.trim(),
+        ),
+      );
+      if (r is Future) await r;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -373,7 +383,8 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                             icon: editing
                                 ? Icons.save_outlined
                                 : Icons.event_available,
-                            onPressed: _canSubmit ? _submit : null,
+                            loading: _saving,
+                            onPressed: _canSubmit && !_saving ? _submit : null,
                           ),
                         ),
                       ],

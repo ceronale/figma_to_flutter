@@ -1,10 +1,11 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/dispose_safe_notifier.dart';
 import '../../core/feedback/api_error_presenter.dart';
 import '../../data/repositories/resumen_app_repository.dart';
 
 /// Estado y comandos del Resumen (KPIs + embudo).
-class ResumenViewModel extends ChangeNotifier {
+class ResumenViewModel extends ChangeNotifier with DisposeSafeNotifier {
   ResumenViewModel({required ResumenDataSource resumen}) : _resumen = resumen;
 
   final ResumenDataSource _resumen;
@@ -14,6 +15,7 @@ class ResumenViewModel extends ChangeNotifier {
   String? _errorTitle;
   String? _errorMessage;
   ResumenSnapshot? _data;
+  int _loadSeq = 0;
 
   bool get loading => _loading;
   bool get hasError => _error;
@@ -28,7 +30,9 @@ class ResumenViewModel extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
+    final seq = ++_loadSeq;
     final result = await _resumen.load();
+    if (seq != _loadSeq) return; // llegó otra carga más nueva
     result.when(
       ok: (snap) {
         _data = snap;

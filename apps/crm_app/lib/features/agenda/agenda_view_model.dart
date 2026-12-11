@@ -1,13 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:ui/ui.dart';
 
+import '../../core/dispose_safe_notifier.dart';
 import '../../core/feedback/api_error_presenter.dart';
 import '../../core/feedback/feedback_messages.dart';
 import '../../core/feedback/feedback_sink.dart';
 import '../../data/repositories/agenda_app_repository.dart';
 
 /// Estado y comandos de la Agenda (calendario semanal + agendado masivo).
-class AgendaViewModel extends ChangeNotifier {
+class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
   AgendaViewModel({
     required AgendaDataSource agenda,
     DateTime? now,
@@ -40,6 +41,12 @@ class AgendaViewModel extends ChangeNotifier {
   bool _loading = true;
   String? _error;
   String? _errorTitle;
+
+  /// Guardado / movimiento en curso: ignora un segundo clic o arrastre.
+  bool _saving = false;
+
+  /// Última recarga pedida (descarta respuestas viejas).
+  int _reloadSeq = 0;
 
   DateTime get weekStart => _weekStart;
   DateTime get selectedDay => _selectedDay;
@@ -100,8 +107,10 @@ class AgendaViewModel extends ChangeNotifier {
     _errorTitle = null;
     notifyListeners();
 
+    final seq = ++_reloadSeq;
     final result = await _agenda.listEvents(around: today);
     final prospects = await _agenda.listProspects();
+    if (seq != _reloadSeq) return; // llegó otra recarga más nueva
 
     _prospects = prospects.valueOrNull ?? const [];
     // Se mantiene el día seleccionado: el panel "Citas del día" solo lista
@@ -184,6 +193,16 @@ class AgendaViewModel extends ChangeNotifier {
 
   /// Crea la cita, o actualiza la que se está editando.
   Future<void> saveEvent(AgendaEventDraft draft) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _saveEvent(draft);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _saveEvent(AgendaEventDraft draft) async {
     final editing = _editing;
     if (_hasSlotConflict(draft.start, excludeId: editing?.id)) {
       _feedback.warning(
@@ -232,6 +251,16 @@ class AgendaViewModel extends ChangeNotifier {
   /// Mueve una cita a otro día/hora (arrastrar). Optimista: si la API
   /// falla, se restaura la lista anterior.
   Future<void> moveEvent(AgendaEvent event, DateTime day, int hour) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _moveEvent(event, day, hour);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _moveEvent(AgendaEvent event, DateTime day, int hour) async {
     final duration = event.end.difference(event.start);
     final start =
         DateTime(day.year, day.month, day.day, hour, event.start.minute);
@@ -282,6 +311,20 @@ class AgendaViewModel extends ChangeNotifier {
 
   /// Agendado masivo: crea las citas y vuelve al calendario semanal.
   Future<void> saveMass(
+    DateTime day,
+    List<AgendaMassSlot> slots,
+    List<AgendaProspect> updated,
+  ) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _saveMass(day, slots, updated);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _saveMass(
     DateTime day,
     List<AgendaMassSlot> slots,
     List<AgendaProspect> updated,

@@ -140,4 +140,18 @@ void main() {
     expect(nameReadOnly(tester), isFalse);
     expect(_name(tester), 'Mi nombre');
   });
-}
+
+  testWidgets('si la consulta lanza, no queda "validando" para siempre',
+      (tester) async {
+    await tester.pumpWidget(
+      _app((_) async => throw StateError('boom')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'V12345678');
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('No se pudo validar'), findsOneWidget);
+    expect(_name(tester), isEmpty);
+  });}

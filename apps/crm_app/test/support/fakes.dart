@@ -33,11 +33,31 @@ class FakeOportunidades implements OportunidadesDataSource {
   /// Última gestión guardada (para verificar lo que envía la vista).
   Opportunity? lastSaved;
 
+  /// Si es true, indCliente falla (red).
+  bool failFind = false;
+
+  /// Retraso artificial de cada carga y de cada escritura (carreras).
+  Duration loadDelay = Duration.zero;
+  Duration writeDelay = Duration.zero;
+
+  /// Contadores para verificar que no hay envíos duplicados.
+  int loadCalls = 0;
+  int addCalls = 0;
+  int saveCalls = 0;
+
   Err<T>? _writeFailure<T>() {
     final error = failNextWrite;
     if (error == null) return null;
     failNextWrite = null;
     return Err<T>(error);
+  }
+
+  Future<Result<List<Opportunity>>> _loadAsync(
+    bool Function(Opportunity) keep,
+  ) async {
+    loadCalls++;
+    if (loadDelay > Duration.zero) await Future<void>.delayed(loadDelay);
+    return _load(keep);
   }
 
   Result<List<Opportunity>> _load(bool Function(Opportunity) keep) {
@@ -52,12 +72,12 @@ class FakeOportunidades implements OportunidadesDataSource {
   }
 
   @override
-  Future<Result<List<Opportunity>>> listActivos() async =>
-      _load((o) => o.status.isActive);
+  Future<Result<List<Opportunity>>> listActivos() =>
+      _loadAsync((o) => o.status.isActive);
 
   @override
-  Future<Result<List<Opportunity>>> listLogrados() async =>
-      _load((o) => o.status.isWon);
+  Future<Result<List<Opportunity>>> listLogrados() =>
+      _loadAsync((o) => o.status.isWon);
 
   int _indexOf(Opportunity o) {
     final identity = rows.indexOf(o);
@@ -75,6 +95,8 @@ class FakeOportunidades implements OportunidadesDataSource {
   Future<Result<RegistroProspectoResult>> addProspecto(
     RegistroProspectoRequest request,
   ) async {
+    addCalls++;
+    if (writeDelay > Duration.zero) await Future<void>.delayed(writeDelay);
     final failure = _writeFailure<RegistroProspectoResult>();
     if (failure != null) return failure;
     rows = [
@@ -105,6 +127,7 @@ class FakeOportunidades implements OportunidadesDataSource {
 
   @override
   Future<Result<ClienteResumenDto?>> findCliente(String idClte) async {
+    if (failFind) return const Err(NetworkFailure('Sin conexión'));
     final cod = clienteCodGrupo;
     if (cod == null) return const Ok(null);
     return Ok(ClienteResumenDto(idClte: idClte, nomClte: 'Cliente', codGrupo: cod));
@@ -115,6 +138,8 @@ class FakeOportunidades implements OportunidadesDataSource {
     Opportunity updated, {
     Opportunity? before,
   }) async {
+    saveCalls++;
+    if (writeDelay > Duration.zero) await Future<void>.delayed(writeDelay);
     final failure = _writeFailure<Opportunity>();
     if (failure != null) return failure;
     final at = _indexOf(before ?? updated);

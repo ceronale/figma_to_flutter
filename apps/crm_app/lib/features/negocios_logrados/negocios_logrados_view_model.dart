@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:ui/ui.dart';
 
+import '../../core/dispose_safe_notifier.dart';
 import '../../core/feedback/api_error_presenter.dart';
 import '../../data/repositories/oportunidades_app_repository.dart';
 
 /// Estado y comandos de Negocios logrados (MVVM, solo lectura).
-class NegociosLogradosViewModel extends ChangeNotifier {
+class NegociosLogradosViewModel extends ChangeNotifier
+    with DisposeSafeNotifier {
   NegociosLogradosViewModel({
     required OportunidadesDataSource oportunidades,
     this.pageSize = 7,
@@ -77,6 +79,9 @@ class NegociosLogradosViewModel extends ChangeNotifier {
     return all.sublist(start, end);
   }
 
+  /// Última recarga pedida (descarta respuestas viejas).
+  int _reloadSeq = 0;
+
   Future<void> reload() async {
     _loadError = false;
     _loadErrorTitle = null;
@@ -85,7 +90,9 @@ class NegociosLogradosViewModel extends ChangeNotifier {
     if (_rows.isEmpty) _initialLoading = true;
     notifyListeners();
 
+    final seq = ++_reloadSeq;
     final result = await _oportunidades.listLogrados();
+    if (seq != _reloadSeq) return; // llegó otra recarga más nueva
 
     result.when(
       ok: (rows) {

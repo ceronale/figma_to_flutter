@@ -67,7 +67,9 @@ class AddProspectModal extends StatefulWidget {
   });
 
   final VoidCallback? onClose;
-  final ValueChanged<AddProspectDraft>? onSubmit;
+  /// Puede devolver un Future: el botón sigue bloqueado hasta que termine
+  /// (evita guardar dos veces con doble clic).
+  final dynamic Function(AddProspectDraft draft)? onSubmit;
   final Future<AddProspectClientHint?> Function(String clientId)? onLookupClient;
   final String? submitError;
   final String? submitErrorTitle;
@@ -234,7 +236,14 @@ class _AddProspectModalState extends State<AddProspectModal> {
       _lookupFound = false;
       _lookupFailed = false;
     });
-    final hint = await lookup(id);
+    AddProspectClientHint? hint;
+    try {
+      hint = await lookup(id);
+    } catch (_) {
+      // La consulta lanzó: se trata como fallo de validación, no se queda
+      // en "Validando cliente…" para siempre.
+      hint = AddProspectClientHint(clientId: id, clientName: '', failed: true);
+    }
     if (!mounted || seq != _lookupSeq) return;
     setState(() {
       _lookingUp = false;
@@ -275,8 +284,12 @@ class _AddProspectModalState extends State<AddProspectModal> {
       contactName: _contactNameCtrl.text.trim(),
       comments: _commentsCtrl.text.trim(),
     );
-    widget.onSubmit?.call(draft);
-    if (mounted) setState(() => _loading = false);
+    try {
+      final dynamic r = widget.onSubmit?.call(draft);
+      if (r is Future) await r;
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override

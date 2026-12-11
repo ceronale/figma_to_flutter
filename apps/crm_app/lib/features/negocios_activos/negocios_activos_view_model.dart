@@ -2,6 +2,7 @@ import 'package:crm_api/crm_api.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ui/ui.dart';
 
+import '../../core/dispose_safe_notifier.dart';
 import '../../core/feedback/api_error_presenter.dart';
 import '../../core/feedback/feedback_messages.dart';
 import '../../core/feedback/feedback_sink.dart';
@@ -12,7 +13,8 @@ import '../../data/repositories/catalog_app_repository.dart';
 import '../../data/repositories/oportunidades_app_repository.dart';
 
 /// Presentation state + commands for Negocios activos (MVVM).
-class NegociosActivosViewModel extends ChangeNotifier {
+class NegociosActivosViewModel extends ChangeNotifier
+    with DisposeSafeNotifier {
   NegociosActivosViewModel({
     required OportunidadesDataSource oportunidades,
     required CatalogDataSource catalog,
@@ -39,6 +41,13 @@ class NegociosActivosViewModel extends ChangeNotifier {
   OpportunityFilters _filters = const OpportunityFilters();
   String _searchQuery = '';
   bool _tableBusy = false;
+
+  /// Guardado en curso (alta / gestión): ignora un segundo clic o envío.
+  bool _saving = false;
+
+  /// Número de la última recarga pedida; una respuesta de una anterior se
+  /// descarta para que no pise datos más nuevos.
+  int _reloadSeq = 0;
   bool _initialLoading = true;
   bool _loadError = false;
   String? _loadErrorTitle;
@@ -322,9 +331,11 @@ class NegociosActivosViewModel extends ChangeNotifier {
     if (_rows.isEmpty) _initialLoading = true;
     notifyListeners();
 
+    final seq = ++_reloadSeq;
     await loadCatalogs();
 
     final result = await _oportunidades.listActivos();
+    if (seq != _reloadSeq) return; // llegó otra recarga más nueva
     result.when(
       ok: (rows) {
         _rows = rows;
@@ -415,6 +426,16 @@ class NegociosActivosViewModel extends ChangeNotifier {
   }
 
   Future<void> addProspect(AddProspectDraft draft) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _addProspect(draft);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _addProspect(AddProspectDraft draft) async {
     final accion = _accionesDim.where((d) => d.label == draft.product);
     final idAccion = accion.isEmpty ? null : int.tryParse(accion.first.id);
     if (idAccion == null) {
@@ -433,6 +454,19 @@ class NegociosActivosViewModel extends ChangeNotifier {
 
     String? codGrupo;
     final existing = await _oportunidades.findCliente(draft.clientId);
+    if (existing.isError) {
+      // Sin saber si el cliente existe no se crea: podría duplicarse.
+      _tableBusy = false;
+      _showAddProspect = true;
+      final m = ApiErrorPresenter.present(
+        existing.errorOrNull,
+        fallback: 'No se pudo validar al cliente.',
+      );
+      _prospectErrorTitle = m.title;
+      _prospectError = m.message;
+      notifyListeners();
+      return;
+    }
     existing.when(
       ok: (c) => codGrupo = c?.codGrupo,
       err: (_) {},
@@ -494,6 +528,17 @@ class NegociosActivosViewModel extends ChangeNotifier {
   /// gestión a medias.
   Future<void> applyManagement(Opportunity updated,
       [VisitSchedule? visit]) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _applyManagement(updated, visit);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _applyManagement(Opportunity updated,
+      [VisitSchedule? visit]) async {
     _tableBusy = true;
     _editError = null;
     _editErrorTitle = null;
@@ -511,7 +556,10 @@ class NegociosActivosViewModel extends ChangeNotifier {
       }
       codGrupo = check.codGrupo;
     }
-    final before = selected;
+    // La fila que se editó, no "la primera" si se perdió la selección.
+    final sel = _selectedIndex;
+    final before =
+        (sel != null && sel >= 0 && sel < _rows.length) ? _rows[sel] : null;
     final result = await _oportunidades.updateGestion(
       updated,
       before: before,
@@ -625,6 +673,16 @@ class NegociosActivosViewModel extends ChangeNotifier {
   }
 
   Future<void> applyBulkManagement(List<Opportunity> bulk) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _applyBulkManagement(bulk);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _applyBulkManagement(List<Opportunity> bulk) async {
     _tableBusy = true;
     _editError = null;
     _editErrorTitle = null;
@@ -644,6 +702,9 @@ class NegociosActivosViewModel extends ChangeNotifier {
       _editError = m.message;
       _state = NegociosActivosUiState.editClient;
       notifyListeners();
+      // El guardado puede haber aplicado algunas filas antes de fallar: la
+      // tabla se recarga para no mostrar datos desfasados.
+      await reload();
       return;
     }
     _editError = null;

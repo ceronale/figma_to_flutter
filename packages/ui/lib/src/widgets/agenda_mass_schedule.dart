@@ -27,7 +27,8 @@ class AgendaMassSchedule extends StatefulWidget {
   final List<AgendaProspect> prospects;
   final List<AgendaEvent> events;
   final DateTime today;
-  final void Function(
+  /// Puede devolver un Future: mientras dura, el botón queda bloqueado.
+  final dynamic Function(
     DateTime day,
     List<AgendaMassSlot> slots,
     List<AgendaProspect> updatedProspects,
@@ -144,8 +145,10 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
     setState(_resetSelection);
   }
 
-  void _save() {
-    if (_selectedIds.isEmpty) return;
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_saving || _selectedIds.isEmpty) return;
     final slots = [
       for (final id in _selectedIds)
         (_slots[id] ?? AgendaMassSlot(prospectId: id, hour: 9)).copyWith(
@@ -158,11 +161,14 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
             ? p.copyWith(status: AgendaProspectStatus.agendado)
             : p,
     ];
-    widget.onSave(_selectedDay, slots, updated);
-    setState(() {
-      _prospects = updated;
-      _resetSelection();
-    });
+    setState(() => _saving = true);
+    try {
+      final dynamic r = widget.onSave(_selectedDay, slots, updated);
+      if (r is Future) await r;
+    } finally {
+      // Si el guardado falla, la selección se conserva para reintentar.
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -550,7 +556,8 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
             AppPrimaryButton(
               label: 'Guardar agenda',
               icon: Icons.save_outlined,
-              onPressed: _selectedIds.isEmpty ? null : _save,
+              loading: _saving,
+              onPressed: _selectedIds.isEmpty || _saving ? null : _save,
             ),
           ],
         ),
