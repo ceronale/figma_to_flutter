@@ -134,8 +134,19 @@ class EntraAuthService implements AuthService {
   );
   static const _completeFailed = BusinessFailure(
     'No se pudo completar el inicio de sesión con Microsoft. Inténtalo de nuevo.',
-    code: 401,
+    code: 502,
   );
+
+  /// Evita mapear fallos de MSAL a "Sesión no válida" (código 401).
+  static BusinessFailure _msalFailed(Object error) {
+    final raw = error.toString();
+    // MSAL suele incluir "invalid_client", "AADSTS…", etc.
+    final detail = raw.length > 240 ? '${raw.substring(0, 240)}…' : raw;
+    return BusinessFailure(
+      'Microsoft rechazó el inicio de sesión: $detail',
+      code: 502,
+    );
+  }
 
   /// `Bearer <jwt>` vigente (renueva en silencio) o `null`. Es el
   /// `TokenRefresher` de la sesión.
@@ -163,8 +174,8 @@ class EntraAuthService implements AuthService {
     final MsalAccount? account;
     try {
       account = await _msal.initialize();
-    } catch (_) {
-      return const Err(_completeFailed);
+    } catch (e) {
+      return Err(_msalFailed(e));
     }
     if (account == null) return const Ok(null);
 

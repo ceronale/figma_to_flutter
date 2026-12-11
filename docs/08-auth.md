@@ -37,7 +37,7 @@ Por defecto el login es **Microsoft Entra ID** (redirect a `login.microsoftonlin
 | `AUTH_MODE` | `entra` (default), `api` (dev: login por correo) u `off` (sin login: entra como `API_USER_ID`/`API_CARNET`, default ana.torres / OF-10421, sin "Cerrar sesión"; solo con la API en `APP_AUTH_ENABLED=false`). |
 | `ENTRA_TENANT_ID` | Default `0a4d4c81-3291-4ca2-bb8b-b84fe254f1a8`. |
 | `ENTRA_CLIENT_ID` | Default `6cc1dd7b-ceba-4d13-897f-da88396cf720`. |
-| `ENTRA_API_SCOPE` | Default `api://6cc1dd7b-ceba-4d13-897f-da88396cf720/default`. |
+| `ENTRA_API_SCOPE` | Default `api://6cc1dd7b-ceba-4d13-897f-da88396cf720/.default`. |
 | `ENTRA_REDIRECT_URI` | Default: origen actual en web (`Uri.base.origin`), `http://localhost:4200` fuera de web. |
 | `API_AUTH_TOKEN`, `API_USER_ID`, `API_CARNET` | Solo modo `api` / desarrollo. |
 
