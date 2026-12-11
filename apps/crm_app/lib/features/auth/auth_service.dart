@@ -205,3 +205,51 @@ class EntraAuthService implements AuthService {
     } catch (_) {}
   }
 }
+
+/// Login visible pero SIN validación de Microsoft (mientras la URL de
+/// producción no esté registrada en Azure): el botón "Inicia sesión" entra
+/// como el oficial de demostración, tomado de `dim-oficiales`.
+///
+/// Para activar Microsoft: usar [EntraAuthService] (`AUTH_MODE=entra`, o
+/// cambiar el default en `AuthConfig`) y descomentar la línea marcada abajo.
+class DemoAuthService implements AuthService {
+  DemoAuthService({
+    required OficialDirectory directory,
+    required String baseAuthorization,
+    required String demoEmail,
+  })  : _directory = directory,
+        _authorization = baseAuthorization,
+        _demoEmail = demoEmail.trim().toLowerCase();
+
+  final OficialDirectory _directory;
+  final String _authorization;
+  final String _demoEmail;
+
+  @override
+  Future<Result<Session>> signIn(String email) async {
+    // TODO(azure): validar con Microsoft cuando la URL esté registrada.
+    // await _entra.signIn(email); // <- redirige a login.microsoftonline.com
+
+    final found = await _directory.findByCorreo(_demoEmail);
+    return found.when(
+      ok: (o) => o == null
+          ? const Err(kEmailNotAuthorized)
+          : Ok(
+              Session(
+                authorization: _authorization,
+                userId: o.correo.trim().toLowerCase(),
+                carnetOficial: o.carnetOficial,
+                displayName: o.nomOficial.isEmpty ? o.correo : o.nomOficial,
+              ),
+            ),
+      err: Err.new,
+    );
+  }
+
+  /// Sin persistencia: cada visita pasa por el login (como con Microsoft).
+  @override
+  Future<Result<Session?>> restore() async => const Ok(null);
+
+  @override
+  Future<void> signOut({bool localOnly = false}) async {}
+}

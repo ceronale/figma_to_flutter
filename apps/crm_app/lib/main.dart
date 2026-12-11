@@ -58,20 +58,31 @@ class _CrmAppState extends State<CrmApp> {
     service: widget.authService ?? _defaultService(),
     session: _session,
     devSession: AuthConfig.devSession,
-    requiresEmail: !AuthConfig.usesMicrosoft,
+    requiresEmail: !AuthConfig.showsMicrosoftLogin,
   );
 
-  AuthService _defaultService() => AuthConfig.usesMicrosoft
-      ? _entra = EntraAuthService(
-          msal: createMsalClient(EntraConfig.fromEnvironment()),
-          directory: CatalogOficialDirectory(_loginApi.catalogRepository),
-          session: _session,
-        )
-      : ApiOficialAuthService(
-          directory: CatalogOficialDirectory(_loginApi.catalogRepository),
-          storage: SharedPrefsSessionStorage(),
-          baseAuthorization: AuthConfig.baseAuthorization,
-        );
+  AuthService _defaultService() {
+    final directory = CatalogOficialDirectory(_loginApi.catalogRepository);
+    if (AuthConfig.usesMicrosoft) {
+      return _entra = EntraAuthService(
+        msal: createMsalClient(EntraConfig.fromEnvironment()),
+        directory: directory,
+        session: _session,
+      );
+    }
+    if (AuthConfig.isDemo) {
+      return DemoAuthService(
+        directory: directory,
+        baseAuthorization: AuthConfig.baseAuthorization,
+        demoEmail: AuthConfig.demoUser,
+      );
+    }
+    return ApiOficialAuthService(
+      directory: directory,
+      storage: SharedPrefsSessionStorage(),
+      baseAuthorization: AuthConfig.baseAuthorization,
+    );
+  }
 
   @override
   void dispose() {
@@ -99,7 +110,7 @@ class _CrmAppState extends State<CrmApp> {
       home: AuthGate(
         viewModel: _auth,
         signedInBuilder: _buildAuthed,
-        microsoft: AuthConfig.usesMicrosoft,
+        microsoft: AuthConfig.showsMicrosoftLogin,
       ),
       builder: (context, child) {
         return AppFeedbackHost(

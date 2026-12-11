@@ -85,6 +85,7 @@ class _AppPrimaryButtonState extends State<AppPrimaryButton> {
               constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (widget.loading)
                     const SizedBox(

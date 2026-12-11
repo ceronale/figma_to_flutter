@@ -11,7 +11,9 @@ import 'crm_brand_assets.dart';
 
 /// Pantalla de inicio de sesión (solo presentación: no conoce la API).
 ///
-/// Valida el formato del correo y entrega [onSubmit] con el valor ya
+/// Foto de las torres a pantalla completa y un panel blanco de borde curvo
+/// con la bienvenida. Con [microsoft] solo hay un botón (la identidad la da
+/// Microsoft); si no, pide el correo, lo valida y entrega [onSubmit] ya
 /// recortado y en minúsculas. El estado (cargando, error, bloqueo por
 /// intentos) lo maneja quien la usa.
 class LoginScreen extends StatefulWidget {
@@ -24,7 +26,7 @@ class LoginScreen extends StatefulWidget {
     this.onDismissError,
     this.lockedSeconds = 0,
     this.initialEmail = '',
-    this.productName = 'Gestión de Negocios DESA',
+    this.productName = 'Portal de seguimiento analítico',
     this.microsoft = false,
   });
 
@@ -39,8 +41,8 @@ class LoginScreen extends StatefulWidget {
   final String initialEmail;
   final String productName;
 
-  /// Inicio de sesión con Microsoft: sin campo de correo (la identidad la
-  /// da Microsoft); [onSubmit] se llama con una cadena vacía.
+  /// Inicio de sesión con Microsoft: sin campo de correo; [onSubmit] se
+  /// llama con una cadena vacía.
   final bool microsoft;
 
   static const _wideBreakpoint = 900.0;
@@ -86,70 +88,172 @@ class _LoginScreenState extends State<LoginScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= LoginScreen._wideBreakpoint;
-          final form = _Form(
-            state: this,
-            compact: !wide,
-          );
-          if (wide) {
-            return Row(
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: _BrandPanel(productName: widget.productName),
+          final form = _Form(state: this);
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (wide)
+                // Desplazada a la derecha para que las torres queden al lado
+                // de la curva y no detrás del panel blanco.
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: 0,
+                  left: constraints.maxWidth * 0.1,
+                  child: const _Backdrop(alignment: Alignment.centerLeft),
+                )
+              else
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: _narrowPhotoHeight(constraints.maxHeight),
+                  child: const _Backdrop(alignment: Alignment(0.2, -0.3)),
                 ),
-                Expanded(
-                  flex: 4,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(
-                        AppSpacing.xl,
-                        (constraints.maxHeight * 0.3)
-                            .clamp(AppSpacing.xl, 280.0),
-                        AppSpacing.xl,
-                        AppSpacing.xl,
-                      ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 400),
-                        child: form,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          }
-          return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _BrandPanel(productName: widget.productName, compact: true),
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: form,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+              if (wide)
+                _widePanel(constraints, form)
+              else
+                _narrowPanel(constraints, form),
+            ],
           );
         },
       ),
     );
   }
+
+  static double _narrowPhotoHeight(double maxHeight) =>
+      (maxHeight * 0.34).clamp(160.0, 300.0);
+
+  /// Panel blanco con el borde derecho curvo; el contenido se centra en la
+  /// parte siempre visible (hasta donde llega la curva abajo).
+  Widget _widePanel(BoxConstraints c, Widget form) {
+    final panelWidth = c.maxWidth * _CurvedPanelClipper.topFraction;
+    final safeWidth = c.maxWidth * _CurvedPanelClipper.bottomFraction;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ClipPath(
+        clipper: const _CurvedPanelClipper(),
+        child: ColoredBox(
+          color: AppColors.surface,
+          child: SizedBox(
+            width: panelWidth,
+            height: c.maxHeight,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: safeWidth,
+                height: c.maxHeight,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      (c.maxHeight * 0.3).clamp(AppSpacing.xl, 280.0),
+                      AppSpacing.xl,
+                      AppSpacing.xl,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: form,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Foto arriba y hoja blanca de esquinas redondeadas debajo.
+  Widget _narrowPanel(BoxConstraints c, Widget form) {
+    const radius = 28.0;
+    final top = _narrowPhotoHeight(c.maxHeight) - radius;
+    return Positioned(
+      top: top,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.lg),
+                child: form,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Foto de fondo (con degradado de marca si el asset no carga).
+class _Backdrop extends StatelessWidget {
+  const _Backdrop({required this.alignment});
+
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Image.asset(
+        CrmBrandAssets.loginBackground,
+        package: 'ui',
+        fit: BoxFit.cover,
+        alignment: alignment,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, __, ___) => const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.primaryDeep, AppColors.primary],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Recorte del panel: arriba llega a [topFraction] del ancho de la pantalla,
+/// abajo a [bottomFraction], con una curva suave que abraza la foto.
+class _CurvedPanelClipper extends CustomClipper<Path> {
+  const _CurvedPanelClipper();
+
+  static const topFraction = 0.575;
+  static const bottomFraction = 0.43;
+
+  @override
+  Path getClip(Size size) {
+    // `size.width` es el ancho del panel (= topFraction del total).
+    final bottomX = size.width * (bottomFraction / topFraction);
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..quadraticBezierTo(bottomX, size.height * 0.38, bottomX, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
 class _Form extends StatelessWidget {
-  const _Form({required this.state, required this.compact});
+  const _Form({required this.state});
 
   final _LoginScreenState state;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -171,17 +275,24 @@ class _Form extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                'Bienvenido',
+                textAlign: TextAlign.center,
+                style: textTheme.titleLarge?.copyWith(
+                  color: AppColors.info,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
               Semantics(
                 header: true,
-                child: Text('Iniciar sesión', style: textTheme.headlineSmall),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                w.microsoft
-                    ? 'Usa tu cuenta corporativa de Microsoft.'
-                    : 'Ingresa con tu correo corporativo de oficial.',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                child: Text(
+                  w.productName,
+                  textAlign: TextAlign.center,
+                  style: textTheme.headlineSmall?.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -215,7 +326,7 @@ class _Form extends StatelessWidget {
                         : const SizedBox(width: double.infinity),
               ),
               if (!w.microsoft) ...[
-              AppTextField(
+                AppTextField(
                   label: 'Correo corporativo',
                   hint: 'nombre@empresa.com',
                   controller: state._email,
@@ -237,112 +348,19 @@ class _Form extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
               ],
-              AppPrimaryButton(
-                label: w.microsoft ? 'Iniciar sesión con Microsoft' : 'Continuar',
-                icon: w.microsoft ? Icons.login : Icons.arrow_forward,
-                loading: w.loading,
-                onPressed: locked ? null : state._submit,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.lock_outline,
-                    size: 14,
-                    color: AppColors.textMuted,
+              Center(
+                child: SizedBox(
+                  width: w.microsoft ? 168 : double.infinity,
+                  child: AppPrimaryButton(
+                    label: w.microsoft ? 'Inicia sesión' : 'Continuar',
+                    loading: w.loading,
+                    onPressed: locked ? null : state._submit,
                   ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      'Acceso solo para oficiales registrados. Tu sesión se '
-                      'cierra al salir o al expirar.',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _BrandPanel extends StatelessWidget {
-  const _BrandPanel({required this.productName, this.compact = false});
-
-  final String productName;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final logo = Semantics(
-      label: 'Mercantil',
-      excludeSemantics: true,
-      child: Image.asset(
-        CrmBrandAssets.logoMercantilFull,
-        package: 'ui',
-        height: compact ? 30 : 40,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-      ),
-    );
-
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.primaryDeep, AppColors.primary],
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? AppSpacing.lg : AppSpacing.xxl,
-          vertical: compact ? AppSpacing.xl : AppSpacing.xxl,
-        ),
-        child: compact
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  logo,
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    productName,
-                    style: textTheme.titleMedium?.copyWith(
-                      color: AppColors.surface,
-                    ),
-                  ),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  logo,
-                  const Spacer(),
-                  Text(
-                    'Tu cartera,\nclara y al día.',
-                    style: textTheme.displaySmall?.copyWith(
-                      color: AppColors.surface,
-                      fontWeight: FontWeight.w300,
-                      height: 1.15,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    productName,
-                    style: textTheme.titleMedium?.copyWith(
-                      color: AppColors.surface.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  const Spacer(),
-                ],
-              ),
       ),
     );
   }

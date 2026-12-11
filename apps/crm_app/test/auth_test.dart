@@ -379,7 +379,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(find.text('Bienvenido'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'otro@example.com');
       await tester.tap(find.text('Continuar'));
@@ -394,8 +394,33 @@ void main() {
 
       await tester.tap(find.text('Salir'));
       await tester.pumpAndSettle();
-      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(find.text('Bienvenido'), findsOneWidget);
       expect(find.text('Hola Ana Torres'), findsNothing);
+    });
+  });
+  group('DemoAuthService', () {
+    test('entra como el oficial demo sin pasar por Microsoft', () async {
+      final service = DemoAuthService(
+        directory: _Directory([_ana]),
+        baseAuthorization: 'Bearer local',
+        demoEmail: ' ANA@example.com ',
+      );
+      final r = await service.signIn('');
+      final s = r.valueOrNull!;
+      expect(s.userId, 'ana@example.com');
+      expect(s.carnetOficial, 'OF-1');
+      expect(s.authorization, 'Bearer local');
+      expect((await service.restore()).valueOrNull, isNull);
+    });
+
+    test('si el oficial demo no existe, rechaza', () async {
+      final service = DemoAuthService(
+        directory: _Directory(const []),
+        baseAuthorization: 'Bearer local',
+        demoEmail: 'nadie@x.com',
+      );
+      expect(
+          isEmailNotAuthorized((await service.signIn('')).errorOrNull), isTrue);
     });
   });
 }

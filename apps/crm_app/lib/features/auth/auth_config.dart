@@ -3,20 +3,25 @@ import 'package:flutter/foundation.dart';
 
 /// Configuración pública del login (solo `--dart-define`; sin secretos).
 abstract final class AuthConfig {
-  /// `entra` (por defecto): inicio de sesión con Microsoft Entra ID.
-  /// `api`: solo desarrollo; valida el correo contra `dim-oficiales` (sin
-  /// contraseña), hay que pedirlo explícitamente con `--dart-define`.
-  static const mode =
-      String.fromEnvironment('AUTH_MODE', defaultValue: 'entra');
+  /// - `demo` (por defecto): muestra el login (botón "Inicia sesión") pero NO
+  ///   valida con Microsoft; entra como el oficial de demostración. Mientras
+  ///   la URL de producción no esté registrada en Azure.
+  /// - `entra`: login real con Microsoft Entra ID (redirect + Bearer JWT).
+  /// - `api`: solo desarrollo; valida el correo contra `dim-oficiales`.
+  /// - `off`: sin pantalla de login (entra directo como el oficial demo).
+  static const mode = String.fromEnvironment('AUTH_MODE', defaultValue: 'demo');
 
-  /// `off`: login apagado (pruebas con la API sin auth). Entra directo como el
-  /// oficial de demostración y oculta "Cerrar sesión". Solo mientras la API
-  /// tenga `APP_AUTH_ENABLED=false`; para reactivar basta quitar el define.
   static bool get isOff => mode == 'off';
+
+  static bool get isDemo => mode == 'demo';
 
   static bool get usesMicrosoft => mode == 'entra';
 
-  static const _offUser = String.fromEnvironment(
+  /// El login muestra solo el botón (sin campo de correo).
+  static bool get showsMicrosoftLogin => usesMicrosoft || isDemo;
+
+  /// Oficial con el que entran los modos `demo` y `off`.
+  static const demoUser = String.fromEnvironment(
     'API_USER_ID',
     defaultValue: 'ana.torres@example.com',
   );
@@ -32,7 +37,7 @@ abstract final class AuthConfig {
     if (usesMicrosoft) return '';
     const token = String.fromEnvironment('API_AUTH_TOKEN');
     if (token.isNotEmpty) return token;
-    return (kReleaseMode && !isOff) ? '' : 'Bearer local';
+    return (kReleaseMode && !isOff && !isDemo) ? '' : 'Bearer local';
   }
 
   /// Sesión fija de desarrollo (`API_USER_ID` + `API_CARNET`): omite el login.
@@ -42,9 +47,9 @@ abstract final class AuthConfig {
       const token = String.fromEnvironment('API_AUTH_TOKEN');
       return Session(
         authorization: token.isNotEmpty ? token : 'Bearer local',
-        userId: _offUser,
+        userId: demoUser,
         carnetOficial: _offCarnet,
-        displayName: _offUser,
+        displayName: demoUser,
       );
     }
     if (kReleaseMode) return null;

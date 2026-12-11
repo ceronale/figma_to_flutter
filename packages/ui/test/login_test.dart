@@ -122,10 +122,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNothing);
-      expect(
-          find.text('Usa tu cuenta corporativa de Microsoft.'), findsOneWidget);
+      expect(find.text('Portal de seguimiento analítico'), findsOneWidget);
 
-      await tester.tap(find.text('Iniciar sesión con Microsoft'));
+      await tester.tap(find.text('Inicia sesión'));
       await tester.pumpAndSettle();
       expect(sent, ['']);
     });
@@ -136,7 +135,7 @@ void main() {
       await tester.pumpWidget(_wrap(LoginScreen(onSubmit: (_) {})));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(find.text('Bienvenido'), findsOneWidget);
     });
   });
 

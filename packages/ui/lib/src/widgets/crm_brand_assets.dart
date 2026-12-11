@@ -7,4 +7,7 @@ abstract final class CrmBrandAssets {
 
   /// Solo marca 100 (compacta).
   static const logoMercantilMark = 'assets/logo_mercantil_mark.png';
+
+  /// Foto de las torres Mercantil (fondo del login), JPG optimizado.
+  static const loginBackground = 'assets/login_bg.jpg';
 }
