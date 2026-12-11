@@ -4,7 +4,7 @@ services:
       context: .
       args:
         API_BASE: /sistematica
-        AUTH_MODE: ${AUTH_MODE:-demo}   # demo | api | entra | off (ver docs/08-auth.md)
+        AUTH_MODE: ${AUTH_MODE:-entra}   # entra = login Microsoft real (default) (ver docs/08-auth.md)
         # EXTRA_DART_DEFINES: "--dart-define=ENTRA_CLIENT_ID=... --dart-define=ENTRA_TENANT_ID=..."
     image: crm-web:latest
     ports:

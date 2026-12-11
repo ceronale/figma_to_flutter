@@ -10,7 +10,7 @@ FROM ghcr.io/cirruslabs/flutter:${FLUTTER_VERSION} AS build
 
 # Se hornean en el JS en tiempo de build (--dart-define). Para cambiarlos hay que reconstruir.
 ARG API_BASE=/sistematica
-ARG AUTH_MODE=demo
+ARG AUTH_MODE=entra
 # Extras opcionales, p. ej. "--dart-define=ENTRA_CLIENT_ID=... --dart-define=ENTRA_TENANT_ID=..."
 ARG EXTRA_DART_DEFINES=""
 
