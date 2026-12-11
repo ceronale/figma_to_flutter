@@ -267,7 +267,8 @@ class OportunidadesAppRepository implements OportunidadesDataSource {
         for (final p in items) {
           final bs = (p.saldoBs ?? '').trim();
           final usd = (p.saldoUsd ?? '').trim();
-          final hasUsd = usd.isNotEmpty && usd != '0' && usd != '0.0';
+          final hasUsd =
+              usd.isNotEmpty && (AppInput.parseAmount(usd) ?? 0) != 0;
           final cod = (p.codTipoProduc ?? '').trim();
           final title = productNames[cod] ?? _posicionProductLabel(cod);
           bank.add(

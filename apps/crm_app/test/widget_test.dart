@@ -257,16 +257,19 @@ void main() {
       find.byType(TextField).first,
       'torres',
     );
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.pumpAndSettle();
     expect(find.text('Daniel Torres'), findsWidgets);
     expect(find.text('Valeria Gómez'), findsNothing);
 
     await tester.enterText(find.byType(TextField).first, '19884556');
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.pumpAndSettle();
     expect(find.text('Valeria Gómez'), findsWidgets);
     expect(find.text('Daniel Torres'), findsNothing);
 
     await tester.enterText(find.byType(TextField).first, 'gomez');
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.pumpAndSettle();
     expect(find.text('Valeria Gómez'), findsWidgets);
   });
@@ -292,6 +295,7 @@ void main() {
   testWidgets('empty search shows empty state', (tester) async {
     await pumpApp(tester);
     await tester.enterText(find.byType(TextField).first, 'zzz-no-match');
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.pumpAndSettle();
     expect(find.text('Sin resultados'), findsOneWidget);
     expect(find.textContaining('Prueba otra búsqueda'), findsOneWidget);

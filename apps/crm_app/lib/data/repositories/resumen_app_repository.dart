@@ -77,8 +77,7 @@ class ResumenAppRepository implements ResumenDataSource {
 
     for (final dto in rows) {
       final rawAccion = (dto.accionComerc ?? '').trim();
-      final accion =
-          rawAccion.isEmpty ? DataDefaults.accionLabel : rawAccion;
+      final accion = rawAccion.isEmpty ? DataDefaults.accionLabel : rawAccion;
       final bucket = byAccion.putIfAbsent(accion, () => <int, int>{});
       final idStatus = dto.idStatus;
       final stage = idStatus == null ? null : StatusRules.stageOf(idStatus);
@@ -124,13 +123,13 @@ class ResumenAppRepository implements ResumenDataSource {
     for (final r in rows) {
       final raw = (r.mtoOport ?? '').trim();
       if (raw.isEmpty) continue;
-      sum += double.tryParse(raw.replaceAll(',', '')) ?? 0;
+      sum += AppInput.parseAmount(raw) ?? 0;
     }
     return sum.toString();
   }
 
   static String _formatMonto(String raw) {
-    final n = double.tryParse(raw.replaceAll(',', ''));
+    final n = AppInput.parseAmount(raw);
     if (n == null) return raw;
     if (n == n.roundToDouble()) return n.toInt().toString();
     return n.toStringAsFixed(2);

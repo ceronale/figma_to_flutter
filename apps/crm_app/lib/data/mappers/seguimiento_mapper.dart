@@ -50,8 +50,11 @@ FormularioPatchRequest patchFromOpportunity(
   final nomContacto =
       o.companyContact.trim().isEmpty ? null : o.companyContact.trim();
   final coment = o.comments.trim().isEmpty ? null : o.comments.trim();
-  final mtoOport =
-      o.amountAchieved.trim().isEmpty ? null : o.amountAchieved.trim();
+  // La API espera el monto como texto decimal con punto ("100.50"): "12,5"
+  // se convierte; si no se puede interpretar se envía tal cual y la API valida.
+  final mtoOport = o.amountAchieved.trim().isEmpty
+      ? null
+      : (AppInput.normalizeAmount(o.amountAchieved) ?? o.amountAchieved.trim());
 
   // Sin [before], o si status+esp no cambiaron: solo meta.
   if (statusUnchanged &&
