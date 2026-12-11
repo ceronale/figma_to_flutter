@@ -316,7 +316,7 @@ void main() {
     expect(find.byType(AppSearchField), findsOneWidget);
     expect(find.byTooltip('Filtro'), findsOneWidget);
     expect(find.text('María Fernández'), findsWidgets);
-    expect(find.text('45000'), findsOneWidget);
+    expect(find.text('45.000,00'), findsOneWidget);
     expect(find.text('Valeria Gómez'), findsNothing);
   });
 

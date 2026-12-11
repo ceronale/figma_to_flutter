@@ -2,6 +2,7 @@ import 'package:design_tokens/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../models/opportunity.dart';
+import '../utils/app_input.dart';
 import 'app_icon_action.dart';
 import 'responsive_scope.dart';
 import 'status_chip.dart';
@@ -242,7 +243,9 @@ class _OpportunityRowState extends State<OpportunityRow> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      o.amountAchieved.isEmpty ? '—' : o.amountAchieved,
+                      o.amountAchieved.isEmpty
+                          ? '—'
+                          : AppInput.formatMoney(o.amountAchieved),
                       style: textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),

@@ -15,6 +15,7 @@ class AppMonthCalendar extends StatelessWidget {
     this.onNextMonth,
     this.onSelectDay,
     this.expandToHeight = true,
+    this.isDayEnabled,
   });
 
   final DateTime month;
@@ -25,6 +26,9 @@ class AppMonthCalendar extends StatelessWidget {
   final VoidCallback? onPrevMonth;
   final VoidCallback? onNextMonth;
   final ValueChanged<DateTime>? onSelectDay;
+
+  /// Si devuelve false, el día se ve apagado y no se puede elegir.
+  final bool Function(DateTime day)? isDayEnabled;
 
   /// Si false, usa alto natural de celdas (evita calendario “chato” en paneles).
   final bool expandToHeight;
@@ -113,8 +117,13 @@ class AppMonthCalendar extends StatelessWidget {
                             marked: cells[row * 7 + col] != null &&
                                 _marked(cells[row * 7 + col]!),
                             compact: expandRows,
+                            enabled: cells[row * 7 + col] == null ||
+                                (isDayEnabled?.call(cells[row * 7 + col]!) ??
+                                    true),
                             onTap: cells[row * 7 + col] == null ||
-                                    onSelectDay == null
+                                    onSelectDay == null ||
+                                    !(isDayEnabled?.call(cells[row * 7 + col]!) ??
+                                        true)
                                 ? null
                                 : () => onSelectDay!(cells[row * 7 + col]!),
                           ),
@@ -171,6 +180,7 @@ class _DayCell extends StatelessWidget {
     required this.isToday,
     required this.marked,
     this.compact = false,
+    this.enabled = true,
     this.onTap,
   });
 
@@ -179,6 +189,7 @@ class _DayCell extends StatelessWidget {
   final bool isToday;
   final bool marked;
   final bool compact;
+  final bool enabled;
   final VoidCallback? onTap;
 
   @override
@@ -209,7 +220,11 @@ class _DayCell extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
                   fontSize: compact ? 11 : 12,
-                  color: selected ? AppColors.surface : AppColors.textPrimary,
+                  color: selected
+                      ? AppColors.surface
+                      : enabled
+                          ? AppColors.textPrimary
+                          : AppColors.textMuted.withValues(alpha: 0.45),
                 ),
           ),
         ),

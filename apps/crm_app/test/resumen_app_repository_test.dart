@@ -48,7 +48,7 @@ void main() {
       ('Total clientes', '9'),
       ('Gestiones realizadas', '3'),
       ('Negocio logrado', '1'),
-      ('Oportunidad (\$)', '\$125000'),
+      ('Oportunidad (\$)', '\$125.000,00'),
     ]);
 
     final captar = snap.funnel.firstWhere((r) => r.action == 'Captar fondos');

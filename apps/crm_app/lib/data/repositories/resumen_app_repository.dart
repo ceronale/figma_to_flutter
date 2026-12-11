@@ -131,7 +131,6 @@ class ResumenAppRepository implements ResumenDataSource {
   static String _formatMonto(String raw) {
     final n = AppInput.parseAmount(raw);
     if (n == null) return raw;
-    if (n == n.roundToDouble()) return n.toInt().toString();
-    return n.toStringAsFixed(2);
+    return AppInput.formatMoney(raw);
   }
 }

@@ -69,33 +69,25 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
     return cod ?? editing.clientName;
   }();
 
-  late final DateTime _initialDay = AgendaDate.dateOnly(
-    _editing?.start ?? widget.initialDay,
-  );
+  DateTime get _now => widget.now ?? DateTime.now();
+
+  /// Editar: el día de la cita. Crear: el primer día agendable (no pasado,
+  /// no sábado ni domingo).
+  late final DateTime _initialDay = _editing != null
+      ? AgendaDate.dateOnly(_editing.start)
+      : AgendaDate.nextBookableDay(widget.initialDay, _now);
   late final int _initialStartHour =
       (_editing?.start.hour ?? widget.initialHour).clamp(8, 16);
-  late final int _initialEndHour = () {
-    final editing = widget.editingEvent;
-    if (editing != null) {
-      final h = editing.end.hour;
-      if (h > _initialStartHour) return h.clamp(9, 17);
-    }
-    return (_initialStartHour + 1).clamp(9, 17);
-  }();
   late final String _initialTopic = () {
     final topic = widget.editingEvent?.topic.trim() ?? '';
     return topic.isNotEmpty ? topic : 'Seguimiento comercial';
   }();
-  late final String _initialNotes = _editing?.notes ?? '';
 
   late String? _client = _initialClient;
   late DateTime _day = _initialDay;
   late int _startHour = _initialStartHour;
-  late int _endHour = _initialEndHour;
   late final TextEditingController _topicCtrl =
       TextEditingController(text: _initialTopic);
-  late final TextEditingController _notesCtrl =
-      TextEditingController(text: _initialNotes);
   String? _error;
   bool _attempted = false;
 
@@ -103,15 +95,11 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
   void initState() {
     super.initState();
     _topicCtrl.addListener(_onFieldChanged);
-    _notesCtrl.addListener(_onFieldChanged);
   }
 
   @override
   void dispose() {
     _topicCtrl
-      ..removeListener(_onFieldChanged)
-      ..dispose();
-    _notesCtrl
       ..removeListener(_onFieldChanged)
       ..dispose();
     super.dispose();
@@ -125,9 +113,7 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
       _client != _initialClient ||
       !AgendaDate.isSameDay(_day, _initialDay) ||
       _startHour != _initialStartHour ||
-      _endHour != _initialEndHour ||
-      _topicCtrl.text.trim() != _initialTopic ||
-      _notesCtrl.text.trim() != _initialNotes;
+      _topicCtrl.text.trim() != _initialTopic;
 
   String? get _clientError =>
       _attempted ? AppInput.validateSelect(_client) : null;
@@ -136,11 +122,6 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
         _topicCtrl.text,
         required: _attempted,
       );
-  String? get _notesError => AppInput.validate(
-        AppInputKind.comments,
-        _notesCtrl.text,
-      );
-
   bool get _fieldsValid =>
       AppInput.validateSelect(_client) == null &&
       AppInput.validate(
@@ -148,8 +129,7 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
             _topicCtrl.text,
             required: true,
           ) ==
-          null &&
-      AppInput.validate(AppInputKind.comments, _notesCtrl.text) == null;
+          null;
 
   bool get _canSubmit {
     // Errores de campo se muestran al pulsar; aquí solo bloquea editar sin cambios.
@@ -177,15 +157,15 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
     });
     if (!_fieldsValid) return;
     if (widget.isEditing && !_hasChanges) return;
-    if (_endHour <= _startHour) {
-      setState(() => _error = 'La hora fin debe ser posterior al inicio.');
-      return;
-    }
     final changedSlot = !widget.isEditing ||
         !AgendaDate.isSameDay(_day, _initialDay) ||
         _startHour != _initialStartHour;
     final start = DateTime(_day.year, _day.month, _day.day, _startHour);
-    if (changedSlot && AgendaDate.isPast(start, widget.now ?? DateTime.now())) {
+    if (changedSlot && !AgendaDate.isBusinessDay(_day)) {
+      setState(() => _error = 'No se puede agendar sábados ni domingos.');
+      return;
+    }
+    if (changedSlot && AgendaDate.isPast(start, _now)) {
       setState(
         () => _error =
             'No se puede agendar en una fecha u hora que ya pasó. Elige otra.',
@@ -204,10 +184,9 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
       final dynamic r = widget.onConfirm?.call(
         AgendaEventDraft(
           start: DateTime(_day.year, _day.month, _day.day, _startHour),
-          end: DateTime(_day.year, _day.month, _day.day, _endHour),
+          end: DateTime(_day.year, _day.month, _day.day, _startHour + 1),
           clientName: _client!.trim(),
           topic: _topicCtrl.text.trim(),
-          notes: _notesCtrl.text.trim(),
         ),
       );
       if (r is Future) await r;
@@ -218,7 +197,14 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
 
   @override
   Widget build(BuildContext context) {
-    final dayChoices = AgendaDate.weekDays(AgendaDate.weekStart(_day));
+    // Solo lunes a viernes y desde hoy (el día original de una cita a editar
+    // se conserva aunque ya haya pasado).
+    final dayChoices = [
+      for (final d in AgendaDate.weekDays(AgendaDate.weekStart(_day)))
+        if (AgendaDate.isBookableDay(d, _now) ||
+            AgendaDate.isSameDay(d, _initialDay))
+          d,
+    ];
     final editing = widget.isEditing;
 
     return CallbackShortcuts(
@@ -300,78 +286,43 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                             },
                           ),
                           const SizedBox(height: AppSpacing.md),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: AppSelectField<int>(
-                                  label: 'Inicio',
-                                  value: _startHour,
-                                  items: [
-                                    for (final h in AgendaDate.hours)
-                                      DropdownMenuItem(
-                                        value: h,
-                                        child: Text(AgendaDate.hourLabel(h)),
-                                      ),
-                                  ],
-                                  onChanged: (v) {
-                                    if (v == null) return;
-                                    setState(() {
-                                      _startHour = v;
-                                      if (_endHour <= _startHour) {
-                                        _endHour =
-                                            (_startHour + 1).clamp(9, 17);
-                                      }
-                                      _error = null;
-                                    });
-                                  },
+                          AppSelectField<int>(
+                            label: 'Hora',
+                            value: _startHour,
+                            items: [
+                              for (final h in AgendaDate.hours)
+                                DropdownMenuItem(
+                                  value: h,
+                                  // Horas que ya pasaron no se pueden elegir (salvo la
+                                  // original de la cita que se edita).
+                                  enabled: !AgendaDate.isPast(
+                                        DateTime(_day.year, _day.month,
+                                            _day.day, h),
+                                        _now,
+                                      ) ||
+                                      (widget.isEditing &&
+                                          AgendaDate.isSameDay(_day, _initialDay) &&
+                                          h == _initialStartHour),
+                                  child: Text(AgendaDate.hourLabel(h)),
                                 ),
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: AppSelectField<int>(
-                                  label: 'Fin',
-                                  value: _endHour,
-                                  items: [
-                                    for (final h in [
-                                      ...AgendaDate.hours
-                                          .where((h) => h > _startHour),
-                                      17,
-                                    ])
-                                      DropdownMenuItem(
-                                        value: h,
-                                        child: Text(AgendaDate.hourLabel(h)),
-                                      ),
-                                  ],
-                                  onChanged: (v) {
-                                    if (v == null) return;
-                                    setState(() {
-                                      _endHour = v;
-                                      _error = null;
-                                    });
-                                  },
-                                ),
-                              ),
                             ],
-                          ),
-                          const SizedBox(height: AppSpacing.md),
+                            onChanged: (v) {
+                              if (v == null) return;
+                              setState(() {
+                                _startHour = v;
+                                _error = null;
+                              });
+                            },
+                          ),                          const SizedBox(height: AppSpacing.md),
                           AppTextField(
                             label: 'Motivo / tema',
                             kind: AppInputKind.text,
                             controller: _topicCtrl,
                             errorText: _topicError,
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          AppTextField(
-                            label: 'Notas adicionales (opcional)',
-                            kind: AppInputKind.comments,
-                            controller: _notesCtrl,
-                            errorText: _notesError,
-                            maxLines: 4,
-                            minLines: 3,
-                          ),
                           const SizedBox(height: AppSpacing.sm),
                           Text(
-                            'Hora fin, motivo y notas aún no se guardan en el servidor: solo se conservan fecha, hora de inicio y cliente.',
+                            'El motivo aún no se guarda en el servidor: se conservan fecha, hora y cliente.',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           if (_error != null) ...[

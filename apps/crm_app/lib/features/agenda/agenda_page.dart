@@ -99,6 +99,7 @@ class _AgendaPageState extends State<AgendaPage> {
                       prospects: vm.prospects,
                       events: vm.events,
                       today: vm.today,
+                      now: vm.now,
                       onSave: vm.saveMass,
                     )
                   : _weekBody(vm),
@@ -142,8 +143,13 @@ class _AgendaPageState extends State<AgendaPage> {
           onPrevWeek: vm.previousWeek,
           onNextWeek: vm.nextWeek,
           onSelectDay: vm.selectDay,
-          onSchedule: () => vm.openReserve(day: vm.selectedDay, hour: 9),
+          onSchedule: () => vm.openReserve(day: vm.selectedDay),
           onSlotTap: (d, h) => vm.openReserve(day: d, hour: h),
+          slotEnabled: (d, h) => !AgendaDate.isPast(
+                DateTime(d.year, d.month, d.day, h),
+                vm.now,
+              ) &&
+              AgendaDate.isBusinessDay(d),
           onEventMoved: vm.moveEvent,
           onEventTap: vm.openEdit,
         );

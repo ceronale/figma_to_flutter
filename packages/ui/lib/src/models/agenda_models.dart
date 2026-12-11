@@ -53,18 +53,20 @@ class AgendaMassSlot {
   const AgendaMassSlot({
     required this.prospectId,
     required this.hour,
-    this.notes = '',
+    this.topic = '',
   });
 
   final String prospectId;
   final int hour;
-  final String notes;
 
-  AgendaMassSlot copyWith({int? hour, String? notes}) {
+  /// Motivo de la visita (vacío = el predeterminado del repositorio).
+  final String topic;
+
+  AgendaMassSlot copyWith({int? hour, String? topic}) {
     return AgendaMassSlot(
       prospectId: prospectId,
       hour: hour ?? this.hour,
-      notes: notes ?? this.notes,
+      topic: topic ?? this.topic,
     );
   }
 }
@@ -209,9 +211,27 @@ abstract final class AgendaDate {
 
   static DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  /// La hora de [start] ya pasó respecto a [now] (la hora en curso aún vale).
-  static bool isPast(DateTime start, DateTime now) =>
-      start.isBefore(DateTime(now.year, now.month, now.day, now.hour));
+  /// Lunes a viernes (no se agenda sábados ni domingos).
+  static bool isBusinessDay(DateTime d) =>
+      d.weekday != DateTime.saturday && d.weekday != DateTime.sunday;
+
+  /// Día en el que se puede agendar: laborable y no anterior a hoy.
+  static bool isBookableDay(DateTime d, DateTime now) =>
+      isBusinessDay(d) && !dateOnly(d).isBefore(dateOnly(now));
+
+  /// Primer día agendable desde [from] (hoy o después, lunes a viernes).
+  static DateTime nextBookableDay(DateTime from, DateTime now) {
+    var d = dateOnly(from);
+    final today = dateOnly(now);
+    if (d.isBefore(today)) d = today;
+    while (!isBusinessDay(d)) {
+      d = DateTime(d.year, d.month, d.day + 1);
+    }
+    return d;
+  }
+
+  /// [start] ya pasó respecto a [now] (un horario que ya empezó no se agenda).
+  static bool isPast(DateTime start, DateTime now) => start.isBefore(now);
 
   /// Lunes 00:00 de la semana que contiene [d].
   static DateTime weekStart(DateTime d) {

@@ -22,11 +22,15 @@ class AgendaMassSchedule extends StatefulWidget {
     required this.events,
     required this.today,
     required this.onSave,
+    this.now,
   });
 
   final List<AgendaProspect> prospects;
   final List<AgendaEvent> events;
   final DateTime today;
+
+  /// Reloj con hora (inyectable). Por defecto, [today] a medianoche.
+  final DateTime? now;
   /// Puede devolver un Future: mientras dura, el botón queda bloqueado.
   final dynamic Function(
     DateTime day,
@@ -42,11 +46,20 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
   late List<AgendaProspect> _prospects = List.of(widget.prospects);
   final _selectedIds = <String>{};
   final _slots = <String, AgendaMassSlot>{};
-  final _noteCtrls = <String, TextEditingController>{};
+  final _topicCtrls = <String, TextEditingController>{};
 
   late DateTime _month =
       DateTime(widget.today.year, widget.today.month);
-  late DateTime _selectedDay = AgendaDate.dateOnly(widget.today);
+  DateTime get _now => widget.now ?? widget.today;
+
+  /// Primer día agendable (no pasado, no sábado ni domingo).
+  late DateTime _selectedDay =
+      AgendaDate.nextBookableDay(widget.today, _now);
+
+  bool _hourEnabled(int h) => !AgendaDate.isPast(
+        DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day, h),
+        _now,
+      );
 
   int _tab = 1; // Sin Agendar por defecto
   String _query = '';
@@ -70,7 +83,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
     _searchCtrl.dispose();
     _clientScrollCtrl.dispose();
     _slotsScrollCtrl.dispose();
-    for (final c in _noteCtrls.values) {
+    for (final c in _topicCtrls.values) {
       c.dispose();
     }
     super.dispose();
@@ -119,15 +132,16 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
       if (_selectedIds.contains(id)) {
         _selectedIds.remove(id);
         _slots.remove(id);
-        _noteCtrls.remove(id)?.dispose();
+        _topicCtrls.remove(id)?.dispose();
       } else {
         _selectedIds.add(id);
-        final hour = 9 + (_selectedIds.length - 1);
-        _slots[id] = AgendaMassSlot(
-          prospectId: id,
-          hour: hour.clamp(8, 16),
-        );
-        _noteCtrls[id] = TextEditingController();
+        var hour = (9 + (_selectedIds.length - 1)).clamp(8, 16);
+        // Si hoy esa hora ya pasó, se propone la siguiente libre.
+        while (hour < AgendaDate.lastHour && !_hourEnabled(hour)) {
+          hour++;
+        }
+        _slots[id] = AgendaMassSlot(prospectId: id, hour: hour);
+        _topicCtrls[id] = TextEditingController(text: 'Seguimiento comercial');
       }
     });
   }
@@ -135,10 +149,10 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
   void _resetSelection() {
     _selectedIds.clear();
     _slots.clear();
-    for (final c in _noteCtrls.values) {
+    for (final c in _topicCtrls.values) {
       c.dispose();
     }
-    _noteCtrls.clear();
+    _topicCtrls.clear();
   }
 
   void _clearSelection() {
@@ -152,7 +166,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
     final slots = [
       for (final id in _selectedIds)
         (_slots[id] ?? AgendaMassSlot(prospectId: id, hour: 9)).copyWith(
-          notes: _noteCtrls[id]?.text.trim() ?? '',
+          topic: _topicCtrls[id]?.text.trim() ?? '',
         ),
     ];
     final updated = [
@@ -405,6 +419,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                     selectedDay: _selectedDay,
                     today: widget.today,
                     markedDays: _markedDays,
+                    isDayEnabled: (d) => AgendaDate.isBookableDay(d, _now),
                     onPrevMonth: () => setState(() {
                       _month = DateTime(_month.year, _month.month - 1);
                     }),
@@ -499,6 +514,7 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                               for (final h in AgendaDate.hours)
                                 DropdownMenuItem(
                                   value: h,
+                                  enabled: _hourEnabled(h),
                                   child: Text(AgendaDate.hourLabel(h)),
                                 ),
                             ],
@@ -511,10 +527,9 @@ class _AgendaMassScheduleState extends State<AgendaMassSchedule> {
                           ),
                           const SizedBox(height: AppSpacing.sm),
                           AppTextField(
-                            label: 'Notas (opcional)',
-                            hint: 'Agregar notas…',
-                            kind: AppInputKind.comments,
-                            controller: _noteCtrls[p.id],
+                            label: 'Motivo / tema',
+                            kind: AppInputKind.text,
+                            controller: _topicCtrls[p.id],
                           ),
                         ],
                       ),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../models/client_bank_product.dart';
 import '../models/negocios_activos_ui_state.dart';
 import '../models/opportunity.dart';
+import '../utils/app_input.dart';
 import 'app_close_button.dart';
 import 'app_overlay_focus.dart';
 import 'app_secondary_button.dart';
@@ -434,7 +435,7 @@ class _CommercialProductTile extends StatelessWidget {
             if (row.amountAchieved.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Monto logrado: ${row.amountAchieved}',
+                'Monto logrado: ${AppInput.formatMoney(row.amountAchieved)}',
                 style: textTheme.bodySmall,
               ),
             ],

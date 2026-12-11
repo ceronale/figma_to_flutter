@@ -158,9 +158,22 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
     notifyListeners();
   }
 
+  /// Primera hora libre y no pasada de [day] (9 si no hay ninguna).
+  int _firstFreeHour(DateTime day) {
+    for (final h in AgendaDate.hours) {
+      final start = DateTime(day.year, day.month, day.day, h);
+      if (!AgendaDate.isPast(start, now) && !_hasSlotConflict(start)) return h;
+    }
+    return 9;
+  }
+
   void openReserve({DateTime? day, int? hour}) {
-    if (day != null) _selectedDay = AgendaDate.dateOnly(day);
-    _draftHour = hour ?? 9;
+    // Nunca se abre en un día pasado ni en fin de semana: salta al siguiente.
+    final target = AgendaDate.nextBookableDay(day ?? _selectedDay, now);
+    _selectedDay = target;
+    _draftHour = (day == null || hour == null || target != AgendaDate.dateOnly(day))
+        ? _firstFreeHour(target)
+        : hour;
     _editing = null;
     _state = AgendaUiState.agendaReserve;
     notifyListeners();
@@ -211,6 +224,13 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
   Future<void> _saveEvent(AgendaEventDraft draft) async {
     final editing = _editing;
     final moved = editing == null || !editing.start.isAtSameMomentAs(draft.start);
+    if (moved && !AgendaDate.isBusinessDay(draft.start)) {
+      _feedback.warning(
+        'No se puede agendar sábados ni domingos.',
+        title: 'Horario no válido',
+      );
+      return;
+    }
     if (moved && AgendaDate.isPast(draft.start, now)) {
       _feedback.warning(
         'No se puede agendar en una fecha u hora que ya pasó.',
@@ -278,6 +298,13 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
     final duration = event.end.difference(event.start);
     final start =
         DateTime(day.year, day.month, day.day, hour, event.start.minute);
+    if (!AgendaDate.isBusinessDay(start)) {
+      _feedback.warning(
+        'No se puede mover una cita a sábado o domingo.',
+        title: 'Horario no válido',
+      );
+      return;
+    }
     if (AgendaDate.isPast(start, now)) {
       _feedback.warning(
         'No se puede mover una cita a una fecha u hora que ya pasó.',
@@ -417,6 +444,9 @@ class AgendaViewModel extends ChangeNotifier with DisposeSafeNotifier {
   }
 
   String? _massProblem(DateTime day, List<AgendaMassSlot> slots) {
+    if (!AgendaDate.isBusinessDay(day)) {
+      return 'No se puede agendar sábados ni domingos.';
+    }
     final hours = <int>{};
     for (final s in slots) {
       final start = DateTime(day.year, day.month, day.day, s.hour);

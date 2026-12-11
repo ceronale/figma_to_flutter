@@ -23,7 +23,8 @@ Resumen de lo que protege la app frente a datos raros, doble clic y respuestas t
 - Si el guardado masivo falla a medias, la tabla se recarga.
 
 ## Agenda
-- No se agenda ni se mueve una cita a una hora que ya pasó (la hora en curso aún vale).
+- No se agenda ni se mueve una cita a una hora que ya empezó, ni a sábado o domingo. Calendarios y grilla muestran esos días/horas apagados; el panel propone la primera hora libre.
+- Montos se muestran como `5.000,00` (AppInput.formatMoney).
 - Agendado masivo: se valida antes (pasado, horas repetidas en el lote, horas ocupadas). Si falla a medias, se recarga y el reintento solo envía lo que falta.
 - El API de visitas solo guarda fecha/hora de inicio y grupo. **Hora fin, motivo y notas aún no se guardan**; el panel lo avisa.
 

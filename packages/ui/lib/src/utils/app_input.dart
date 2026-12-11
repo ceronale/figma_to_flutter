@@ -192,6 +192,21 @@ abstract final class AppInput {
     return n == null ? null : double.tryParse(n);
   }
 
+  /// Formato de dinero para mostrar: "5.000,00". Si no es un número, devuelve [raw].
+  static String formatMoney(String raw) {
+    final n = parseAmount(raw);
+    if (n == null) return raw;
+    final fixed = n.abs().toStringAsFixed(2);
+    final parts = fixed.split('.');
+    final intPart = parts[0];
+    final grouped = StringBuffer();
+    for (var i = 0; i < intPart.length; i++) {
+      if (i > 0 && (intPart.length - i) % 3 == 0) grouped.write('.');
+      grouped.write(intPart[i]);
+    }
+    return '${n < 0 ? '-' : ''}$grouped,${parts[1]}';
+  }
+
   static final _rifValid = RegExp(r'^[VEJGPvejgp]\d{5,10}$');
   static final _emailValid = RegExp(
     r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$',

@@ -16,6 +16,7 @@ class AgendaWeekGrid extends StatelessWidget {
     this.onSelectDay,
     this.onSchedule,
     this.onSlotTap,
+    this.slotEnabled,
     this.onEventMoved,
     this.onEventTap,
   });
@@ -29,6 +30,9 @@ class AgendaWeekGrid extends StatelessWidget {
   final ValueChanged<DateTime>? onSelectDay;
   final VoidCallback? onSchedule;
   final void Function(DateTime day, int hour)? onSlotTap;
+
+  /// Si devuelve false, la celda no admite citas nuevas ni mover citas (pasado, fin de semana).
+  final bool Function(DateTime day, int hour)? slotEnabled;
   final void Function(AgendaEvent event, DateTime day, int hour)? onEventMoved;
   final ValueChanged<AgendaEvent>? onEventTap;
 
@@ -80,9 +84,8 @@ class AgendaWeekGrid extends StatelessWidget {
                 for (final day in _days)
                   Expanded(
                     child: InkWell(
-                      onTap: onSelectDay == null
-                          ? null
-                          : () => onSelectDay!(day),
+                      onTap:
+                          onSelectDay == null ? null : () => onSelectDay!(day),
                       borderRadius: AppRadii.borderSm,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -98,10 +101,10 @@ class AgendaWeekGrid extends StatelessWidget {
                                   .bodySmall
                                   ?.copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: AgendaDate.isSameDay(
-                                            day, selectedDay)
-                                        ? AppColors.primaryDeep
-                                        : AppColors.textPrimary,
+                                    color:
+                                        AgendaDate.isSameDay(day, selectedDay)
+                                            ? AppColors.primaryDeep
+                                            : AppColors.textPrimary,
                                   ),
                             ),
                             if (AgendaDate.isSameDay(day, today))
@@ -166,13 +169,14 @@ class AgendaWeekGrid extends StatelessWidget {
                             child: _SlotCell(
                               day: day,
                               hour: hour,
-                              selected:
-                                  AgendaDate.isSameDay(day, selectedDay),
+                              selected: AgendaDate.isSameDay(day, selectedDay),
                               event: _eventAt(day, hour),
+                              enabled: slotEnabled?.call(day, hour) ?? true,
                               onTap: onSlotTap == null
                                   ? null
                                   : () => onSlotTap!(day, hour),
-                              onAccept: onEventMoved == null
+                              onAccept: onEventMoved == null ||
+                                      !(slotEnabled?.call(day, hour) ?? true)
                                   ? null
                                   : (e) => onEventMoved!(e, day, hour),
                               onEventTap: onEventTap,
@@ -203,6 +207,7 @@ class _SlotCell extends StatelessWidget {
     required this.day,
     required this.hour,
     required this.selected,
+    this.enabled = true,
     this.event,
     this.onTap,
     this.onAccept,
@@ -212,6 +217,7 @@ class _SlotCell extends StatelessWidget {
   final DateTime day;
   final int hour;
   final bool selected;
+  final bool enabled;
   final AgendaEvent? event;
   final VoidCallback? onTap;
   final ValueChanged<AgendaEvent>? onAccept;
@@ -226,14 +232,16 @@ class _SlotCell extends StatelessWidget {
       builder: (context, candidate, rejected) {
         final hovering = candidate.isNotEmpty;
         return Material(
-          color: hovering
-              ? AppColors.statusProspecto
-              : selected
-                  ? AppColors.surfaceAlt.withValues(alpha: 0.55)
-                  : AppColors.surface,
+          color: !enabled && event == null
+              ? AppColors.surfaceAlt
+              : hovering
+                  ? AppColors.statusProspecto
+                  : selected
+                      ? AppColors.surfaceAlt.withValues(alpha: 0.55)
+                      : AppColors.surface,
           child: InkWell(
             onTap: event == null
-                ? onTap
+                ? (enabled ? onTap : null)
                 : (onEventTap == null ? null : () => onEventTap!(event!)),
             child: Container(
               margin: const EdgeInsets.all(2),

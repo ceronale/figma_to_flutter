@@ -334,8 +334,7 @@ class FakeAgenda implements AgendaDataSource {
           start: start,
           end: start.add(const Duration(hours: 1)),
           clientName: byId[s.prospectId]?.name ?? s.prospectId,
-          topic: 'Visita comercial',
-          notes: s.notes,
+          topic: s.topic.isNotEmpty ? s.topic : 'Visita comercial',
           codGrupo: byId[s.prospectId]?.economicGroup,
         ),
       ];

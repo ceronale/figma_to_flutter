@@ -202,7 +202,7 @@ void main() {
 
     await vm.saveMass(
       day,
-      const [AgendaMassSlot(prospectId: 'p1', hour: 8, notes: 'n')],
+      const [AgendaMassSlot(prospectId: 'p1', hour: 8, topic: 'Visita')],
       updated,
     );
 
@@ -235,6 +235,48 @@ void main() {
   });
 
   group('robustez', () {
+    test('no agenda sábado ni domingo', () async {
+      await vm.reload();
+      final before = source.events.length;
+
+      await vm.saveEvent(draftAt(DateTime(2026, 12, 5), 10)); // sábado
+
+      expect(source.events.length, before);
+      expect(feedback.warnings.single, contains('sábados ni domingos'));
+    });
+
+    test('no mueve una cita a fin de semana', () async {
+      await vm.reload();
+      final e = vm.events.first;
+
+      await vm.moveEvent(e, DateTime(2026, 12, 6), 10); // domingo
+
+      expect(feedback.warnings.single, contains('sábado o domingo'));
+      expect(vm.events.firstWhere((x) => x.id == e.id).start, e.start);
+    });
+
+    test('masivo: un fin de semana se rechaza antes de guardar', () async {
+      await vm.reload();
+      final before = source.events.length;
+
+      await vm.saveMass(
+        DateTime(2026, 12, 5),
+        const [AgendaMassSlot(prospectId: 'p1', hour: 10)],
+        vm.prospects,
+      );
+
+      expect(source.events.length, before);
+      expect(feedback.warnings.single, contains('sábados ni domingos'));
+    });
+
+    test('openReserve salta fin de semana y propone la primera hora libre',
+        () async {
+      await vm.reload();
+      vm.openReserve(day: DateTime(2026, 12, 5), hour: 10); // sábado
+
+      expect(vm.selectedDay, DateTime(2026, 12, 7)); // lunes
+      expect(vm.state, AgendaUiState.agendaReserve);
+    });
     test('no crea citas en una hora que ya pasó', () async {
       await vm.reload();
       vm.openReserve(day: DateTime(2026, 11, 30), hour: 10);

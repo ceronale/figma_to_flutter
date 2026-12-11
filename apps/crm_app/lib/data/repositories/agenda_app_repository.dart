@@ -223,8 +223,9 @@ class AgendaAppRepository implements AgendaDataSource {
         clientName: p?.economicGroup.isNotEmpty == true
             ? p!.economicGroup
             : (p?.rif ?? s.prospectId),
-        topic: DataDefaults.visitaMasivaTopic,
-        notes: s.notes,
+        topic: s.topic.trim().isNotEmpty
+            ? s.topic.trim()
+            : DataDefaults.visitaMasivaTopic,
       );
       final r = await createEvent(draft);
       if (r.isError) return Err(r.errorOrNull!);
