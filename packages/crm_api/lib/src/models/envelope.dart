@@ -1,4 +1,5 @@
 import '../core/api_exception.dart';
+import '../core/json_read.dart';
 import '../core/page_query.dart';
 
 class InfoMsg {
@@ -17,11 +18,11 @@ class InfoMsg {
   final String? userId;
 
   factory InfoMsg.fromJson(Map<String, dynamic> json) => InfoMsg(
-        id: json['id'] as String,
-        timestamp: json['timestamp'] as String,
-        canal: json['canal'] as String,
-        appId: json['appId'] as String,
-        userId: json['userId'] as String?,
+        id: jsonStr(json['id']) ?? '',
+        timestamp: jsonStr(json['timestamp']) ?? '',
+        canal: jsonStr(json['canal']) ?? '',
+        appId: jsonStr(json['appId']) ?? '',
+        userId: jsonStr(json['userId']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -47,10 +48,10 @@ class Meta {
   final int totalPages;
 
   factory Meta.fromJson(Map<String, dynamic> json) => Meta(
-        page: (json['page'] as num).toInt(),
-        limit: (json['limit'] as num).toInt(),
-        totalRecords: (json['totalRecords'] as num).toInt(),
-        totalPages: (json['totalPages'] as num).toInt(),
+        page: jsonInt(json['page']) ?? 1,
+        limit: jsonInt(json['limit']) ?? 0,
+        totalRecords: jsonInt(json['totalRecords']) ?? 0,
+        totalPages: jsonInt(json['totalPages']) ?? 1,
       );
 }
 
@@ -81,10 +82,10 @@ ApiSuccess<T> parseSuccess<T>(
   Map<String, dynamic> json,
   T Function(Object? raw) mapData,
 ) {
-  final code = (json['code'] as num?)?.toInt() ?? -1;
+  final code = jsonInt(json['code']) ?? -1;
   if (code != 0) {
     throw BusinessFailure(
-      (json['message'] as String?) ?? 'Error de negocio',
+      jsonStr(json['message']) ?? 'Error de negocio',
       code: code,
     );
   }
@@ -96,7 +97,7 @@ ApiSuccess<T> parseSuccess<T>(
   return ApiSuccess(
     infoMsg: InfoMsg.fromJson(infoRaw),
     code: code,
-    message: (json['message'] as String?) ?? '',
+    message: jsonStr(json['message']) ?? '',
     data: mapData(json['data']),
     meta: metaRaw is Map<String, dynamic> ? Meta.fromJson(metaRaw) : null,
   );
@@ -122,17 +123,23 @@ Never throwFromErrorBody(int statusCode, Object? raw) {
         if (e is Map<String, dynamic>) {
           fields.add(
             ApiFieldError(
-              field: e['field'] as String?,
-              error: (e['error'] as String?) ?? 'Error',
-              code: (e['code'] as num?)?.toInt(),
+              field: jsonStr(e['field']),
+              error: jsonStr(e['error']) ?? 'Error',
+              code: jsonInt(e['code']),
             ),
           );
         }
       }
     }
-    final message = (raw['error'] as String?) ??
-        (fields.isNotEmpty ? fields.first.error : 'Error HTTP $statusCode');
+    final message = jsonStr(raw['error']) ??
+        (fields.isNotEmpty
+            ? fields.first.error
+            : _defaultHttpMessage(statusCode));
     throw HttpFailure(message, statusCode: statusCode, fieldErrors: fields);
   }
-  throw HttpFailure('Error HTTP $statusCode', statusCode: statusCode);
+  throw HttpFailure(_defaultHttpMessage(statusCode), statusCode: statusCode);
 }
+
+String _defaultHttpMessage(int statusCode) => statusCode == 429
+    ? 'Demasiadas solicitudes. Espera unos segundos e inténtalo de nuevo.'
+    : 'Error HTTP $statusCode';

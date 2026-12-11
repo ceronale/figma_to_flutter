@@ -148,7 +148,8 @@ class MutableSessionProvider extends ChangeNotifier
   final TokenRefresher? _refresher;
   Session _current;
   String? _expiredReason;
-  bool _refreshing = false;
+  Future<void>? _inflight;
+  bool _inflightForce = false;
 
   @override
   Session get current => _current;
@@ -183,10 +184,26 @@ class MutableSessionProvider extends ChangeNotifier
   }
 
   @override
-  Future<void> refresh({bool force = false}) async {
+  Future<void> refresh({bool force = false}) {
     final refresher = _refresher;
-    if (refresher == null || !isSignedIn || _refreshing) return;
-    _refreshing = true;
+    if (refresher == null || !isSignedIn) return Future<void>.value();
+    // Una sola renovación en vuelo: las demás peticiones esperan la misma
+    // (antes retornaban al instante y reintentaban con el token viejo).
+    final running = _inflight;
+    if (running != null) {
+      if (!force || _inflightForce) return running;
+      // Pidieron forzar y lo que corre no lo era: tras terminar, se fuerza.
+      return running.then((_) => refresh(force: true));
+    }
+    _inflightForce = force;
+    final f = _doRefresh(refresher, force).whenComplete(() {
+      _inflight = null;
+    });
+    _inflight = f;
+    return f;
+  }
+
+  Future<void> _doRefresh(TokenRefresher refresher, bool force) async {
     try {
       final token = await refresher(force: force);
       if (!isSignedIn) return; // cerró sesión mientras se renovaba
@@ -199,8 +216,6 @@ class MutableSessionProvider extends ChangeNotifier
       }
     } catch (_) {
       // Sin red al renovar: se deja la credencial actual; la API decidirá.
-    } finally {
-      _refreshing = false;
     }
   }
 

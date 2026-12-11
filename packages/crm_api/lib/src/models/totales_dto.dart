@@ -1,3 +1,5 @@
+import '../core/json_read.dart';
+
 class TotalesOficialDto {
   const TotalesOficialDto({
     this.carnetOficial,
@@ -15,12 +17,10 @@ class TotalesOficialDto {
 
   factory TotalesOficialDto.fromJson(Map<String, dynamic> json) =>
       TotalesOficialDto(
-        carnetOficial: json['carnetOficial'] as String?,
-        periodo: json['periodo'] as String?,
-        totalClientesCartera:
-            (json['totalClientesCartera'] as num?)?.toInt() ?? 0,
-        totalAccionesPeriodo:
-            (json['totalAccionesPeriodo'] as num?)?.toInt() ?? 0,
+        carnetOficial: jsonStr(json['carnetOficial']),
+        periodo: jsonStr(json['periodo']),
+        totalClientesCartera: jsonInt(json['totalClientesCartera']) ?? 0,
+        totalAccionesPeriodo: jsonInt(json['totalAccionesPeriodo']) ?? 0,
         porStatus: [
           for (final e in (json['porStatus'] as List? ?? const []))
             if (e is Map<String, dynamic>) ConteoAgrupadoDto.fromJson(e),
@@ -48,9 +48,9 @@ class ConteoAgrupadoDto {
 
   factory ConteoAgrupadoDto.fromJson(Map<String, dynamic> json) =>
       ConteoAgrupadoDto(
-        id: (json['id'] as num?)?.toInt() ?? 0,
-        descripcion: (json['descripcion'] as String?) ?? '',
-        total: (json['total'] as num?)?.toInt() ?? 0,
+        id: jsonInt(json['id']) ?? 0,
+        descripcion: jsonStr(json['descripcion']) ?? '',
+        total: jsonInt(json['total']) ?? 0,
       );
 }
 
@@ -77,16 +77,14 @@ class PivoteAccionDto {
 
   factory PivoteAccionDto.fromJson(Map<String, dynamic> json) =>
       PivoteAccionDto(
-        accionComerc: json['accionComerc'] as String?,
-        esTotal: json['esTotal'] as bool? ?? false,
-        porContactarRegistros:
-            (json['porContactarRegistros'] as num?)?.toInt() ?? 0,
-        enProcesoRegistros: (json['enProcesoRegistros'] as num?)?.toInt() ?? 0,
-        negocioLogradoClientes:
-            (json['negocioLogradoClientes'] as num?)?.toInt() ?? 0,
-        totalRegistros: (json['totalRegistros'] as num?)?.toInt() ?? 0,
-        totalClientes: (json['totalClientes'] as num?)?.toInt() ?? 0,
-        totalOportunidad: json['totalOportunidad']?.toString() ?? '0',
+        accionComerc: jsonStr(json['accionComerc']),
+        esTotal: (jsonBool(json['esTotal']) ?? false),
+        porContactarRegistros: jsonInt(json['porContactarRegistros']) ?? 0,
+        enProcesoRegistros: jsonInt(json['enProcesoRegistros']) ?? 0,
+        negocioLogradoClientes: jsonInt(json['negocioLogradoClientes']) ?? 0,
+        totalRegistros: jsonInt(json['totalRegistros']) ?? 0,
+        totalClientes: jsonInt(json['totalClientes']) ?? 0,
+        totalOportunidad: jsonStr(json['totalOportunidad']) ?? '0',
       );
 }
 
@@ -116,15 +114,14 @@ class PivoteAccionStatusDto {
 
   factory PivoteAccionStatusDto.fromJson(Map<String, dynamic> json) =>
       PivoteAccionStatusDto(
-        accionComerc: json['accionComerc'] as String?,
-        esTotal: json['esTotal'] as bool? ?? false,
-        porContactar: (json['porContactar'] as num?)?.toInt() ?? 0,
-        enProceso: (json['enProceso'] as num?)?.toInt() ?? 0,
-        negocioLogrado: (json['negocioLogrado'] as num?)?.toInt() ?? 0,
-        completado: (json['completado'] as num?)?.toInt() ?? 0,
-        totalRegistros: (json['totalRegistros'] as num?)?.toInt() ?? 0,
-        totalClientes: (json['totalClientes'] as num?)?.toInt() ?? 0,
-        totalMontoOportunidad:
-            json['totalMontoOportunidad']?.toString() ?? '0',
+        accionComerc: jsonStr(json['accionComerc']),
+        esTotal: (jsonBool(json['esTotal']) ?? false),
+        porContactar: jsonInt(json['porContactar']) ?? 0,
+        enProceso: jsonInt(json['enProceso']) ?? 0,
+        negocioLogrado: jsonInt(json['negocioLogrado']) ?? 0,
+        completado: jsonInt(json['completado']) ?? 0,
+        totalRegistros: jsonInt(json['totalRegistros']) ?? 0,
+        totalClientes: jsonInt(json['totalClientes']) ?? 0,
+        totalMontoOportunidad: jsonStr(json['totalMontoOportunidad']) ?? '0',
       );
 }

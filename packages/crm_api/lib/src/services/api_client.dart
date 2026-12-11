@@ -133,8 +133,23 @@ class ApiClient {
           body: body == null ? null : jsonEncode(body),
         ).timeout(_config.timeout);
 
-        final raw = _tryDecode(response.body);
+        // El cuerpo puede no ser JSON (HTML de un proxy, texto): el status
+        // HTTP manda, así un 401/5xx en HTML se trata como tal.
+        var bodyDecoded = true;
+        Object? raw;
+        try {
+          raw = _tryDecode(response.body);
+        } catch (_) {
+          bodyDecoded = false;
+        }
         if (response.statusCode >= 200 && response.statusCode < 300) {
+          // 204 / cuerpo vacío: la operación se aplicó, no hay sobre que leer.
+          if (response.statusCode == 204 || response.body.trim().isEmpty) {
+            return Ok(_emptySuccess(mapData));
+          }
+          if (!bodyDecoded) {
+            return const Err(DecodeFailure('Respuesta no es JSON'));
+          }
           final map = decodeJsonObject(raw);
           return Ok(parseSuccess(map, mapData));
         }
@@ -147,7 +162,9 @@ class ApiClient {
           }
           s.onUnauthorized();
         }
-        if (canRetry && response.statusCode >= 500 && attempt < retries) {
+        if (canRetry &&
+            (response.statusCode >= 500 || response.statusCode == 429) &&
+            attempt < retries) {
           attempt++;
           await Future<void>.delayed(Duration(milliseconds: 250 * attempt));
           continue;
@@ -194,6 +211,15 @@ class ApiClient {
         throw ArgumentError('Unsupported method $method');
     }
   }
+
+  /// Éxito sin cuerpo (204): sobre sintético; `mapData(null)` decide si ese
+  /// endpoint tolera la ausencia de `data`.
+  ApiSuccess<T> _emptySuccess<T>(T Function(Object? raw) mapData) => ApiSuccess(
+        infoMsg: buildInfoMsg(),
+        code: 0,
+        message: '',
+        data: mapData(null),
+      );
 
   Object? _tryDecode(String body) {
     if (body.trim().isEmpty) return null;

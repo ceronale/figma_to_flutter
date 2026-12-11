@@ -88,7 +88,9 @@ class ClienteApi {
             return Ok(c);
           }
         }
-        return Ok(p.items.isEmpty ? null : p.items.first);
+        // Sin coincidencia exacta no es ese cliente (la API puede devolver
+        // parciales): mejor null que el codGrupo de otro.
+        return const Ok(null);
       },
       err: Err.new,
     );

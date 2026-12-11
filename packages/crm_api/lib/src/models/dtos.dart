@@ -1,6 +1,8 @@
 /// DTOs alineados a OpenAPI sistematica (subset usado por Flutter).
 library;
 
+import '../core/json_read.dart';
+
 class DimItemDto {
   const DimItemDto({
     required this.id,
@@ -14,47 +16,45 @@ class DimItemDto {
 
   factory DimItemDto.fromAccion(Map<String, dynamic> json) => DimItemDto(
         id: '${json['idAccionComerc'] ?? json['id'] ?? ''}',
-        label: (json['accionComerc'] as String?) ??
-            (json['descripAccionComerc'] as String?) ??
-            (json['descripcion'] as String?) ??
+        label: jsonStr(json['accionComerc']) ??
+            jsonStr(json['descripAccionComerc']) ??
+            jsonStr(json['descripcion']) ??
             '',
         raw: json,
       );
 
   factory DimItemDto.fromStatus(Map<String, dynamic> json) => DimItemDto(
         id: '${json['idStatus'] ?? json['id'] ?? ''}',
-        label: (json['descripStatus'] as String?) ??
-            (json['descripcion'] as String?) ??
+        label: jsonStr(json['descripStatus']) ??
+            jsonStr(json['descripcion']) ??
             '',
         raw: json,
       );
 
   factory DimItemDto.fromTipoContacto(Map<String, dynamic> json) => DimItemDto(
         id: '${json['idTipoContacto'] ?? json['id'] ?? ''}',
-        label: (json['descripTipoContacto'] as String?) ??
-            (json['tipoContacto'] as String?) ??
-            (json['descripcion'] as String?) ??
+        label: jsonStr(json['descripTipoContacto']) ??
+            jsonStr(json['tipoContacto']) ??
+            jsonStr(json['descripcion']) ??
             '',
         raw: json,
       );
 
   factory DimItemDto.fromGrupo(Map<String, dynamic> json) => DimItemDto(
-        id: (json['codGrupo'] as String?) ?? '${json['id'] ?? ''}',
-        label: (json['nomGrupo'] as String?) ??
-            (json['descripcion'] as String?) ??
-            '',
+        id: jsonStr(json['codGrupo']) ?? '${json['id'] ?? ''}',
+        label: jsonStr(json['nomGrupo']) ?? jsonStr(json['descripcion']) ?? '',
         raw: json,
       );
 
   factory DimItemDto.fromStatusEsp(Map<String, dynamic> json) => DimItemDto(
         id: '${json['idStatusEsp'] ?? json['id'] ?? ''}',
-        label: (json['descripStatusEsp'] as String?) ??
-            (json['descripcion'] as String?) ??
+        label: jsonStr(json['descripStatusEsp']) ??
+            jsonStr(json['descripcion']) ??
             '',
         raw: json,
       );
 
-  int? get idStatusParent => (raw['idStatus'] as num?)?.toInt();
+  int? get idStatusParent => jsonInt(raw['idStatus']);
 }
 
 /// Fila de `GET /dim-status-accion-comercial` (terna válida).
@@ -71,9 +71,9 @@ class StatusAccionTernaDto {
 
   factory StatusAccionTernaDto.fromJson(Map<String, dynamic> json) =>
       StatusAccionTernaDto(
-        idAccionComerc: (json['idAccionComerc'] as num?)?.toInt() ?? 0,
-        idStatus: (json['idStatus'] as num?)?.toInt() ?? 0,
-        idStatusEsp: (json['idStatusEsp'] as num?)?.toInt() ?? 0,
+        idAccionComerc: jsonInt(json['idAccionComerc']) ?? 0,
+        idStatus: jsonInt(json['idStatus']) ?? 0,
+        idStatusEsp: jsonInt(json['idStatusEsp']) ?? 0,
       );
 }
 
@@ -128,30 +128,30 @@ class SeguimientoClienteDto {
 
   factory SeguimientoClienteDto.fromJson(Map<String, dynamic> json) =>
       SeguimientoClienteDto(
-        idReg: (json['idReg'] as num?)?.toInt(),
-        idClte: json['idClte'] as String?,
-        nomClte: json['nomClte'] as String?,
-        codGrupo: json['codGrupo'] as String?,
-        nomGrupo: json['nomGrupo'] as String?,
-        descripCodSeg: json['descripCodSeg'] as String?,
-        documento: json['documento'] as String?,
-        idAccionComerc: (json['idAccionComerc'] as num?)?.toInt(),
-        accionComerc: (json['accionComerc'] as String?) ??
-            (json['descripAccionComerc'] as String?),
-        idStatus: (json['idStatus'] as num?)?.toInt(),
-        idStatusEsp: (json['idStatusEsp'] as num?)?.toInt(),
-        descripStatus: json['descripStatus'] as String?,
-        descripStatusEsp: (json['descripStatusEsp'] as String?) ??
-            (json['motivo'] as String?),
-        mtoOport: json['mtoOport']?.toString(),
-        fchCita: json['fchCita'] as String?,
-        hhCita: json['hhCita'] as String?,
-        coment: json['coment'] as String?,
-        fchProc: json['fchProc'] as String?,
-        idTipoContacto: (json['idTipoContacto'] as num?)?.toInt(),
-        tipoContacto: json['tipoContacto'] as String?,
-        nomContacto: json['nomContacto'] as String?,
-        nomOficial: json['nomOficial'] as String?,
+        idReg: jsonInt(json['idReg']),
+        idClte: jsonStr(json['idClte']),
+        nomClte: jsonStr(json['nomClte']),
+        codGrupo: jsonStr(json['codGrupo']),
+        nomGrupo: jsonStr(json['nomGrupo']),
+        descripCodSeg: jsonStr(json['descripCodSeg']),
+        documento: jsonStr(json['documento']),
+        idAccionComerc: jsonInt(json['idAccionComerc']),
+        accionComerc: jsonStr(json['accionComerc']) ??
+            jsonStr(json['descripAccionComerc']),
+        idStatus: jsonInt(json['idStatus']),
+        idStatusEsp: jsonInt(json['idStatusEsp']),
+        descripStatus: jsonStr(json['descripStatus']),
+        descripStatusEsp:
+            jsonStr(json['descripStatusEsp']) ?? jsonStr(json['motivo']),
+        mtoOport: jsonStr(json['mtoOport']),
+        fchCita: jsonStr(json['fchCita']),
+        hhCita: jsonStr(json['hhCita']),
+        coment: jsonStr(json['coment']),
+        fchProc: jsonStr(json['fchProc']),
+        idTipoContacto: jsonInt(json['idTipoContacto']),
+        tipoContacto: jsonStr(json['tipoContacto']),
+        nomContacto: jsonStr(json['nomContacto']),
+        nomOficial: jsonStr(json['nomOficial']),
       );
 }
 
@@ -176,13 +176,13 @@ class VisitaMensualDto {
 
   factory VisitaMensualDto.fromJson(Map<String, dynamic> json) =>
       VisitaMensualDto(
-        idVisita: (json['idVisita'] as num?)?.toInt(),
-        codGrupo: json['codGrupo'] as String?,
+        idVisita: jsonInt(json['idVisita']),
+        codGrupo: jsonStr(json['codGrupo']),
         indicAgenda: _asBool(json['indicAgenda']),
-        idTipoContacto: (json['idTipoContacto'] as num?)?.toInt(),
-        fchHhVisita: json['fchHhVisita'] as String?,
+        idTipoContacto: jsonInt(json['idTipoContacto']),
+        fchHhVisita: jsonStr(json['fchHhVisita']),
         indicVisita: _asBool(json['indicVisita']),
-        fchActActualiz: json['fchActActualiz'] as String?,
+        fchActActualiz: jsonStr(json['fchActActualiz']),
       );
 }
 
@@ -228,18 +228,18 @@ class FormularioAccionDto {
 
   factory FormularioAccionDto.fromJson(Map<String, dynamic> json) =>
       FormularioAccionDto(
-        idReg: (json['idReg'] as num?)?.toInt(),
-        idClte: json['idClte'] as String?,
-        idAccionComerc: (json['idAccionComerc'] as num?)?.toInt(),
-        idStatus: (json['idStatus'] as num?)?.toInt(),
-        idStatusEsp: (json['idStatusEsp'] as num?)?.toInt(),
-        fchCita: json['fchCita'] as String?,
-        hhCita: json['hhCita'] as String?,
-        idTipoContacto: (json['idTipoContacto'] as num?)?.toInt(),
-        nomContacto: json['nomContacto'] as String?,
-        coment: json['coment'] as String?,
-        mtoOport: json['mtoOport']?.toString(),
-        nomOficial: json['nomOficial'] as String?,
+        idReg: jsonInt(json['idReg']),
+        idClte: jsonStr(json['idClte']),
+        idAccionComerc: jsonInt(json['idAccionComerc']),
+        idStatus: jsonInt(json['idStatus']),
+        idStatusEsp: jsonInt(json['idStatusEsp']),
+        fchCita: jsonStr(json['fchCita']),
+        hhCita: jsonStr(json['hhCita']),
+        idTipoContacto: jsonInt(json['idTipoContacto']),
+        nomContacto: jsonStr(json['nomContacto']),
+        coment: jsonStr(json['coment']),
+        mtoOport: jsonStr(json['mtoOport']),
+        nomOficial: jsonStr(json['nomOficial']),
       );
 }
 
@@ -299,12 +299,12 @@ class ClienteProductoDto {
 
   factory ClienteProductoDto.fromJson(Map<String, dynamic> json) =>
       ClienteProductoDto(
-        idClte: json['idClte'] as String?,
-        codTipoProduc: json['codTipoProduc'] as String?,
-        categProduc: json['categProduc'] as String?,
-        nomProduc: json['nomProduc'] as String?,
-        mtoLimCdtoOtorg: json['mtoLimCdtoOtorg']?.toString(),
-        mtoLimCdtoUsado: json['mtoLimCdtoUsado']?.toString(),
+        idClte: jsonStr(json['idClte']),
+        codTipoProduc: jsonStr(json['codTipoProduc']),
+        categProduc: jsonStr(json['categProduc']),
+        nomProduc: jsonStr(json['nomProduc']),
+        mtoLimCdtoOtorg: jsonStr(json['mtoLimCdtoOtorg']),
+        mtoLimCdtoUsado: jsonStr(json['mtoLimCdtoUsado']),
       );
 }
 
@@ -327,12 +327,12 @@ class PosicionDiariaDto {
 
   factory PosicionDiariaDto.fromJson(Map<String, dynamic> json) =>
       PosicionDiariaDto(
-        idClte: json['idClte'] as String?,
-        codTipoProduc: json['codTipoProduc'] as String?,
-        balance: json['balance'] as String?,
-        saldoBs: json['saldoBs']?.toString(),
-        saldoUsd: json['saldoUsd']?.toString(),
-        fchUltActualiz: json['fchUltActualiz']?.toString(),
+        idClte: jsonStr(json['idClte']),
+        codTipoProduc: jsonStr(json['codTipoProduc']),
+        balance: jsonStr(json['balance']),
+        saldoBs: jsonStr(json['saldoBs']),
+        saldoUsd: jsonStr(json['saldoUsd']),
+        fchUltActualiz: jsonStr(json['fchUltActualiz']),
       );
 }
 
@@ -355,12 +355,12 @@ class ClienteContactoDto {
 
   factory ClienteContactoDto.fromJson(Map<String, dynamic> json) =>
       ClienteContactoDto(
-        idClte: json['idClte'] as String?,
-        nomRelac: json['nomRelac'] as String?,
-        tipoContacto: json['tipoContacto'] as String?,
-        categContacto: json['categContacto'] as String?,
-        categContactoDet: json['categContactoDet']?.toString(),
-        tipoRel: json['tipoRel'] as String?,
+        idClte: jsonStr(json['idClte']),
+        nomRelac: jsonStr(json['nomRelac']),
+        tipoContacto: jsonStr(json['tipoContacto']),
+        categContacto: jsonStr(json['categContacto']),
+        categContactoDet: jsonStr(json['categContactoDet']),
+        tipoRel: jsonStr(json['tipoRel']),
       );
 }
 
@@ -383,12 +383,12 @@ class ClienteResumenDto {
 
   factory ClienteResumenDto.fromJson(Map<String, dynamic> json) =>
       ClienteResumenDto(
-        idClte: json['idClte'] as String?,
-        nomClte: json['nomClte'] as String?,
-        codGrupo: json['codGrupo'] as String?,
-        descripCodSeg: json['descripCodSeg'] as String?,
-        descripCodSubseg: json['descripCodSubseg'] as String?,
-        descripRegion: json['descripRegion'] as String?,
+        idClte: jsonStr(json['idClte']),
+        nomClte: jsonStr(json['nomClte']),
+        codGrupo: jsonStr(json['codGrupo']),
+        descripCodSeg: jsonStr(json['descripCodSeg']),
+        descripCodSubseg: jsonStr(json['descripCodSubseg']),
+        descripRegion: jsonStr(json['descripRegion']),
       );
 }
 
@@ -450,11 +450,11 @@ class RegistroProspectoResult {
 
   factory RegistroProspectoResult.fromJson(Map<String, dynamic> json) =>
       RegistroProspectoResult(
-        clienteExistia: json['clienteExistia'] as bool? ?? false,
-        idReg: (json['idReg'] as num).toInt(),
-        idClte: json['idClte'] as String,
-        nomClte: json['nomClte'] as String? ?? '',
-        idStatus: (json['idStatus'] as num).toInt(),
-        descripStatus: json['descripStatus'] as String?,
+        clienteExistia: (jsonBool(json['clienteExistia']) ?? false),
+        idReg: (jsonInt(json['idReg']) ?? 0),
+        idClte: (jsonStr(json['idClte']) ?? ''),
+        nomClte: jsonStr(json['nomClte']) ?? '',
+        idStatus: (jsonInt(json['idStatus']) ?? 0),
+        descripStatus: jsonStr(json['descripStatus']),
       );
 }

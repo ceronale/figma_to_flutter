@@ -91,6 +91,12 @@ abstract final class ApiErrorPresenter {
           message:
               'El registro ya no existe. Actualiza la lista e inténtalo de nuevo.',
         );
+      case 429:
+        return const ApiErrorMessage(
+          title: 'Demasiadas solicitudes',
+          message: 'Espera unos segundos e inténtalo de nuevo.',
+          retryable: true,
+        );
       case 409:
         return ApiErrorMessage(
           title: 'Conflicto',
