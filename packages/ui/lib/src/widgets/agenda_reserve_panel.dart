@@ -140,10 +140,7 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
   bool _slotTaken({required DateTime day, required int hour}) {
     final editingId = widget.editingEvent?.id;
     return widget.existingEvents.any(
-      (e) =>
-          e.id != editingId &&
-          e.isSameDay(day) &&
-          e.startsAtHour(hour),
+      (e) => e.id != editingId && e.isSameDay(day) && e.startsAtHour(hour),
     );
   }
 
@@ -296,12 +293,13 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                                   // Horas que ya pasaron no se pueden elegir (salvo la
                                   // original de la cita que se edita).
                                   enabled: !AgendaDate.isPast(
-                                        DateTime(_day.year, _day.month,
-                                            _day.day, h),
+                                        DateTime(
+                                            _day.year, _day.month, _day.day, h),
                                         _now,
                                       ) ||
                                       (widget.isEditing &&
-                                          AgendaDate.isSameDay(_day, _initialDay) &&
+                                          AgendaDate.isSameDay(
+                                              _day, _initialDay) &&
                                           h == _initialStartHour),
                                   child: Text(AgendaDate.hourLabel(h)),
                                 ),
@@ -313,17 +311,13 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                                 _error = null;
                               });
                             },
-                          ),                          const SizedBox(height: AppSpacing.md),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
                           AppTextField(
                             label: 'Motivo / tema',
                             kind: AppInputKind.text,
                             controller: _topicCtrl,
                             errorText: _topicError,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            'El motivo aún no se guarda en el servidor: se conservan fecha, hora y cliente.',
-                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                           if (_error != null) ...[
                             const SizedBox(height: AppSpacing.md),
@@ -350,8 +344,7 @@ class _AgendaReservePanelState extends State<AgendaReservePanel> {
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: AppPrimaryButton(
-                            label:
-                                editing ? 'Guardar cambios' : 'Agendar cita',
+                            label: editing ? 'Guardar cambios' : 'Agendar cita',
                             icon: editing
                                 ? Icons.save_outlined
                                 : Icons.event_available,
