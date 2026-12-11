@@ -8,6 +8,7 @@ import 'app_alert.dart';
 import 'app_primary_button.dart';
 import 'app_text_field.dart';
 import 'crm_brand_assets.dart';
+import 'crm_header.dart';
 
 /// Pantalla de inicio de sesión (solo presentación: no conoce la API).
 ///
@@ -26,7 +27,7 @@ class LoginScreen extends StatefulWidget {
     this.onDismissError,
     this.lockedSeconds = 0,
     this.initialEmail = '',
-    this.productName = 'Portal de seguimiento analítico',
+    this.productName = 'Sistemática comercial',
     this.microsoft = false,
   });
 
@@ -85,39 +86,48 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surface,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= LoginScreen._wideBreakpoint;
-          final form = _Form(state: this);
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              if (wide)
-                // Desplazada a la derecha para que las torres queden al lado
-                // de la curva y no detrás del panel blanco.
-                Positioned(
-                  top: 0,
-                  bottom: 0,
-                  right: 0,
-                  left: constraints.maxWidth * 0.1,
-                  child: const _Backdrop(alignment: Alignment.centerLeft),
-                )
-              else
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: _narrowPhotoHeight(constraints.maxHeight),
-                  child: const _Backdrop(alignment: Alignment(0.2, -0.3)),
-                ),
-              if (wide)
-                _widePanel(constraints, form)
-              else
-                _narrowPanel(constraints, form),
-            ],
-          );
-        },
+      body: Column(
+        children: [
+          const CrmHeader(showUser: false),
+          Expanded(child: _content()),
+        ],
       ),
+    );
+  }
+
+  Widget _content() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= LoginScreen._wideBreakpoint;
+        final form = _Form(state: this);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (wide)
+              // Desplazada a la derecha para que las torres queden al lado
+              // de la curva y no detrás del panel blanco.
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                left: constraints.maxWidth * 0.1,
+                child: const _Backdrop(alignment: Alignment.centerLeft),
+              )
+            else
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: _narrowPhotoHeight(constraints.maxHeight),
+                child: const _Backdrop(alignment: Alignment(0.2, -0.3)),
+              ),
+            if (wide)
+              _widePanel(constraints, form)
+            else
+              _narrowPanel(constraints, form),
+          ],
+        );
+      },
     );
   }
 

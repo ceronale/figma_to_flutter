@@ -14,7 +14,11 @@ class CrmHeader extends StatelessWidget {
     this.onSignOut,
     this.navExpanded = true,
     this.onToggleNav,
+    this.showUser = true,
   });
+
+  /// `false` en el login: aún no hay usuario.
+  final bool showUser;
 
   final String productName;
   final String userName;
@@ -94,11 +98,12 @@ class CrmHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                CrmUserMenu(
-                  name: userName,
-                  email: userEmail,
-                  onSignOut: onSignOut,
-                ),
+                if (showUser)
+                  CrmUserMenu(
+                    name: userName,
+                    email: userEmail,
+                    onSignOut: onSignOut,
+                  ),
               ],
             ),
           ),

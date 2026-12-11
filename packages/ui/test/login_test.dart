@@ -122,7 +122,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Portal de seguimiento analítico'), findsOneWidget);
+      expect(find.text('Sistemática comercial'), findsOneWidget);
 
       await tester.tap(find.text('Inicia sesión'));
       await tester.pumpAndSettle();
