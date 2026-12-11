@@ -73,6 +73,19 @@ abstract final class ApiErrorPresenter {
       );
     }
 
+    // Fallos de login/MSAL (BusinessFailure con detalle): no tapar el mensaje.
+    if (error is BusinessFailure &&
+        error.message.trim().isNotEmpty &&
+        (error.message.contains('Microsoft') ||
+            error.message.contains('invalid_client') ||
+            error.message.contains('AADSTS'))) {
+      return ApiErrorMessage(
+        title: 'No se pudo iniciar sesión',
+        message: error.message,
+        retryable: true,
+      );
+    }
+
     final code = error.statusCode;
     switch (code) {
       case 401:

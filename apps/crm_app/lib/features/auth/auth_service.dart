@@ -132,16 +132,14 @@ class EntraAuthService implements AuthService {
     'No se pudo abrir el inicio de sesión de Microsoft. Inténtalo de nuevo.',
     code: 502,
   );
-  static const _completeFailed = BusinessFailure(
-    'No se pudo completar el inicio de sesión con Microsoft. Inténtalo de nuevo.',
-    code: 502,
-  );
-
   /// Evita mapear fallos de MSAL a "Sesión no válida" (código 401).
   static BusinessFailure _msalFailed(Object error) {
-    final raw = error.toString();
+    var raw = error.toString();
+    if (raw.startsWith('Bad state: ')) {
+      raw = raw.substring('Bad state: '.length);
+    }
     // MSAL suele incluir "invalid_client", "AADSTS…", etc.
-    final detail = raw.length > 240 ? '${raw.substring(0, 240)}…' : raw;
+    final detail = raw.length > 280 ? '${raw.substring(0, 280)}…' : raw;
     return BusinessFailure(
       'Microsoft rechazó el inicio de sesión: $detail',
       code: 502,

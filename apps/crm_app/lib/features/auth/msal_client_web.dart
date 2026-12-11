@@ -62,6 +62,23 @@ class _WebMsalClient implements MsalClient {
     return v.isA<JSString>() ? (v as JSString).toDart : '';
   }
 
+  /// Extrae `errorCode` / `errorMessage` / `subError` del AuthError de MSAL.
+  static String _jsAuthError(Object e) {
+    if (e is JSAny && e.isA<JSObject>()) {
+      final o = e as JSObject;
+      final code = _str(o, 'errorCode');
+      final msg = _str(o, 'errorMessage');
+      final sub = _str(o, 'subError');
+      final parts = <String>[
+        if (code.isNotEmpty) code,
+        if (msg.isNotEmpty) msg,
+        if (sub.isNotEmpty) sub,
+      ];
+      if (parts.isNotEmpty) return parts.join(' — ');
+    }
+    return e.toString();
+  }
+
   MsalAccount _toAccount(JSObject a) =>
       MsalAccount(username: _str(a, 'username'), name: _str(a, 'name'));
 
@@ -74,12 +91,18 @@ class _WebMsalClient implements MsalClient {
     final hash = raw.isA<JSString>() ? raw as JSString : null;
     globalContext.setProperty('__msalRedirectHash'.toJS, null);
 
-    final result =
-        await (hash == null ? pca.handleRedirect() : pca.handleRedirect(hash))
-            .toDart;
-    if (result.isA<JSObject>()) {
-      final account = (result as JSObject).getProperty<JSAny?>('account'.toJS);
-      if (account.isA<JSObject>()) pca.setActiveAccount(account as JSObject);
+    try {
+      final result =
+          await (hash == null ? pca.handleRedirect() : pca.handleRedirect(hash))
+              .toDart;
+      if (result.isA<JSObject>()) {
+        final account =
+            (result as JSObject).getProperty<JSAny?>('account'.toJS);
+        if (account.isA<JSObject>()) pca.setActiveAccount(account as JSObject);
+      }
+    } catch (e) {
+      // Propagar código/detalle de MSAL (invalid_client, AADSTS…), no un genérico.
+      throw StateError(_jsAuthError(e));
     }
 
     final active = pca.getActiveAccount();
