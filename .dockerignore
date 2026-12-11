@@ -1,0 +1,17 @@
+.git
+.dart_tool
+**/.dart_tool
+**/build
+.env
+.env.*
+!.env.example
+api
+docs
+tool
+.agents
+.cursor
+img-main-mbu.svg
+*.tar
+*.tar.gz
+**/windows
+apps/widgetbook_app

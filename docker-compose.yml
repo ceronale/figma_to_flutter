@@ -1,0 +1,15 @@
+services:
+  crm-web:
+    build:
+      context: .
+      args:
+        API_BASE: /sistematica
+        AUTH_MODE: demo          # demo | api | entra | off (ver docs/08-auth.md)
+        # EXTRA_DART_DEFINES: "--dart-define=ENTRA_CLIENT_ID=... --dart-define=ENTRA_TENANT_ID=..."
+    image: crm-web:latest
+    ports:
+      - "4200:80"                # app en http://localhost:4200
+    environment:
+      # IP del servidor de la API (puerto 8091). Se puede sobreescribir con P_SERVIDOR.
+      API_UPSTREAM: http://${P_SERVIDOR:-10.0.17.94}:8091
+    restart: unless-stopped
