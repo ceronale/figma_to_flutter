@@ -78,7 +78,7 @@ class EntraConfig {
   static const defaultTenantId = '0a4d4c81-3291-4ca2-bb8b-b84fe254f1a8';
   static const defaultClientId = '6cc1dd7b-ceba-4d13-897f-da88396cf720';
   static const defaultApiScope =
-      'api://6cc1dd7b-ceba-4d13-897f-da88396cf720/access_as_user';
+      'api://6cc1dd7b-ceba-4d13-897f-da88396cf720/default';
 
   /// Los valores por defecto son los del registro de la app; se pueden
   /// sobrescribir por `--dart-define`. El redirect por defecto es el origen
@@ -102,7 +102,7 @@ class EntraConfig {
   final String tenantId;
   final String clientId;
 
-  /// Scope de la API, p. ej. `api://<app-id>/access_as_user`.
+  /// Scope de la API, p. ej. `api://<app-id>/default`.
   final String apiScope;
   final String redirectUri;
 
